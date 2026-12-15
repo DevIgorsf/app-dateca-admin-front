@@ -63,6 +63,7 @@ export interface UpdateAlternativeDraftCommand {
 }
 
 export interface UpdateQuestionDraftCommand {
+  id?: string;
   number: number | null;
   statement: string;
   annulled: boolean;
@@ -81,5 +82,6 @@ export interface UpdateExamDraftCommand {
 }
 
 export interface PublishResult {
+  provaId?: string | null;
   examId: string;
 }

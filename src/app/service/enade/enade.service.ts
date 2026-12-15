@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { ToastrService } from 'ngx-toastr';
+import { NotificationService } from 'src/app/service/notification.service';
 import { BehaviorSubject, Observable, catchError, tap, throwError } from 'rxjs';
 import { Enade } from 'src/app/interfaces/Enade';
 import { EnadeDTO } from 'src/app/interfaces/EnadeDTO';
@@ -20,7 +20,7 @@ export class EnadeService {
 
   constructor(
     private http: HttpClient,
-    private toastr: ToastrService
+    private toastr: NotificationService
   ) { }
 
   getEnade(enadeId: number): Observable<EnadeWithImage> {
@@ -36,7 +36,7 @@ export class EnadeService {
         if (error.status === 404) {
           this.toastr.error("Erro 404: Nenhuma questão encontrada.");
         } else if (!isServicoIndisponivel(error)) {
-          this.toastr.error("Erro inesperado:", error);
+          this.toastr.error("Erro inesperado.");
         }
       }
     );
@@ -91,7 +91,7 @@ export class EnadeService {
         if (isServicoIndisponivel(error)) {
           this.toastr.error(SERVICO_INDISPONIVEL_MENSAGEM);
         } else {
-          this.toastr.error('Erro ao criar pergunta:', error);
+          this.toastr.error('Erro ao criar pergunta.');
         }
         return throwError(error);
       })
@@ -134,7 +134,7 @@ export class EnadeService {
         if (isServicoIndisponivel(error)) {
           this.toastr.error(SERVICO_INDISPONIVEL_MENSAGEM);
         } else {
-          this.toastr.error('Erro ao criar pergunta:', error);
+          this.toastr.error('Erro ao criar pergunta.');
         }
         return throwError(error);
       })
@@ -149,7 +149,7 @@ export class EnadeService {
       }),
       catchError(error => {
         if (!isServicoIndisponivel(error)) {
-          this.toastr.error('Erro ao criar pergunta:', error);
+          this.toastr.error('Erro ao criar pergunta.');
         }
         return throwError(error);
       })
@@ -166,7 +166,7 @@ export class EnadeService {
       }),
       catchError(error => {
         if (!isServicoIndisponivel(error)) {
-          this.toastr.error('Erro na atualização da pergunta:', error);
+          this.toastr.error('Erro na atualização da pergunta.');
         }
         return throwError(error);
       })

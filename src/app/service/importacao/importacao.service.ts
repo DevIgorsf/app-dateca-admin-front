@@ -53,8 +53,8 @@ export class ImportacaoService {
     return this.http.put<ExamDraftReviewView>(`${API}/importacao/provas/${jobId}/rascunho`, command);
   }
 
-  publish(jobId: string): Observable<PublishResult> {
-    return this.http.post<PublishResult>(`${API}/importacao/provas/${jobId}/publicar`, {});
+  publish(jobId: string, paraAlunos = false): Observable<PublishResult> {
+    return this.http.post<PublishResult>(`${API}/importacao/provas/${jobId}/publicar`, { paraAlunos });
   }
 
   cancel(jobId: string): Observable<void> {

@@ -9,6 +9,9 @@
     <mat-card class="confirmacao-card">
       <mat-icon color="primary">check_circle</mat-icon>
       <h2>Prova publicada com sucesso!</h2>
+      @if (provaId()) {
+        <p>A atividade está disponível na lista de provas dos alunos.</p>
+      }
       <button mat-flat-button color="primary" type="button" (click)="voltarParaImportacao()">Importar outra prova</button>
     </mat-card>
   } @else {
@@ -54,6 +57,18 @@
         </app-questao-draft-editor>
       }
     </div>
+
+    <mat-card class="metadata-card">
+      <label>
+        <input type="checkbox" [checked]="paraAlunos()" [disabled]="publicando()"
+          (change)="paraAlunos.set(!paraAlunos())">
+        Disponibilizar também para todos os alunos com correção e ranking
+      </label>
+      @if (paraAlunos()) {
+        <p>Use de 2 a 5 alternativas de A a E e indique o gabarito de cada questão.
+          Questões anuladas ficam fora da atividade. A dificuldade será média.</p>
+      }
+    </mat-card>
 
     <div class="acoes-rodape">
       <button mat-stroked-button type="button" [disabled]="salvando()" (click)="salvarRascunho()">

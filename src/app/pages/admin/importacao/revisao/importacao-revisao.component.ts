@@ -49,6 +49,8 @@ export class ImportacaoRevisaoComponent implements OnInit {
   readonly salvando = signal(false);
   readonly publicando = signal(false);
   readonly erro = signal<string | null>(null);
+  readonly paraAlunos = signal(false);
+  readonly provaId = signal<string | null>(null);
   readonly publicado = signal<string | null>(null);
 
   jobId!: string;
@@ -87,11 +89,20 @@ export class ImportacaoRevisaoComponent implements OnInit {
     if (this.questoesArray.length === 0) {
       return false;
     }
+    if (this.paraAlunos() && this.questoesArray.every(q => q.get('annulled')?.value)) {
+      return false;
+    }
     return this.questoesArray.every((questao) => {
       const alternatives = questao.get('alternatives') as FormArray;
       const enunciadoPreenchido = !!(questao.get('statement')?.value ?? '').trim();
       const alternativasValidas = alternatives.controls
         .filter((alternativa) => !!(alternativa.get('text')?.value ?? '').trim()).length >= 2;
+      if (this.paraAlunos() && !questao.get('annulled')?.value) {
+        const labels = alternatives.controls.map(a => a.get('label')?.value);
+        return enunciadoPreenchido && alternativasValidas && alternatives.valid
+          && labels.every(l => /^[A-E]$/.test(l)) && new Set(labels).size === labels.length
+          && labels.includes(questao.get('correctAlternativeLabel')?.value);
+      }
       return enunciadoPreenchido && alternativasValidas;
     });
   }
@@ -141,11 +152,12 @@ export class ImportacaoRevisaoComponent implements OnInit {
   }
 
   private confirmarPublicacao(): void {
-    this.importacaoService.publish(this.jobId)
+    this.importacaoService.publish(this.jobId, this.paraAlunos())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (resultado) => {
           this.publicando.set(false);
+          this.provaId.set(resultado.provaId ?? null);
           this.publicado.set(resultado.examId);
         },
         error: () => {
@@ -203,6 +215,7 @@ export class ImportacaoRevisaoComponent implements OnInit {
       edition: metadata.edition || null,
       subjectArea: metadata.subjectArea || null,
       questions: this.questoesArray.map((questao) => ({
+        id: questao.get('id')?.value,
         number: questao.get('number')?.value,
         statement: questao.get('statement')?.value,
         annulled: questao.get('annulled')?.value,

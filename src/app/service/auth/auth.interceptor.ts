@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpRequest, HttpHandler, HttpEvent, HttpInterceptor, HttpHeaders, HttpErrorResponse } from '@angular/common/http';
 import { Observable, catchError, throwError } from 'rxjs';
-import { ToastrService } from 'ngx-toastr';
+import { NotificationService } from 'src/app/service/notification.service';
 import { TokenService } from './token.service';
 import { Router } from '@angular/router';
 import { isServicoIndisponivel, SERVICO_INDISPONIVEL_MENSAGEM } from '../http-error.util';
@@ -12,7 +12,7 @@ export class AuthInterceptor implements HttpInterceptor {
   constructor(
     private tokenService: TokenService,
     private router: Router,
-    private toastr: ToastrService) {}
+    private toastr: NotificationService) {}
 
   intercept(
     request: HttpRequest<unknown>,

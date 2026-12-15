@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { ToastrService } from 'ngx-toastr';
+import { NotificationService } from 'src/app/service/notification.service';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { Student } from 'src/app/interfaces/student';
 import { environment } from 'src/environments/environment';
@@ -17,7 +17,7 @@ export class StudentService {
 
   constructor(
     private http: HttpClient,
-    private toastr: ToastrService
+    private toastr: NotificationService
   ) { }
 
   getAll(): void {

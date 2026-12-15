@@ -32,15 +32,15 @@ Independem da role — todo usuário logado no client-front tem acesso:
 | Responder questões avulsas (Quiz) | Quizz | `GET /questao/aluno`, `POST /questao/answerQuestion/:id` |
 | Responder questões estilo Enade | Enade | `GET /enade/aluno`, `POST /enade/answerEnade/:id` |
 | Ver pontuação e ranking geral de gamificação | Pontuação | `GET /aluno/ranking-geral` |
-| Criar/editar/publicar suas próprias provas (estilo Kahoot: capa, questões, agendamento, visibilidade pública/amigos) | Criar Prova, Minhas Provas | `POST/PUT/DELETE /provas` |
-| Responder provas de outros usuários (conforme visibilidade) e ver ranking da prova | Visualizar Prova | `GET /provas/:id/questoes/aluno`, `POST /provas/:id/responder` |
+| Criar/editar/publicar suas próprias provas (estilo Kahoot: capa, questões, agendamento, visibilidade pública/amigos) | Criar Prova, Minhas Provas | `POST /prova, PUT/DELETE /prova/{id}` |
+| Responder provas de outros usuários (conforme visibilidade) e ver ranking da prova | Provas disponíveis | `GET /prova/publicas`, `GET /prova/{id}/questoes/aluno`, `POST /prova/{id}/responder` |
 | Gerenciar amizades: buscar usuários, enviar/aceitar/recusar/cancelar/bloquear solicitação | Adicionar Amigo | `/friendships`, `/users/search`, `/me/friends*` |
 
 ## 2. Diferenciação real dentro do client-front: Aluno × (Professor/Admin)
 
 Só um item muda: **"Importar Prova"** (upload de PDF + extração automática de questões por IA, com tela de revisão do rascunho antes de publicar) fica **oculto no menu para Aluno** e visível só para Professor/Admin (`src/app/shared/sidebar/sidebar.component.html`, condição `usuario.role !== 'STUDENT'`).
 
-> **Achado:** essa restrição é só cosmética no menu — não existe *route guard* de role na rota `/client/importacao`. Um aluno digitando a URL diretamente carrega a tela; o bloqueio de verdade acontece no backend, que rejeita com 403 (`/importacao/**` exige `ADMIN` ou `PROFESSOR`, ver `SecurityConfigurations.java`).
+O aluno pode importar pelo caminho **Minhas provas → Criar prova → Importar prova**. A API exige autenticação e restringe o acesso à importação ao autor. A revisão oferece a opção de disponibilizar uma atividade para todos os alunos.
 
 ## 3. Gestão de conteúdo oficial — admin-front (Professor e Admin)
 
@@ -54,7 +54,7 @@ Essas telas só existem no `admin-front`, logo por definição excluem o Aluno:
 | Cadastrar / editar Prova Enade (com upload de imagens) e ver resultados agregados | Enade | Qualquer não-aluno logado |
 | Cadastrar / editar Professor | Professores | Qualquer não-aluno logado |
 | Ver ranking geral de alunos (visão administrativa) | Ranking | Qualquer não-aluno logado |
-| Importar prova via IA (upload → extração → revisão do rascunho → publicar) | Importar Prova | **ADMIN ou PROFESSOR** (única checagem explícita nesse grupo) |
+| Importar prova via IA (upload → extração → revisão do rascunho → publicar) | Importar Prova | Usuário autenticado, pela própria conta |
 
 ## 4. Casos de uso exclusivos do Admin
 
@@ -69,7 +69,7 @@ Excluir Questão e Excluir Enade, por outro lado, aceitam ADMIN **ou** PROFESSOR
 
 | Perfil | Como a conta é criada |
 |---|---|
-| Aluno | Autocadastro público (`POST /aluno/cadastrar`), tela "Signup" |
+| Aluno | Autocadastro com senha escolhida pelo aluno (`POST /aluno/cadastrar`) |
 | Professor | Só por quem já está logado no admin-front (tela "Adicionar professor") — sem autocadastro |
 | Admin | Não existe caso de uso de criação via aplicação. O `ProfessorCreate` sempre grava `RoleEnum.PROFESSOR`; contas Admin só são provisionadas manualmente no banco (há um seeder comentado no código, `DatabaseInitializer.java`, que cria um usuário `ADMIN` fixo) |
 
@@ -80,7 +80,7 @@ Excluir Questão e Excluir Enade, por outro lado, aceitam ADMIN **ou** PROFESSOR
 A separação de permissões é mais rasa do que a divisão em três telas/menus sugere:
 
 - **Nenhuma tela do admin-front esconde ações por role.** Uma busca no código dos componentes de Professores/Matérias/Questões/Enade não encontrou nenhuma lógica condicional de `role`. Um Professor vê exatamente os mesmos botões "Excluir" que um Admin; o clique só falha (403) quando a ação é de fato restrita no backend.
-- Fora das duas exclusividades do Admin (excluir Professor/Matéria) e da exclusividade Professor+Admin sobre Importação/exclusão de Questão-Enade, **criar e editar** Professor, Matéria, Questão e Enade não têm restrição de role nenhuma no gateway de segurança (`SecurityConfigurations.java`) — o controle de acesso real é "conseguir logar no admin-front", que por sua vez só barra o Aluno.
+- Fora das duas exclusividades do Admin (excluir Professor/Matéria) e da exclusividade Professor+Admin sobre exclusão de Questão-Enade, **criar e editar** Professor, Matéria, Questão e Enade não têm restrição de role nenhuma no gateway de segurança (`SecurityConfigurations.java`) — o controle de acesso real é "conseguir logar no admin-front", que por sua vez só barra o Aluno.
 
 Em resumo, a plataforma tem **duas linhas de corte**, não três níveis hierárquicos completos:
 

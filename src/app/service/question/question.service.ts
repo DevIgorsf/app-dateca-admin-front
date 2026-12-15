@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { ToastrService } from 'ngx-toastr';
+import { NotificationService } from 'src/app/service/notification.service';
 import { BehaviorSubject, Observable, catchError, tap, throwError } from 'rxjs';
 import { QuestionMultipleChoiceDTO } from 'src/app/interfaces/QuestionMultipleChoiceDTO';
 import { QuestionMultipleChoiceWithImage } from 'src/app/interfaces/QuestionMultipleChoiceWithImage';
@@ -20,7 +20,7 @@ export class QuestionService {
 
   constructor(
     private http: HttpClient,
-    private toastr: ToastrService
+    private toastr: NotificationService
     ) { }
 
   getQuestion(id: number): Observable<QuestionMultipleChoiceWithImage> {
@@ -36,7 +36,7 @@ export class QuestionService {
         if (error.status === 404) {
           this.toastr.error("Erro 404: Nenhuma questão encontrada.");
         } else if (!isServicoIndisponivel(error)) {
-          this.toastr.error("Erro inesperado:", error);
+          this.toastr.error("Erro inesperado.");
         }
       }
     );
@@ -49,7 +49,7 @@ export class QuestionService {
       }),
       catchError(error => {
         if (!isServicoIndisponivel(error)) {
-          console.error('Erro ao criar pergunta:', error);
+          console.error('Erro ao criar pergunta.');
         }
 
         return throwError(error);
@@ -93,7 +93,7 @@ export class QuestionService {
         if (isServicoIndisponivel(error)) {
           this.toastr.error(SERVICO_INDISPONIVEL_MENSAGEM);
         } else {
-          this.toastr.error('Erro ao criar pergunta:', error);
+          this.toastr.error('Erro ao criar pergunta.');
         }
         return throwError(error);
       })

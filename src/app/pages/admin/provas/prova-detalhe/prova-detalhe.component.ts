@@ -1,7 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
-import { ToastrService } from 'ngx-toastr';
+import { NotificationService } from 'src/app/service/notification.service';
 import { Observable, catchError, map, of, startWith, switchMap } from 'rxjs';
 import { ProvaAdminDetalhe, ProvaQuestaoAdmin, ProvaRankingItem } from 'src/app/interfaces/prova';
 import { ProvaService } from 'src/app/service/prova/prova.service';
@@ -23,7 +23,7 @@ const MEDALHAS: Record<number, string> = { 1: 'ouro', 2: 'prata', 3: 'bronze' };
 export class ProvaDetalheComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly service = inject(ProvaService);
-  private readonly toastr = inject(ToastrService);
+  private readonly toastr = inject(NotificationService);
 
   // Reage ao parâmetro da rota. O switchMap cancela automaticamente a
   // requisição anterior se o id mudar, evitando requisições duplicadas.

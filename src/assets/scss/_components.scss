@@ -345,19 +345,3 @@ textarea.form-item,
 .mat-mdc-list-item {
   color: var(--app-text) !important;
 }
-
-/* ---------------------------------------------------------------------------
-   ngx-toastr
-   --------------------------------------------------------------------------- */
-
-.toast-center {
-  top: 5%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-}
-
-#toast-container > div {
-  border-radius: var(--app-radius);
-  box-shadow: var(--app-shadow-lg);
-  opacity: 1;
-}

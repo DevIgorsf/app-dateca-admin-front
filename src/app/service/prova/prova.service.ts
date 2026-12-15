@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { ToastrService } from 'ngx-toastr';
+import { NotificationService } from 'src/app/service/notification.service';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { ProvaAdminDetalhe, ProvaAdminResumo, ProvaRankingItem } from 'src/app/interfaces/prova';
 import { environment } from 'src/environments/environment';
@@ -18,7 +18,7 @@ export class ProvaService {
 
   constructor(
     private http: HttpClient,
-    private toastr: ToastrService
+    private toastr: NotificationService
   ) { }
 
   getAll(): void {
