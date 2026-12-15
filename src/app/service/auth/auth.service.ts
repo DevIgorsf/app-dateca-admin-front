@@ -30,7 +30,6 @@ export class AuthService {
       .pipe(
         tap((res: HttpResponse<any>) => {
           const authToken = res.body.token;
-          this.userService.verificarRole(authToken);
           this.userService.salvaToken(authToken);
         }),
         catchError((error: any) => {

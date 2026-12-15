@@ -9,17 +9,25 @@ const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
-    redirectTo: 'login'
+    canMatch: [LoginGuard],
+    title: 'Dateca | Plataforma de avaliações',
+    loadComponent: () => import('./pages/landing/landing.component').then(m => m.LandingComponent)
   },
   {
     path: 'login',
+    title: 'Dateca Professor',
     component: SigninComponent,
-    canLoad: [LoginGuard]
+    canMatch: [LoginGuard]
+  },
+  {
+    path: 'admin',
+    pathMatch: 'full',
+    redirectTo: 'admin/dashboard'
   },
   {
     path: 'admin',
     loadChildren: () => import('./pages/admin/admin.module').then((m) => m.AdminModule),
-    canLoad: [AuthGuard]
+    canMatch: [AuthGuard]
   },
 
 ];

@@ -1,0 +1,91 @@
+:host {
+  display: block;
+  position: relative;
+  color: #eff5ff;
+  font-size: .875rem;
+  margin: 0 22px 24px 0;
+}
+
+.panel, .badge-card {
+  background: #101c31;
+  border: 1px solid #354b6d;
+  box-shadow: 0 24px 55px #02081880;
+  border-radius: 20px;
+}
+
+.panel { padding: 4%; }
+.top, .heading, .badge-card, .axis, .plot div {
+  display: flex;
+  align-items: center;
+}
+.top, .heading { font-weight: 600; font-size: 1rem; }
+.top {
+  gap: 6px;
+  margin-bottom: 4%;
+  i { margin-right: 6px; color: #649fff; }
+  small { margin-left: auto; font-size: .75rem; font-weight: 400; color: #a8b9d1; }
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 3%;
+  margin-bottom: 3%;
+  div { padding: 10%; color: #becce1; }
+  i { color: #67aaff; margin-right: 7px; font-size: 1rem; }
+  div:nth-child(2) i { color: #af90ff; }
+  div:last-child i { color: #39dbb5; }
+  b { font-size: clamp(1.25rem, 2.1vw, 1.9rem); margin-top: 4px; }
+}
+b { display: block; color: white; }
+.metrics div, .chart {
+  border: 1px solid #283b58;
+  border-radius: 12px;
+  background: #16253d;
+}
+.chart { padding: 4% 5% 5% 4%; }
+.heading, .axis { justify-content: space-between; }
+select {
+  font-size: .75rem;
+  font-weight: 400;
+  padding: 6px;
+  color: #d5e1f6;
+  background: #1c2f4a;
+  border: 1px solid #374c68;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.plot, .axis { font-size: .75rem; color: #a8b9d1; }
+.plot {
+  margin: 6% 1% 3%;
+  height: clamp(116px, 10vw, 160px);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  div { height: 0; }
+  div::after { content: ''; position: absolute; right: 0; left: 40px; border-top: 1px dashed #324665; }
+}
+svg { position: absolute; inset: 0 0 0 40px; height: 100%; width: calc(100% - 40px); overflow: visible; }
+.axis { margin-left: 7%; }
+.badge-card {
+  position: absolute;
+  right: -7%;
+  bottom: -48px;
+  background: #1b3050;
+  padding: 12px 20px 12px 14px;
+  gap: 12px;
+  border-radius: 14px;
+  color: #b9c8df;
+  font-size: .8125rem;
+  b { font-size: 1.125rem; }
+  i { color: #ffca59; background: #ffbf2720; padding: 6px 11px; border-radius: 12px; font-size: 1.375rem; }
+}
+@media(max-width: 540px) {
+  :host { margin-right: 0; font-size: .75rem; }
+  .badge-card { right: -2%; bottom: -13%; padding: 6px 10px; }
+  .metrics div { padding: 8%; }
+  .metrics i { margin-right: 4px; font-size: .875rem; }
+  .heading { font-size: .875rem; }
+  .axis { margin-left: 12%; }
+  .plot { margin-top: 10%; margin-bottom: 5%; }
+}

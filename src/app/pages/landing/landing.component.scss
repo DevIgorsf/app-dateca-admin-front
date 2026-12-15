@@ -1,0 +1,140 @@
+:host {
+  display: block;
+  background: #080f1e;
+  color: #f5f8ff;
+  color-scheme: dark;
+  font: 1rem/1.55 Roboto, Arial, sans-serif;
+}
+.wrap { width: min(1160px, 88%); margin: auto; }
+header { border-bottom: 1px solid #ffffff12; }
+.bar, nav, .actions, .brand, .action, .label {
+  display: flex;
+  align-items: center;
+}
+.bar { height: 82px; justify-content: space-between; }
+a { color: #c4cee0; text-decoration: none; }
+a:hover { color: white; }
+.brand {
+  font: bold 1.375rem Arial, sans-serif;
+  color: white;
+  letter-spacing: .22em;
+  gap: 10px;
+  i { color: #508fff; font-size: 2rem; }
+}
+nav { gap: 36px; font-size: .9375rem; }
+.action {
+  justify-content: center;
+  gap: 10px;
+  font-weight: 500;
+  background: #ffffff03;
+  border: 1px solid #394960;
+  border-radius: 10px;
+  padding: 0 22px;
+  min-height: 52px;
+  color: white;
+  i { font-size: 1.2rem; }
+  &:hover { background: #203452; }
+}
+header .action { min-height: 42px; border-color: #426699; }
+.primary, .action[aria-pressed=true] {
+  background: #2569ef;
+  border-color: #427fff;
+  box-shadow: 0 6px 28px #1257f32e;
+  &:hover { background: #1859cf; }
+}
+.hero {
+  position: relative;
+  isolation: isolate;
+  background: radial-gradient(ellipse 48% 74% at 76% 46%, #163f82 0%, transparent 88%);
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(#609bff12 1px, transparent 1px), linear-gradient(90deg,#609bff12 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(ellipse 52% 64% at 79% 48%, black 30%, transparent);
+  }
+}
+.split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 5%;
+  padding: clamp(76px, 8vw, 130px) 0;
+}
+.label {
+  width: fit-content;
+  gap: 9px;
+  font-size: .875rem;
+  font-weight: 500;
+  color: #8cbbff;
+  padding: 6px 14px;
+  border: 1px solid #234479;
+  background: #112342;
+  border-radius: 30px;
+  i { font-size: 1.125rem; }
+}
+h1, h2, h3 { color: white; font-weight: 700; letter-spacing: -.035em; line-height: 1.12; }
+h1 {
+  font-size: clamp(3rem, 5.15vw, 4.4rem);
+  margin: 24px 0 20px;
+  span {
+    color: #579cff;
+    background: linear-gradient(105deg, #4687ff, #70bfff);
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+}
+p, li { color: #afbdd3; line-height: 1.65; margin: 0; }
+.hero p { font-size: 1.25rem; max-width: 475px; }
+.actions { gap: 14px; margin-top: 34px; flex-wrap: wrap; }
+.block {
+  padding: 76px 0;
+  border-top: 1px solid #ffffff14;
+  text-align: center;
+}
+small { color: #72acff; text-transform: uppercase; font-weight: 600; letter-spacing: .15em; font-size: .8125rem; }
+h2 { font-size: clamp(1.875rem, 3vw, 2.5rem); margin: 14px auto 44px; }
+.grid, ol { display: grid; grid-template-columns: repeat(3,1fr); gap: 20px; text-align: left; }
+article { padding: 28px; background: #101b30; border: 1px solid #21314a; border-radius: 16px; }
+article i { color: #70aeff; font-size: 1.6rem; }
+h3, strong { display: block; font-size: 1.3rem; margin: 18px 0 12px; color: white; }
+ol { padding-left: 22px; gap: 46px; }
+li::marker { color: #70aeff; font-weight: bold; }
+strong { margin-top: 0; }
+details { max-width: 790px; margin: auto; text-align: left; border-bottom: 1px solid #26364e; padding: 20px 0; }
+summary { font-weight: 500; font-size: 1.125rem; }
+details p, dialog p { margin-top: 16px; }
+footer { border-top: 1px solid #26364e; }
+dialog {
+  width: min(92%, 480px);
+  padding: 32px;
+  background: #101c31;
+  color: white;
+  border: 1px solid #354b6d;
+  border-radius: 20px;
+  &::backdrop { background: #020817cd; }
+  .action { margin-top: 10px; width: 100%; }
+  .close { float: right; background: none; border: none; color: white; }
+  h3 { line-height: 1.4; }
+}
+@media(max-width: 1050px) {
+  .actions .action { padding: 0 12px; font-size: .9375rem; }
+}
+@media(max-width: 900px) {
+  nav { display: none; }
+  .split, .grid, ol { grid-template-columns: 1fr; gap: 24px; }
+  .split { max-width: 570px; gap: 56px; padding: 60px 0 84px; }
+  .hero { background: radial-gradient(ellipse 80% 42% at 50% 72%, #153970, transparent); }
+  h1 { font-size: clamp(2rem, 11vw, 4.4rem); }
+  .hero p { font-size: 1.125rem; }
+  .block { padding: 50px 0; }
+}
+@media(max-width: 480px) {
+  .bar { height: 70px; }
+  .brand { font-size: 1.125rem; gap: 6px; }
+  header .action { padding: 0 14px; }
+  .actions .action { width: 100%; }
+  .actions { gap: 10px; margin-top: 24px; }
+}

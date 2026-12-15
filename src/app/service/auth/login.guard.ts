@@ -1,20 +1,12 @@
 import { Injectable } from '@angular/core';
-import { CanLoad, Route, Router, UrlSegment, UrlTree } from '@angular/router';
-import { Observable } from 'rxjs';
+import { CanMatch, Router, UrlTree } from '@angular/router';
 import { UserService } from './user.service';
 
-@Injectable({
-  providedIn: 'root'
-})
-export class LoginGuard implements CanLoad {
+@Injectable({ providedIn: 'root' })
+export class LoginGuard implements CanMatch {
   constructor(private userService: UserService, private router: Router) {}
-  canLoad(
-    route: Route,
-    segments: UrlSegment[]): Observable<boolean | UrlTree> | Promise<boolean | UrlTree> | boolean | UrlTree {
-      if (this.userService.estaLogado()) {
-        this.router.navigate(['admin']);
-        return false;
-      }
-    return true;
+
+  canMatch(): boolean | UrlTree {
+    return this.userService.estaLogado() ? this.router.parseUrl('/admin/dashboard') : true;
   }
 }
