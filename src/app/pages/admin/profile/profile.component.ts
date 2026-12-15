@@ -1,82 +1,90 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { FormBuilder, Validators } from '@angular/forms';
+import { finalize } from 'rxjs';
 import { Professor } from 'src/app/interfaces/professor';
+import { NotificationService } from 'src/app/service/notification.service';
 import { ProfessorService } from 'src/app/service/professor/professor.service';
 
 @Component({
-    selector: 'app-profile',
-    templateUrl: './profile.component.html',
-    styleUrls: ['./profile.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+  selector: 'app-profile',
+  templateUrl: './profile.component.html',
+  styleUrls: ['./profile.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false
 })
-export class ProfileComponent {
-  updateProfessorForm!: FormGroup;
-  newPasswordProfessorForm!: FormGroup;
-  validado: boolean = false;
+export class ProfileComponent implements OnInit {
+  private readonly service = inject(ProfessorService);
+  private readonly feedback = inject(NotificationService);
+  private readonly fb = inject(FormBuilder).nonNullable;
 
-  constructor(
-    private service: ProfessorService,
-    private fomBuilder: FormBuilder,
-    private route: ActivatedRoute,
-    private router: Router
-  ) { }
+  readonly dados = this.fb.group({
+    name: ['', [Validators.required, Validators.pattern(/\S/)]],
+    phone: ['', [Validators.required, Validators.pattern(/\S/)]],
+    email: ['', [Validators.required, Validators.email]],
+  });
+  readonly senha = this.fb.group({
+    password: ['', [Validators.required, Validators.pattern(/\S/)]],
+    confirmation: ['', Validators.required],
+  }, {
+    validators: group => group.get('password')?.value === group.get('confirmation')?.value
+      ? null : { diferentes: true }
+  });
 
-  ngOnInit(): void {
-    const id = this.route.snapshot.paramMap.get('id')
-    this.service.getPerfil().subscribe((professor) => {
-      this.updateProfessorForm = this.fomBuilder.group({
-        registrationNumber: [professor.registrationNumber, Validators.required],
-        name: [professor.name, Validators.required],
-        phone: [professor.phone, Validators.required],
-        email: [professor.email, Validators.required],
+  readonly camposSenha: { key: 'password' | 'confirmation'; label: string; placeholder: string; visivel: boolean }[] = [
+    { key: 'password', label: 'Nova senha', placeholder: 'Digite a nova senha', visivel: false },
+    { key: 'confirmation', label: 'Confirme a nova senha', placeholder: 'Repita a nova senha', visivel: false }
+  ];
+
+  perfil?: Professor;
+  carregando = true;
+  salvando = false;
+  alterando = false;
+
+  ngOnInit() {
+    this.carregar();
+  }
+
+  carregar() {
+    this.carregando = true;
+    this.service.getPerfil().pipe(finalize(() => this.carregando = false)).subscribe({
+      next: perfil => {
+        if (perfil?.id != null) this.preencher(perfil);
+      },
+      error: () => this.perfil = undefined
+    });
+  }
+
+  private preencher(perfil: Professor) {
+    this.perfil = perfil;
+    this.dados.reset({ name: perfil.name ?? '', email: perfil.email ?? '', phone: perfil.phone ?? '' });
+  }
+
+  salvar() {
+    this.dados.markAllAsTouched();
+    if (this.perfil?.id == null || this.dados.invalid || this.salvando || this.dados.pristine) return;
+    this.salvando = true;
+    this.service.updatePerfil(this.perfil.id, this.dados.getRawValue())
+      .pipe(finalize(() => this.salvando = false)).subscribe({
+        next: perfil => {
+          this.preencher(perfil);
+          this.feedback.success('Dados atualizados.');
+        },
+        error: () => this.feedback.error('Não foi possível salvar os dados. Tente novamente.')
       });
-    })
-    this.newPasswordProfessorForm = this.fomBuilder.group({
-      password: ['', Validators.required],
-      newPassword: ['', Validators.required],
-    })
   }
 
-  async updateProfessor() : Promise<void> {
-    if(this.updateProfessorForm.valid) {
-      const id = this.route.snapshot.paramMap.get('id')
-      const updateProfessor: Professor = this.updateProfessorForm.value;
-      await this.service.update(id!, updateProfessor)
-      this.router.navigate(['/admin/dashboard']);
-    }
-  }
-
-  async updatePassword() : Promise<void> {
-    if(this.newPasswordProfessorForm.valid) {
-      const id = this.route.snapshot.paramMap.get('id')
-      const newPassword: Professor = this.newPasswordProfessorForm.value.password;
-      await this.service.updatePassword(newPassword)
-      this.router.navigate(['/admin/dashboard']);
-    }
-  }
-
-  cancelar() {
-    this.router.navigate(['/admin/dashboard']);
-  }
-
-  habilitarBotao(): string {
-    if (this.updateProfessorForm.valid) {
-      return 'botao-salvar';
-    } else return 'botao-desabilitado';
-  }
-
-  campoValidado(campoAtual: string): string {
-    if (
-      this.updateProfessorForm.get(campoAtual)?.errors &&
-      this.updateProfessorForm.get(campoAtual)?.touched
-    ) {
-      this.validado = false;
-      return 'form-item input-invalido';
-    } else {
-      this.validado = true;
-      return 'form-item';
-    }
+  alterarSenha() {
+    this.senha.markAllAsTouched();
+    if (this.senha.invalid || this.alterando) return;
+    this.alterando = true;
+    this.service.updatePassword(this.senha.controls.password.value)
+      .pipe(finalize(() => this.alterando = false)).subscribe({
+        next: () => {
+          this.senha.reset();
+          this.camposSenha.forEach(campo => campo.visivel = false);
+          this.feedback.success('Senha alterada.');
+        },
+        error: () => this.feedback.error('Não foi possível alterar a senha. Tente novamente.')
+      });
   }
 }

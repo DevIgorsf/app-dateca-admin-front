@@ -14,7 +14,7 @@ import { ThemeService } from 'src/app/service/theme/theme.service';
 })
 export class NavbarComponent implements OnInit {
   user$ = this.userService.retornaUsuario();
-  professor: any;
+  get professor() { return this.professorService.perfil(); }
 
   // A navbar é `fixed-top` e precisa começar onde a sidebar termina; antes o
   // recuo era fixo em 244px e deixava uma faixa vazia com a sidebar recolhida.
@@ -35,9 +35,10 @@ export class NavbarComponent implements OnInit {
       this.sidebarExpanded = expanded;
     });
 
-    this.professorService.getPerfil().subscribe((professor) => {
-        this.professor = professor;
-    });
+    this.professorService.perfil.set(null);
+    if (this.router.url.split(/[?#]/)[0] !== '/admin/perfil') {
+      this.professorService.getPerfil().subscribe({ error: () => this.professorService.perfil.set(null) });
+    }
   }
 
   toggleTheme() {

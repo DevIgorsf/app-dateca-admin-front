@@ -1,5 +1,123 @@
-// Ver comentário em create-professor.component.scss: os estilos de formulário
-// são compartilhados via `assets/scss/_components.scss`.
 .profile {
-  max-width: 900px;
+  max-width: 1120px;
+  margin-inline: auto;
+  container-type: inline-size;
+}
+
+h1 {
+  font-size: 1.75rem;
+  font-weight: 600;
+  margin: 0 0 1.5rem;
+  letter-spacing: -0.025em;
+}
+
+.sections, .pair {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+}
+
+.pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+section {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(1rem, 3cqi, 2rem);
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-lg);
+  box-shadow: var(--app-shadow-sm);
+}
+
+header {
+  display: flex;
+  gap: 0.875rem;
+  align-items: center;
+  margin-bottom: 1.5rem;
+
+  i {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    flex: none;
+    background: var(--app-brand-soft);
+    color: var(--app-brand);
+    border-radius: var(--app-radius);
+    font-size: 1.25rem;
+  }
+
+  h2 { margin: 0; font-size: 1.25rem; font-weight: 600; }
+}
+
+.security header i {
+  color: var(--app-accent-violet);
+  background: color-mix(in srgb, var(--app-accent-violet) 14%, transparent);
+}
+
+form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1.125rem;
+}
+
+label { display: block; font-weight: 500; }
+p { color: var(--app-text-muted); margin: 0; line-height: 1.6; }
+small { display: block; margin-top: 0.375rem; color: var(--app-danger); }
+input.ng-touched.ng-invalid { border-color: var(--app-danger); }
+
+.control {
+  position: relative;
+  margin-top: 0.25rem;
+
+  input { margin-top: 0; padding-right: 2.75rem; }
+
+  > i, button {
+    position: absolute;
+    inset: 0 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    color: var(--app-text-muted);
+    background: transparent;
+    border: 0;
+    font-size: 1rem;
+    border-radius: var(--app-radius-sm);
+  }
+
+  button:hover { color: var(--app-brand); }
+}
+
+footer {
+  margin-top: auto;
+  display: flex;
+  justify-content: flex-end;
+  border-top: 1px solid var(--app-border);
+  padding-top: 1.25rem;
+}
+
+.retry {
+  margin-top: 1rem;
+  padding: 0.625rem 1rem;
+  color: var(--app-brand-strong);
+  background: var(--app-brand-soft);
+  border: 0;
+  border-radius: var(--app-radius-sm);
+}
+
+button:focus-visible { outline: 2px solid var(--app-brand); outline-offset: 2px; }
+
+@container (max-width: 820px) {
+  .sections { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+}
+
+@container (max-width: 475px) {
+  .pair { grid-template-columns: minmax(0, 1fr); }
+  footer button { width: 100%; min-width: 0; padding-inline: 0.5rem; }
+  header { gap: 0.625rem; }
+  header h2 { font-size: 1.125rem; }
 }

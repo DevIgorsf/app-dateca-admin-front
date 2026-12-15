@@ -5,7 +5,7 @@ import { BehaviorSubject, Observable } from 'rxjs';
   providedIn: 'root'
 })
 export class SidebarButtonService {
-  private sidebarExpandedSubject = new BehaviorSubject<boolean>(true);
+  private sidebarExpandedSubject = new BehaviorSubject<boolean>(!window.matchMedia('(max-width: 767px)').matches);
   sidebarExpanded$ = this.sidebarExpandedSubject.asObservable();
 
   constructor() {}

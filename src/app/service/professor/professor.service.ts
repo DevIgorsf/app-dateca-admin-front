@@ -1,8 +1,8 @@
-import { HttpClient, HttpResponse } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Injectable, signal } from '@angular/core';
 import { environment } from 'src/environments/environment';
 import { Professor } from 'src/app/interfaces/professor';
-import { BehaviorSubject, Observable } from 'rxjs';
+import { BehaviorSubject, Observable, tap } from 'rxjs';
 
 const API = environment.ApiUrl;
 
@@ -42,8 +42,18 @@ export class ProfessorService {
     return this.http.get<Professor>(`${API}/professor/${id}`);
   }
 
+  readonly perfil = signal<Professor | null>(null);
+
   getPerfil(): Observable<Professor> {
-    return this.http.get<Professor>(`${API}/professor/perfil`);
+    return this.http.get<Professor>(`${API}/professor/perfil`).pipe(
+      tap(perfil => this.perfil.set(perfil))
+    );
+  }
+
+  updatePerfil(id: number, dados: Professor): Observable<Professor> {
+    return this.http.put<Professor>(`${API}/professor/${id}`, dados).pipe(
+      tap(perfil => this.perfil.set(perfil))
+    );
   }
 
   getAll(): void {
@@ -73,9 +83,7 @@ export class ProfessorService {
     return this.http.get(`${API}/professor/ranking`);
   }
 
-  updatePassword(newPassword: Professor) {
-    this.http.post(`${API}/professor/updatePassword`, newPassword).subscribe(retorno => {
-      console.log(retorno);
-    });
+  updatePassword(newPassword: string): Observable<void> {
+    return this.http.post<void>(`${API}/professor/updatePassword`, newPassword);
   }
 }
