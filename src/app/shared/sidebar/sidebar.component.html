@@ -53,16 +53,6 @@
         </span>
       </a>
     </li>
-    <li class="sidebar-item sidebar-item--violet" [ngClass]="{ 'active': enade.isActive }">
-      <a class="sidebar-link" routerLink="/admin/enade" routerLinkActive #enade="routerLinkActive">
-        <span class="sidebar-item__icon">
-          <i class="bi bi-clipboard2-check"></i>
-        </span>
-        <span [ngClass]="{'sidebar-item__title': sidebarExpanded, 'sidebar-item__title--none': !sidebarExpanded}">
-          Enade
-        </span>
-      </a>
-    </li>
     <li class="sidebar-item sidebar-item--pink" [ngClass]="{ 'active': prova.isActive }">
       <a class="sidebar-link" routerLink="/admin/prova" routerLinkActive #prova="routerLinkActive">
         <span class="sidebar-item__icon">

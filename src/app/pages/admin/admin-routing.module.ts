@@ -15,8 +15,6 @@ import { QuestionComponent } from './question/question.component';
 import { CreateQuestionComponent } from './question/create-question/create-question.component';
 import { RankingComponent } from './ranking/ranking.component';
 import { ProfileComponent } from './profile/profile.component';
-import { EnadeComponent } from './enade/enade.component';
-import { CreateEnadeComponent } from './enade/create-enade/create-enade.component';
 import { RouterModule, Routes } from '@angular/router';
 
 
@@ -54,6 +52,12 @@ const routes: Routes = [
         component: ProvasComponent,
       },
       {
+        path: 'prova/:id/editar',
+        canDeactivate: [(editor: {leave: () => Promise<boolean>}) => editor.leave()],
+        loadComponent: () =>
+          import('./importacao/estacao/estacao.component').then((m) => m.EstacaoComponent),
+      },
+      {
         path: 'prova/:id',
         component: ProvaDetalheComponent,
       },
@@ -82,25 +86,14 @@ const routes: Routes = [
         component: CreateQuestionComponent,
       },
       {
-        path: 'enade',
-        component: EnadeComponent,
-      },
-      {
-        path: 'enade/adicionar-enade',
-        component: CreateEnadeComponent,
-      },
-      {
-        path: 'enade/editar-enade/:id',
-        component: CreateEnadeComponent,
-      },
-      {
         path: 'ranking',
         component: RankingComponent,
       },
       {
         path: 'importacao',
+        canDeactivate: [(editor: {leave: () => Promise<boolean>}) => editor.leave()],
         loadComponent: () =>
-          import('./importacao/upload/importacao-upload.component').then((m) => m.ImportacaoUploadComponent),
+          import('./importacao/estacao/estacao.component').then((m) => m.EstacaoComponent),
       },
       {
         path: 'importacao/:jobId/revisao',

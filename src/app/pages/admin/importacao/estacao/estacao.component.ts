@@ -1,0 +1,490 @@
+import { Component, HostListener, OnDestroy, ViewChild, inject, signal } from '@angular/core';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { MatIconModule } from '@angular/material/icon';
+import { firstValueFrom } from 'rxjs';
+import { environment } from 'src/environments/environment';
+import { ImportacaoService } from 'src/app/service/importacao/importacao.service';
+import { NotificationService } from 'src/app/service/notification.service';
+import {
+  ExamDraftReviewView,
+  QuestionImageView,
+  UpdateQuestionDraftCommand,
+} from 'src/app/interfaces/importacao';
+import { DocumentoComponent } from './documento.component';
+import { separarGabarito, separarQuestao, separarQuestoes } from './extracao';
+
+type Summary = { id: string; title: string; pdf: boolean; count: number };
+type Question = UpdateQuestionDraftCommand & {
+  needsReview: boolean;
+  images: QuestionImageView[];
+  topic?: string;
+};
+type Draft = Omit<ExamDraftReviewView, 'questions'> & { questions: Question[] };
+const api = environment.ApiUrl + '/importacao/provas';
+
+@Component({
+  standalone: true,
+  selector: 'app-estacao',
+  imports: [FormsModule, MatIconModule, DocumentoComponent, RouterLink],
+  templateUrl: './estacao.component.html',
+  styleUrl: './estacao.component.scss',
+})
+export class EstacaoComponent implements OnDestroy {
+  private http = inject(HttpClient);
+  private service = inject(ImportacaoService);
+  private router = inject(Router);
+  private notifications = inject(NotificationService);
+  readonly provaId = inject(ActivatedRoute).snapshot.paramMap.get('id');
+  private readonly editUrl = environment.ApiUrl + '/prova/admin/' + this.provaId + '/edicao';
+  @ViewChild(DocumentoComponent) viewer?: DocumentoComponent;
+  readonly tabs = ['Questões', 'Gabarito', 'Revisão', 'Dados da prova'];
+  readonly drafts = signal<Summary[]>([]);
+  readonly message = signal('');
+  readonly busy = signal(false);
+  readonly status = signal('');
+  readonly images = signal<Record<string, string>>({});
+  draft?: Draft;
+  pdf?: Blob;
+  file?: File;
+  title = '';
+  tab = 0;
+  index = 0;
+  page = 1;
+  batch = '';
+  paste: string | null = null;
+  textoLote = '';
+  paginaLote: number | null = null;
+  previa = separarQuestoes('', new Set());
+  students = false;
+  private dirty = false;
+  private timer?: ReturnType<typeof setTimeout>;
+  private pending?: Promise<boolean>;
+  private disposed = false;
+
+  constructor() {
+    if (this.provaId) void this.open();
+    else void this.list();
+  }
+  get q() {
+    return this.draft!.questions[this.index];
+  }
+  get allAnnulled() {
+    return this.studentQuestionCount === 0;
+  }
+  get studentQuestionCount() {
+    return this.draft!.questions.filter((q) => !q.annulled).length;
+  }
+  get completed() {
+    return this.draft?.questions.filter((q) => !this.issue(q)).length ?? 0;
+  }
+
+  async list() {
+    this.busy.set(true);
+    try {
+      this.drafts.set(await firstValueFrom(this.http.get<Summary[]>(api)));
+    } catch {
+      this.message.set('Não foi possível carregar seus rascunhos.');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  choose(input: HTMLInputElement) {
+    this.file = input.files?.[0];
+    if (this.file && !this.title.trim()) this.title = this.file.name.replace(/\.pdf$/i, '');
+  }
+
+  async open(item?: Summary) {
+    this.message.set('');
+    this.busy.set(true);
+    try {
+      let draft: ExamDraftReviewView;
+      if (this.provaId) {
+        const source = await firstValueFrom(
+          this.http.get<{ draft: ExamDraftReviewView; pdf: boolean }>(this.editUrl),
+        );
+        draft = source.draft;
+        this.pdf = source.pdf
+          ? await firstValueFrom(this.http.get(this.editUrl + '/original', { responseType: 'blob' }))
+          : undefined;
+      } else if (item) {
+        draft = await firstValueFrom(this.service.getDraft(item.id));
+        this.pdf = item.pdf
+          ? await firstValueFrom(this.http.get(api + '/' + item.id + '/original', { responseType: 'blob' }))
+          : undefined;
+      } else {
+        const data = new FormData();
+        data.append('title', this.title.trim());
+        if (this.file) data.append('file', this.file);
+        draft = await firstValueFrom(this.http.post<ExamDraftReviewView>(api + '/rascunhos', data));
+        this.pdf = this.file;
+      }
+      this.title = '';
+      this.file = undefined;
+      this.students = !!this.provaId;
+      this.draft = draft;
+      this.dirty = false;
+      this.tab = this.index = 0;
+      this.page = 1;
+      this.batch = '';
+      this.paste = null;
+      this.status.set('Salvo');
+      if (!draft.questions.length) this.add();
+      else {
+        const pos = sessionStorage
+          .getItem('dateca-pos-' + draft.importJobId)
+          ?.split(',')
+          .map(Number);
+        this.index = pos && draft.questions[pos[0]] ? pos[0] : 0;
+        this.page = pos?.[1] || this.q.sourcePageNumber || 1;
+        void this.loadImages();
+      }
+    } catch (error) {
+      this.message.set(this.provaId
+        ? (error instanceof HttpErrorResponse && error.error?.message) || 'Não foi possível abrir a prova para edição.'
+        : this.openError(error, !!item));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  private openError(error: unknown, existing: boolean): string {
+    const fallback = existing ? 'Não foi possível abrir o rascunho.' : 'Não foi possível criar o rascunho.';
+    if (!(error instanceof HttpErrorResponse)) return fallback;
+    switch (error.status) {
+      case 0:
+        return 'Sem conexão com a API. Verifique se o serviço está disponível.';
+      case 401:
+      case 403:
+        return 'Verifique sua sessão e a permissão de acesso à prova.';
+      case 404:
+      case 405:
+        return existing
+          ? 'O rascunho ou o PDF original não foi encontrado.'
+          : 'A API não disponibiliza o cadastro de rascunhos. Verifique a versão do serviço.';
+      case 413:
+        return 'O arquivo ultrapassa o limite de envio de 20 MB.';
+      default:
+        return error.status >= 500
+          ? fallback + ' O servidor retornou um erro (' + error.status + ').'
+          : error.error?.message || fallback;
+    }
+  }
+
+  position(page: number) {
+    this.page = page;
+    if (this.draft)
+      sessionStorage.setItem('dateca-pos-' + this.draft.importJobId, [this.index, page].join(','));
+  }
+  select(index: number) {
+    this.index = index;
+    this.tab = 0;
+    this.paste = null;
+    this.message.set('');
+    const page = this.q.sourcePageNumber;
+    if (page && page !== this.page) void this.viewer?.pageTo(page);
+    this.position(page || this.page);
+    void this.loadImages();
+  }
+  add() {
+    const questions = this.draft!.questions;
+    const number = Math.max(0, ...questions.map((q) => q.number || 0)) + 1;
+    questions.push({
+      number,
+      statement: '',
+      annulled: false,
+      correctAlternativeLabel: null,
+      sourcePageNumber: null,
+      needsReview: false,
+      images: [],
+      alternatives: [...'ABCDE'].map((label) => ({ label, text: '' })),
+    });
+    this.select(questions.length - 1);
+    this.changed();
+  }
+  remove() {
+    const qs = this.draft!.questions;
+    qs.splice(this.index, 1);
+    if (!qs.length) this.add();
+    else this.select(Math.min(this.index, qs.length - 1));
+    this.changed();
+  }
+  issue(q: Question) {
+    if (!Number.isInteger(q.number) || !q.number || q.number < 1) return 'Número inválido';
+    if (this.draft!.questions.some((x) => x !== q && x.number === q.number)) return 'Número repetido';
+    if (q.needsReview) return 'Revisar';
+    if (!q.statement.trim() || q.alternatives.length < 2 || q.alternatives.some((a) => !a.text.trim()))
+      return 'Incompleta';
+    if (!q.annulled && !q.alternatives.some((a) => a.label === q.correctAlternativeLabel))
+      return 'Sem gabarito';
+    return '';
+  }
+  answer(q: Question, value: string) {
+    q.annulled = value === 'X';
+    q.correctAlternativeLabel = q.annulled ? null : value || null;
+    this.changed();
+  }
+  resize(delta: number) {
+    const list = this.q.alternatives;
+    if (delta > 0) list.push({ label: 'ABCDE'[list.length], text: '' });
+    else {
+      if (list.at(-1)?.text && !confirm('Excluir a última alternativa?')) return;
+      if (list.pop()?.label === this.q.correctAlternativeLabel) this.q.correctAlternativeLabel = null;
+    }
+    this.changed();
+  }
+  private get campoInicialVazio() {
+    const q = this.q;
+    return this.draft!.questions.length === 1 && q.number === 1 && !q.statement.trim() &&
+      !q.images.length && !q.annulled && !q.correctAlternativeLabel && !q.needsReview &&
+      !q.topic && !q.sourcePageNumber && q.alternatives.every(a => !a.text.trim());
+  }
+  abrirLote(dialog: HTMLDialogElement) {
+    const texto = this.viewer?.selected() || '';
+    this.paginaLote = texto ? this.page : null;
+    this.previa = separarQuestoes('', new Set());
+    this.analisarLote(texto);
+    dialog.showModal();
+  }
+  analisarLote(texto: string) {
+    this.textoLote = texto;
+    const existentes = new Set<number>();
+    if (!this.campoInicialVazio) {
+      for (const q of this.draft!.questions) if (q.number) existentes.add(q.number);
+    }
+    const excluidas = new Set(this.previa.itens.filter(i => !i.aviso && !i.incluir).map(i => i.number));
+    this.previa = separarQuestoes(texto, existentes);
+    for (const item of this.previa.itens) if (excluidas.has(item.number)) item.incluir = false;
+  }
+  get selecionadas() {
+    return this.previa.itens.filter(i => i.incluir && !i.aviso && i.questao);
+  }
+  adicionarLote(dialog: HTMLDialogElement) {
+    const novas: Question[] = this.selecionadas.map(item => ({
+      ...item.questao!,
+      number: item.number,
+      sourcePageNumber: this.paginaLote,
+      correctAlternativeLabel: null,
+      annulled: false,
+      needsReview: false,
+      images: [],
+    }));
+    if (!novas.length) return;
+    const qs = this.draft!.questions;
+    if (this.campoInicialVazio) qs.pop();
+    const primeira = qs.length;
+    qs.push(...novas);
+    dialog.close();
+    this.select(primeira);
+    this.changed();
+    this.message.set((novas.length === 1 ? '1 questão adicionada' : novas.length + ' questões adicionadas') +
+      ' ao rascunho. Confira as imagens e preencha o gabarito.');
+  }
+  transfer(index?: number) {
+    const text = this.viewer?.selected();
+    if (!text) {
+      this.message.set('Primeiro selecione o texto no PDF.');
+      return;
+    }
+    this.message.set('');
+    if (index === undefined) {
+      this.paste = text;
+      return;
+    }
+    if (index < 0) this.q.statement = [this.q.statement, text].filter(Boolean).join(' ');
+    else {
+      const alt = this.q.alternatives[index];
+      alt.text = [alt.text, text].filter(Boolean).join(' ');
+    }
+    this.q.sourcePageNumber ??= this.page;
+    this.changed();
+  }
+  apply() {
+    const result = separarQuestao(this.paste || '');
+    if (!result) {
+      this.message.set('Confira o enunciado e as alternativas. Use A), B), C) em linhas separadas.');
+      return;
+    }
+    Object.assign(this.q, result, { correctAlternativeLabel: null, annulled: false });
+    if (this.pdf) this.q.sourcePageNumber = this.page;
+    this.paste = null;
+    this.message.set('');
+    this.changed();
+  }
+  clean() {
+    const clean = (s: string) =>
+      s
+        .trim()
+        .replace(/[ \t]+/g, ' ')
+        .replace(/([^\n])\n(?=[^\n])/g, '$1 ');
+    this.q.statement = clean(this.q.statement);
+    this.q.alternatives.forEach((a) => (a.text = clean(a.text)));
+    this.changed();
+  }
+  applyKey() {
+    const map = separarGabarito(this.batch);
+    const qs = this.draft!.questions;
+    if (
+      !map ||
+      [...map].some(([n, l]) => {
+        const found = qs.filter((q) => q.number === n);
+        return found.length !== 1 || (l !== 'X' && !found[0].alternatives.some((a) => a.label === l));
+      })
+    ) {
+      this.message.set(
+        'Confira os números, as letras e possíveis repetições. Nenhuma resposta foi alterada.',
+      );
+      return;
+    }
+    if (!confirm('Aplicar ' + map.size + ' respostas e substituir os gabaritos desses números?')) return;
+    for (const [n, l] of map)
+      this.answer(
+        qs.find((q) => q.number === n)!,
+        l,
+      );
+    this.batch = '';
+    this.message.set('Gabarito aplicado. Confira as respostas abaixo.');
+  }
+  changed() {
+    this.dirty = true;
+    this.status.set('Alterações pendentes');
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => void this.save(), 1000);
+  }
+  async save(): Promise<boolean> {
+    clearTimeout(this.timer);
+    if (this.pending) return this.pending;
+    if (!this.dirty) return true;
+    this.pending = this.flush();
+    try {
+      return await this.pending;
+    } finally {
+      this.pending = undefined;
+    }
+  }
+  private command(draft: Draft) {
+    const questions = draft.questions.map(({ images, ...q }) => ({
+      ...q, imageIds: images.map((i) => i.id),
+    }));
+    return { ...draft, title: draft.title!.trim(), questions };
+  }
+  private async flush() {
+    const draft = this.draft;
+    if (!draft) return true;
+    while (this.dirty) {
+      const title = draft.title?.trim();
+      if (!title || draft.questions.some((q) => !Number.isInteger(q.number))) {
+        this.status.set('Preencha o título e os números para salvar');
+        return false;
+      }
+      this.dirty = false;
+      this.status.set('Salvando…');
+      const snapshot = [...draft.questions];
+      const command = this.command(draft);
+      try {
+        const result = await firstValueFrom(
+          this.provaId
+            ? this.http.put<ExamDraftReviewView>(this.editUrl, command)
+            : this.service.updateDraft(draft.importJobId, command),
+        );
+        result.questions.forEach((q, i) => (snapshot[i].id = q.id));
+      } catch (error) {
+        this.dirty = true;
+        if (error instanceof HttpErrorResponse && error.status === 409) this.message.set(error.error.message);
+        this.status.set('Falha ao salvar. Tente novamente.');
+        return false;
+      }
+    }
+    this.status.set('Salvo');
+    return true;
+  }
+
+  async attach(blob: Blob) {
+    const d = this.draft!,
+      q = this.q;
+    this.busy.set(true);
+    try {
+      if (this.pdf) q.sourcePageNumber ??= this.page;
+      this.changed();
+      if (!(await this.save())) return;
+      const data = new FormData();
+      data.append('file', blob, 'recorte.png');
+      const result = await firstValueFrom(
+        this.http.post<ExamDraftReviewView>(
+          (this.provaId ? this.editUrl : api + '/' + d.importJobId + '/rascunho') + '/questoes/' + q.id + '/imagens',
+          data,
+        ),
+      );
+      q.images = result.questions.find((x) => x.id === q.id)!.images;
+      this.message.set('');
+      void this.loadImages();
+    } catch {
+      this.message.set('Não foi possível anexar a figura. Use PNG de até 5 MB e 12 megapixels.');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+  async upload(el: HTMLInputElement) {
+    const file = el.files?.[0];
+    el.value = '';
+    if (file) await this.attach(file);
+  }
+  private async loadImages() {
+    const d = this.draft!;
+    for (const image of this.q.images) {
+      if (this.images()[image.id]) continue;
+      try {
+        const blob = await firstValueFrom(this.provaId
+          ? this.http.get(this.editUrl + '/imagens/' + image.id, { responseType: 'blob' })
+          : this.service.getDraftImageBlob(d.importJobId, image.id));
+        if (this.disposed || this.draft !== d || this.images()[image.id]) return;
+        this.images.update((old) => ({ ...old, [image.id]: URL.createObjectURL(blob) }));
+      } catch {
+        this.message.set('Falha ao carregar uma figura.');
+      }
+    }
+  }
+  async close(publish = false) {
+    this.busy.set(true);
+    try {
+      if (!(await this.save())) return;
+      if (this.provaId) {
+        if (publish) await firstValueFrom(this.http.put(this.editUrl, this.command(this.draft!), {
+          params: { aplicar: true },
+        }));
+        this.busy.set(false);
+        await this.router.navigate(['/admin/prova', this.provaId]);
+        if (publish) this.notifications.success('Prova atualizada com sucesso.');
+        return;
+      }
+      if (publish) await firstValueFrom(this.service.publish(this.draft!.importJobId, this.students));
+      this.release();
+      this.draft = undefined;
+      this.pdf = undefined;
+      this.message.set(publish ? 'Prova publicada com sucesso.' : '');
+      await this.list();
+    } catch (e: any) {
+      this.message.set(e.error?.message || 'Falha ao publicar. Seu rascunho foi mantido.');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+  @HostListener('window:beforeunload', ['$event'])
+  warn(e: BeforeUnloadEvent) {
+    if (this.dirty || this.pending || this.busy()) e.preventDefault();
+  }
+  async leave() {
+    return !this.busy() && ((await this.save()) || confirm('Sair e perder alterações não salvas?'));
+  }
+  private release() {
+    Object.values(this.images()).forEach((url) => URL.revokeObjectURL(url));
+    this.images.set({});
+  }
+  ngOnDestroy() {
+    this.disposed = true;
+    clearTimeout(this.timer);
+    this.release();
+  }
+}

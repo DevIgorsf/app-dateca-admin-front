@@ -31,8 +31,6 @@ import { FormTextFieldComponent } from 'src/app/shared/form-text-field/form-text
 import { MatRadioModule } from '@angular/material/radio';
 import { RankingComponent } from './ranking/ranking.component';
 import { ProfileComponent } from './profile/profile.component';
-import { EnadeComponent } from './enade/enade.component';
-import { CreateEnadeComponent } from './enade/create-enade/create-enade.component';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { CanvasJSAngularChartsModule } from '@canvasjs/angular-charts';
 
@@ -58,8 +56,6 @@ import { CanvasJSAngularChartsModule } from '@canvasjs/angular-charts';
     CreateQuestionComponent,
     RankingComponent,
     ProfileComponent,
-    EnadeComponent,
-    CreateEnadeComponent
   ],
   imports: [
     CommonModule,

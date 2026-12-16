@@ -25,7 +25,15 @@
         <p class="app-page__subtitle">{{ prova.disciplina }}</p>
       </div>
       <span class="status-badge" [ngClass]="statusClass(prova.status)">{{ prova.status }}</span>
+      @if (prova.importada && !prova.participantes) {
+        <a class="btn btn-primary" [routerLink]="['/admin/prova', prova.id, 'editar']">
+          <i class="bi bi-pencil-square"></i> Editar prova
+        </a>
+      }
     </div>
+    @if (prova.importada && prova.participantes) {
+      <p>A edição está bloqueada porque a prova já recebeu respostas.</p>
+    }
 
     <div class="app-surface prova-detalhe__info">
       <div class="prova-detalhe__campo">

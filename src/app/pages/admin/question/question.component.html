@@ -3,7 +3,7 @@
   <div class="app-page__toolbar">
     <div>
       <h1 class="app-page__title">Questões</h1>
-      <p class="app-page__subtitle">Banco de questões disponível para os alunos.</p>
+      <p class="app-page__subtitle">Questões das provas cadastradas e questões avulsas.</p>
     </div>
     <a class="btn btn-primary" routerLink="adicionar-questao">
       <i class="bi bi-plus-lg me-2"></i>Nova questão
@@ -13,14 +13,19 @@
 <div class="mat-elevation-z8">
   <table class="mat-elevation-z8" mat-table [dataSource]="dataSource" matSort (matSortChange)="announceSortChange($event)">
 
-    <ng-container matColumnDef="id">
-      <th mat-header-cell *matHeaderCellDef mat-sort-header> Código </th>
-      <td mat-cell *matCellDef="let element"> {{ element.id }} </td>
+    <ng-container matColumnDef="codigo">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header> Nº </th>
+      <td mat-cell *matCellDef="let element"> {{ element.codigo }} </td>
+    </ng-container>
+
+    <ng-container matColumnDef="tituloProva">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header> Prova </th>
+      <td mat-cell *matCellDef="let element">{{ element.tituloProva || 'Avulsa' }}</td>
     </ng-container>
 
     <ng-container matColumnDef="statement">
       <th mat-header-cell *matHeaderCellDef mat-sort-header
-      sortActionDescription="Ordenar por enuncadiado">
+      sortActionDescription="Ordenar por enunciado">
         Enunciado
       </th>
       <td mat-cell *matCellDef="let element">  
@@ -36,12 +41,16 @@
     <ng-container matColumnDef="acoes">
       <th mat-header-cell *matHeaderCellDef> Ações</th>
       <td mat-cell *matCellDef="let element">
-        <div class="question__acoes">
-          <a routerLink="editar-questao/{{element.id}}">
-            <i class="bi bi-pencil-square text-success mx-2"></i>
-          </a>
-          <i (click)="deleteQuestion(element.id)" class="bi bi-trash-fill text-danger mx-2"></i>
-        </div>
+        @if (element.provaId) {
+          <a [routerLink]="['/admin/prova', element.provaId]">Ver prova</a>
+        } @else {
+          <div class="question__acoes">
+            <a routerLink="editar-questao/{{element.id}}">
+              <i class="bi bi-pencil-square text-success mx-2"></i>
+            </a>
+            <i (click)="deleteQuestion(element.id)" class="bi bi-trash-fill text-danger mx-2"></i>
+          </div>
+        }
       </td>
     </ng-container>
 
@@ -51,7 +60,7 @@
   <mat-paginator
     [pageSize]="5"
     showFirstLastButtons
-    aria-label="Select page of periodic elements">
+    aria-label="Paginação de questões">
   </mat-paginator>
 </div>
 

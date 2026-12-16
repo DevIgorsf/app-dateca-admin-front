@@ -3,6 +3,7 @@ export type ProvaVisibilidade = 'TODOS' | 'AMIGOS' | 'GRUPO';
 
 /** Itens de GET /prova/admin */
 export interface ProvaAdminResumo {
+  importada?: boolean;
   id: string;
   titulo: string;
   disciplina: string;
@@ -17,6 +18,15 @@ export interface ProvaAdminResumo {
   dataAbertura: string | null;
   dataEncerramento: string | null;
   criadaEm: string;
+}
+
+export interface ProvaQuestaoResumo {
+  id: string;
+  provaId: string;
+  tituloProva: string;
+  ordem: number;
+  statement: string;
+  dificuldade: 'EASY' | 'REGULAR' | 'HARD' | null;
 }
 
 export interface ProvaQuestaoAdmin {
@@ -44,6 +54,7 @@ export interface ProvaRankingItem {
 
 /** Retorno de GET /prova/admin/:id */
 export interface ProvaAdminDetalhe {
+  importada?: boolean;
   id: string;
   titulo: string;
   descricao: string | null;

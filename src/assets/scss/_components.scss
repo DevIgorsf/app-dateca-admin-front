@@ -1,7 +1,7 @@
 /* ============================================================================
    Componentes compartilhados.
 
-   Os formulários de cadastro/edição (professor, matéria, questão, enade,
+   Os formulários de cadastro/edição (professor, matéria, questão,
    perfil) repetiam o mesmo CSS de `.form`, `.form-item` e dos botões em cada
    arquivo, com cores fixas — o que impedia qualquer troca de tema. As regras
    agora vivem aqui uma única vez e são escritas em cima dos tokens.
@@ -64,7 +64,7 @@
 }
 
 // `.form-group__input` e `.form-group__textarea` são os nomes usados nos
-// formulários de questão/enade; entram aqui para não reimplementarem o campo.
+// formulários de questão; entram aqui para não reimplementarem o campo.
 // Regras globais alcançam elementos dentro de componentes normalmente — só o
 // CSS declarado no próprio componente é que recebe o atributo de escopo.
 .form-item,
@@ -161,7 +161,7 @@ textarea.form-item,
   }
 }
 
-// `.form-button-*` são os nomes usados nos formulários de questão/enade.
+// `.form-button-*` são os nomes usados nos formulários de questão.
 .button-adicionar,
 .form-button-adicionar {
   @extend %app-action-button;

@@ -34,7 +34,7 @@ export class QuestionService {
       },
       error => {
         if (error.status === 404) {
-          this.toastr.error("Erro 404: Nenhuma questão encontrada.");
+          this.questionsSubject.next([]);
         } else if (!isServicoIndisponivel(error)) {
           this.toastr.error("Erro inesperado.");
         }

@@ -3,7 +3,7 @@
   <div class="app-page__toolbar">
     <div>
       <h1 class="app-page__title">Provas</h1>
-      <p class="app-page__subtitle">Todas as provas registradas na plataforma pelos alunos.</p>
+      <p class="app-page__subtitle">Provas cadastradas e importadas na plataforma.</p>
     </div>
     <div class="provas__search">
       <i class="bi bi-search"></i>
@@ -73,6 +73,11 @@
         <a [routerLink]="[element.id]" aria-label="Visualizar prova" title="Visualizar">
           <i class="bi bi-eye-fill text-primary mx-2"></i>
         </a>
+        @if (element.importada && !element.participantes) {
+          <a [routerLink]="[element.id, 'editar']" title="Editar prova e adicionar questões" aria-label="Editar prova">
+            <i class="bi bi-pencil-square text-primary mx-2"></i>
+          </a>
+        }
       </td>
     </ng-container>
 

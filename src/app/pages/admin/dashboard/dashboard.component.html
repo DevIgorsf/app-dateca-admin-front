@@ -27,13 +27,6 @@
     </app-card>
 
     <app-card
-      title="Enade cadastradas"
-      [conteudo]="enade"
-      icon="bi bi-clipboard2-check"
-      accent="violet">
-    </app-card>
-
-    <app-card
       title="Alunos cadastrados"
       [conteudo]="student"
       icon="bi bi-person-fill"
@@ -42,9 +35,6 @@
   </div>
 
   <div class="dashboard__chart">
-    <div class="dashboard__chart-item app-surface">
-      <canvasjs-chart [options]="chartEnade"></canvasjs-chart>
-    </div>
     <div class="dashboard__chart-item app-surface">
       <canvasjs-chart [options]="chartQuestion"></canvasjs-chart>
     </div>

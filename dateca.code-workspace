@@ -1,0 +1,13 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": "../app-dateca-backend"
+		},
+		{
+			"path": "../app-dateca-client-front"
+		}
+	]
+}

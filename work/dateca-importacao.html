@@ -1,0 +1,168 @@
+<div id="dateca" lang="pt-BR" aria-label="Estação de cadastro DATECA"></div>
+<style>
+#dateca{--bg:light-dark(#fff,#202631);--ink:light-dark(#1c283b,#edf1fa);--sub:light-dark(#55657b,#b0bfd2);--line:light-dark(#dbe1ea,#414a5b);--soft:light-dark(#f5f7fb,#191f29);--blue:light-dark(#095ecc,#8bbaff);--pale:light-dark(#e9f2ff,#253c5c);--green:light-dark(#087959,#70dcb3);font:13px/1.45 "Segoe UI",Arial,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;overflow:hidden;container-type:inline-size}
+#dateca *{box-sizing:border-box;min-width:0}
+#dateca :is(button,select,input,textarea){font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 10px;margin:0}
+#dateca button{display:inline-flex;justify-content:center;align-items:center;gap:6px;font-weight:500;cursor:pointer}
+#dateca button:hover:not(:disabled),#dateca .on{background:var(--pale);color:var(--blue);border-color:var(--blue)}
+#dateca button:disabled{opacity:.45;cursor:default}
+#dateca .go{background:#0869de;color:white;border-color:#0869de}
+#dateca .link{color:var(--blue);border-color:transparent;background:transparent}
+#dateca .row,#dateca header,#dateca nav{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#dateca header{background:#1a1e26;color:#fff;padding:13px 19px;gap:18px}
+#dateca header strong{letter-spacing:6px;font-size:16px}
+#dateca header span{color:#c5cfdf;font-size:12px}
+#dateca header button{background:transparent;color:white;border:0;padding:2px}
+#dateca .push{margin-left:auto}
+#dateca .title{padding:15px 18px 9px}
+#dateca :is(h2,h3,p){margin:0;color:inherit;font:inherit;overflow-wrap:anywhere}
+#dateca h2{font-size:18px;font-weight:600}
+#dateca h3{font-size:15px;font-weight:600}
+#dateca small{font-size:12px;color:var(--sub)}
+#dateca nav{padding:0 16px;gap:4px;border-bottom:1px solid var(--line)}
+#dateca nav button{padding:10px 12px;border:0;border-radius:0;border-bottom:3px solid transparent;color:var(--sub)}
+#dateca nav .on{background:transparent;font-weight:600}
+#dateca .desk{display:grid;grid-template-columns:76px minmax(0,var(--pdf,1fr)) minmax(0,1fr)}
+#dateca aside{padding:14px 10px;text-align:center;border-right:1px solid var(--line)}
+#dateca aside button{width:100%;margin-top:8px;padding:8px 2px;font-variant-numeric:tabular-nums}
+#dateca .ok{color:var(--green)}
+#dateca .warn{color:light-dark(#995506,#ffc575)}
+#dateca .track{height:5px;background:var(--line);border-radius:6px;margin:7px 0;overflow:hidden}
+#dateca .track div{background:var(--green);height:100%}
+#dateca .viewer{background:light-dark(#e9edf3,#111722);border-right:1px solid var(--line)}
+#dateca .tools{background:var(--soft);padding:10px;gap:5px;border-bottom:1px solid var(--line)}
+#dateca .tools button{font-size:12px;padding:6px 8px}
+#dateca .page{margin:16px;background:#fff;color:#202632;padding:6% 7%;box-shadow:0 2px 7px #13264224;user-select:text;overflow-wrap:anywhere}
+#dateca .page *{user-select:text}
+#dateca .paperhead{font:600 10px Arial;letter-spacing:1px;color:#485569;border-bottom:2px solid #26384c;padding-bottom:10px;margin-bottom:18px}
+#dateca .copy{font:1.05em/1.46 Georgia,serif}
+#dateca .copy p{margin:7px 0}
+#dateca .copy b{font:700 .9em Arial;letter-spacing:1px}
+#dateca .figure{display:block;width:100%;max-width:370px;margin:10px auto;background:white}
+#dateca .edit,#dateca .area{padding:18px}
+#dateca .area{max-width:790px;margin:auto;padding-block:24px}
+#dateca .field{display:block;margin:13px 0 5px;font-weight:600}
+#dateca textarea,#dateca input:not([type=checkbox]){width:100%;font-weight:400}
+#dateca textarea{resize:vertical;display:block;line-height:1.45}
+#dateca .opt{display:grid;grid-template-columns:34px 1fr;gap:7px;margin-top:7px}
+#dateca .opt button{border-radius:50%;padding:0;min-height:34px;align-self:start}
+#dateca .correct{background:#087b59;border-color:#087b59;color:white}
+#dateca .foot{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+#dateca .box{padding:14px;background:var(--soft);border-radius:8px;margin:12px 0;overflow-wrap:anywhere}
+#dateca .item{padding:14px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#dateca .item>div{flex:1 1 150px}
+#dateca summary{cursor:pointer;color:var(--sub);margin-top:14px}
+#dateca .message{padding:10px 18px;background:var(--pale);color:var(--blue)}
+
+@container(max-width:780px){#dateca .desk{grid-template-columns:1fr 1fr}#dateca aside{grid-column:1/-1;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px;border-bottom:1px solid var(--line)}#dateca aside button{width:auto;margin:0;padding:5px 9px}#dateca .track{display:none}#dateca .edit{padding:12px}#dateca .page{margin:10px}}
+@container(max-width:620px){#dateca .desk{display:block}#dateca nav button{padding:7px 5px;font-size:12px}#dateca header{gap:10px}#dateca .viewer{padding-bottom:8px}#dateca .page{margin:12px}#dateca .title{padding:12px}#dateca .area{padding:14px}}
+</style>
+<script>
+(()=>{
+const root=document.getElementById('dateca'), $=s=>root.querySelector(s), letters='ABCDE'
+const source=[
+['Em uma amostra de 200 pessoas, 50 relataram praticar atividade física diariamente. Qual é a proporção correspondente?','10%','20%','25%','50%','75%'],
+['Qual medida de tendência central corresponde ao valor que mais se repete em uma série de dados?','Média','Moda','Mediana','Amplitude','Variância'],
+['O gráfico apresenta o número de atendimentos em uma unidade de saúde durante quatro meses. Em qual mês ocorreu o maior aumento em relação ao mês anterior?','Janeiro','Fevereiro','Março','Abril','Não houve aumento.'],
+['Os tempos de espera, em minutos, foram 5, 8, 12, 15 e 20. Qual foi a mediana dos tempos observados?','5 minutos','8 minutos','12 minutos','15 minutos','20 minutos'],
+['Uma campanha alcançou 360 das 400 pessoas previstas. Qual foi a cobertura da campanha?','60%','70%','75%','85%','90%']]
+const key='CBCCE', num=n=>String(n+1).padStart(2,'0'), esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const blank=()=>({v:['','','','','',''],a:'',flag:false,topic:''})
+const demo={name:'Avaliação de Saúde Coletiva',org:'Caderno 1 · 2025',pdf:true,i:2,p:2,qs:source.map((v,i)=>({...blank(),v:i<3?[...v]:blank().v,a:i<2?key[i]:''}))}
+let state={books:[demo],id:0,tab:'Questões'},mode='',msg='',zoom=100,selection='',timer
+const book=()=>state.books[state.id], complete=q=>q.v.every(v=>v.trim()), ready=q=>complete(q)&&q.a&&!q.flag
+function restore(s){if(s?.books?.[s.id]?.qs?.length)state=s}
+restore(window.openai?.widgetState?.privateContent)
+window.addEventListener('openai:set_globals',e=>{const s=e.detail.globals.widgetState?.privateContent;if(s){restore(s);mode='';draw()}})
+function save(){clearTimeout(timer);timer=setTimeout(()=>{if(new Blob([JSON.stringify(state)]).size<15300)window.openai?.setWidgetState?.({privateContent:state,modelContent:null})?.catch(()=>{})},180)}
+const icon=n=>'<i data-lucide="'+n+'" aria-hidden="true"></i>'
+const btn=(id,label,c='',disabled=false)=>'<button type="button" data-act="'+id+'" class="'+c+'" '+(disabled?'disabled':'')+'>'+label+'</button>'
+const graph=()=>`<svg class="figure" viewBox="0 0 320 144" role="img" aria-label="Atendimentos de janeiro a abril, 40, 55, 90 e 75"><g font-family="Arial" font-size="11" text-anchor="middle" fill="#354358"><text x="160" y="13" font-weight="bold">Atendimentos por mês</text><path d="M16 116H304" stroke="#8594a7"/>${[40,55,90,75].map((v,i)=>`<rect x="${32+i*70}" y="${116-v*.92}" width="44" height="${v*.92}" fill="#41678f"/><text x="${54+i*70}" y="${111-v*.92}">${v}</text><text x="${54+i*70}" y="133">${['Jan','Fev','Mar','Abr'][i]}</text>`).join('')}</g></svg>`
+const raw=p=>['QUESTÃO '+num(p),source[p][0],...source[p].slice(1).map((v,j)=>letters[j]+') '+v)].join(String.fromCharCode(10))
+const field=(id,label,v)=>`<label class="field">${label}<input data-field="${id}" value="${esc(v)}"></label>`
+function viewer(b){
+const p=b.p,v=source[p]
+return `<section class="viewer"><div class="row tools">${btn('text',icon('text-select')+'Texto',mode==='text'?'on':'')}${btn('extract',icon('scan-text')+'Extrair questão')}${btn('crop',icon('crop')+'Recortar',mode==='crop'?'on':'')}<span class="push"></span>${btn('minus','−','',zoom<=80)}${zoom}%${btn('plus','+','',zoom>=150)}</div>
+<div class="page" style="font-size:${zoom*.13}px"><div class="paperhead row">SAÚDE COLETIVA <span class="push">CADERNO 1</span></div><div class="copy">${v?`<b>QUESTÃO ${num(p)}</b><p>${v[0]}</p>${p===2?graph():''}${v.slice(1).map((x,j)=>'<p>'+letters[j]+') '+x+'</p>').join('')}`:'<b>GABARITO OFICIAL</b>'+[...key].map((l,j)=>'<p>'+num(j)+' – '+l+'</p>').join('')}</div></div>
+<div class="row" style="justify-content:center;padding:0 8px 14px">${btn('prevpage','‹','',!p)} Página ${p+1} de 6 ${btn('nextpage','›','',p===5)} ${btn('last','Ver gabarito','link')}</div></section>`
+}
+function editor(b,q){
+let panel=''
+if(mode==='text')panel=`Selecione o texto no documento e escolha o destino.<div class="row">${['Enunciado',...letters.slice(0,q.v.length-1)].map((x,i)=>btn('send'+i,x)).join('')}</div>`
+if(mode==='crop')panel=b.p===2?graph()+btn('attach','Anexar gráfico','go'):'A figura do exemplo está na página 3. '+btn('chart','Ir à figura')
+if(mode==='paste'||mode==='extract')panel=`<label>Confira o texto antes de substituir os campos<textarea id="paste" rows="7">${mode==='extract'?esc(raw(b.p)):''}</textarea></label><div class="row" style="margin-top:8px">${btn('apply','Preencher questão','go')}${btn('cancel','Cancelar')}</div>`
+return `<section class="edit"><div class="row"><h2>Questão ${num(b.i)}</h2>${btn('paste',icon('clipboard-paste')+'Colar questão','push link')}</div>
+${panel?'<div class="box">'+panel+'</div>':''}
+<div class="row"><label class="field" for="statement">Enunciado</label>${btn('clean',icon('eraser')+'Limpar texto','push link')}</div>
+<textarea id="statement" data-field="0" rows="4" placeholder="Digite ou extraia o enunciado">${esc(q.v[0])}</textarea>
+${q.img?graph()+btn('remove','Remover figura','link'):''}
+<div class="row" style="margin-top:13px"><h3>Alternativas</h3><small class="push">Clique na letra correta</small></div>
+${q.v.slice(1).map((v,j)=>`<div class="opt">${btn('ans'+j,letters[j],q.a===letters[j]?'correct':'',q.a==='X')}<input aria-label="Alternativa ${letters[j]}" data-field="${j+1}" value="${esc(v)}"></div>`).join('')}
+<div class="row" style="margin-top:10px">${btn('less','−','',q.v.length<=3)}${btn('more','+','',q.v.length>=6)}<label><input type="checkbox" data-act="annul" ${q.a==='X'?'checked':''}> Anulada</label><label class="push"><input type="checkbox" data-act="flag" ${q.flag?'checked':''}> Revisar depois</label></div>
+<details><summary>Classificação opcional</summary>${field('topic','Disciplina ou assunto',q.topic)}</details>
+<div class="row foot">${btn('prev','‹ Anterior','',!b.i)}${btn('next',b.i===b.qs.length-1?'Revisar prova':'Salvar e próxima →','push go')}</div></section>`
+}
+function draw(){
+const b=book(),q=b.qs[b.i],t=state.tab,qs=b.qs,total=qs.filter(complete).length
+let body='',tabs=['Questões','Gabarito','Revisão','Dados da prova']
+if(t==='Provas')body=`<div class="row"><h2>Importação de provas</h2>${btn('new','+ Nova prova','push go')}</div>`+state.books.map((x,j)=>`<div class="item row"><div><h3>${esc(x.name)}</h3><small>${esc(x.org)} · ${x.qs.filter(complete).length}/${x.qs.length} cadastradas</small></div>${btn('open'+j,'Continuar →')}</div>`).join('')
+if(t==='Nova')body=`<h2>Nova prova</h2>${field('newname','Nome da prova','')}<div class="row foot">${btn('manual','Cadastro manual')}${btn('sample','Usar PDF de exemplo','go')}</div>`
+if(t==='Questões')body=`<div class="desk" ${b.pdf?'':'style="grid-template-columns:76px 1fr"'}><aside><small>${total}/${qs.length}</small><div class="track"><div style="width:${100*total/qs.length}%"></div></div>${qs.map((x,j)=>btn('q'+j,num(j)+(x.flag?' ⚑':complete(x)?' ✓':''),j===b.i?'on':x.flag?'warn':complete(x)?'ok':'')).join('')}${btn('add','+')}</aside>${b.pdf?viewer(b):''}${editor(b,q)}</div>`
+if(t==='Dados da prova')body='<h2>Dados da prova</h2>'+field('name','Título',b.name)+field('org','Instituição, edição e ano',b.org)+btn('Questões','Voltar ao cadastro','go')
+
+if(t==='Gabarito')body=`<h2>Gabarito em lote</h2><div class="box"><label>Cole os pares de número e resposta. Use X para anuladas.<textarea rows="2" id="batch" placeholder="01 C  02 B  03 C  04 C  05 E">${mode==='key'?[...key].map((l,i)=>num(i)+' '+l).join('   '):''}</textarea></label><div class="row" style="margin-top:10px">${b.pdf?btn('key','Ler última página'):''}${btn('applykey','Aplicar respostas','go')}</div></div>`+qs.map((x,j)=>`<div class="row item">${btn('q'+j,'Questão '+num(j),'link')}${[...letters.slice(0,x.v.length-1),'X'].map(l=>btn('key-'+j+'-'+l,l==='X'?'Anulada':l,x.a===l?'correct':'')).join('')}</div>`).join('')+'<div class="row foot">'+btn('Revisão','Revisar prova →','push go')+'</div>'
+if(t==='Revisão')body=`<h2>${qs.filter(ready).length} de ${qs.length} prontas para publicação</h2>`+qs.map((x,j)=>`<div class="row item"><div><h3>Questão ${num(j)}</h3><small>${esc(x.v[0].slice(0,85))}</small></div><span class="${ready(x)?'ok':'warn'}">${!complete(x)?'Incompleta':x.flag?'Revisar':!x.a?'Sem gabarito':x.a==='X'?'Anulada':'✓ Resposta '+x.a}</span>${btn('q'+j,'Conferir')}</div>`).join('')+'<div class="row foot">'+btn('publish','Simular publicação','push go',!qs.every(ready)||!b.name.trim())+'</div>'
+root.innerHTML=`<header><strong>DATECA</strong><span>/</span>${btn('Provas','Importação de provas')}<span>Protótipo</span></header>${tabs.includes(t)?`<div class="title row">${btn('Provas',icon('arrow-left')+'Provas','link')}<h2>${esc(b.name)}</h2><span class="push"></span>${btn('Revisão','Revisar prova','go')}</div><nav>${tabs.map(l=>btn(l,l,l===t?'on':'')).join('')}</nav>`:''}<div aria-live="polite" id="notice" class="${msg?'message':''}">${esc(msg)}</div>${t==='Questões'?body:'<div class="area">'+body+'</div>'}`
+window.lucide?.createIcons({attrs:{width:15,height:15}})
+}
+function error(s){$('#notice').className='message';$('#notice').textContent=s}
+root.oninput=e=>{const el=e.target,k=el.dataset.field,b=book(),q=b.qs[b.i];if(k==='name'||k==='org')b[k]=el.value;else if(k==='topic')q.topic=el.value;else if(k&&k.length===1)q.v[+k]=el.value;else return;save()}
+root.onmouseup=()=>{const s=window.getSelection();if($('.copy')?.contains(s.anchorNode)&&s.toString().trim())selection=s.toString().trim()}
+root.onclick=e=>{
+const a=e.target.closest('[data-act]')?.dataset.act;if(!a)return
+let b=book(),q=b.qs[b.i],old=mode;mode='';msg=''
+const go=i=>{b.i=i;b.p=Math.min(i,4);state.tab='Questões';selection=''}
+if(['Questões','Gabarito','Revisão','Dados da prova','Provas'].includes(a))state.tab=a
+else if(a==='new')state.tab='Nova'
+else if(a==='manual'||a==='sample'){let name=$('[data-field="newname"]').value.trim();if(!name)return error('Informe o nome da prova.');state.id=state.books.push({name,org:'',i:0,p:0,pdf:a==='sample',qs:Array.from({length:a==='sample'?5:1},blank)})-1;state.tab='Questões'}
+else if(a.startsWith('open')){state.id=+a.slice(4);state.tab='Questões'}
+else if(a.startsWith('q'))go(+a.slice(1))
+else if(a==='add')go(b.qs.push(blank())-1)
+else if(a==='prev')go(b.i-1)
+else if(a==='next'){if(b.i===b.qs.length-1)state.tab='Revisão';else go(b.i+1)}
+else if(a==='prevpage'||a==='nextpage'){b.p+=a==='prevpage'?-1:1;selection=''}
+else if(a==='last')b.p=5
+else if(a==='chart'){b.p=2;mode='crop'}
+else if(a==='plus'||a==='minus'){zoom+=a==='plus'?10:-10;mode=old}
+else if(a==='extract'&&b.p===5){state.tab='Gabarito';mode='key'}
+else if(['paste','extract','crop','text','key'].includes(a)){mode=old===a?'':a;if(a==='text')selection=''}
+else if(a.startsWith('send')){if(!selection)return error('Selecione um trecho da página primeiro.');const j=+a.slice(4);q.v[j]=[q.v[j],selection].filter(Boolean).join(' ');selection='';msg='Trecho acrescentado.'}
+else if(a==='attach'||a==='remove')q.img=a==='attach'
+else if(a==='apply'){
+const parts=$('#paste').value.trim().replace(/^questão\s*\d+\s*[-.:]?\s*/i,'').split(/(?:^|\n)\s*\(?([A-E])[).:-]\s*/i)
+if(parts.length<5||!parts[0].trim())return error('Inclua o enunciado e pelo menos duas alternativas, uma por linha, começando por A) e B).')
+const v=[parts[0].trim()]
+for(let j=1;j<parts.length;j+=2){if(parts[j].toUpperCase()!==letters[v.length-1]||!parts[j+1].trim())return error('Confira a ordem e o texto das alternativas.');v.push(parts[j+1].trim())}
+q.v=v;if(q.a!=='X'&&!letters.slice(0,v.length-1).includes(q.a))q.a='';msg='Campos preenchidos. Confira o texto e o gabarito.'
+}
+else if(a==='clean'){q.v=q.v.map(v=>v.trim().replace(/[ \t]+/g,' ').replace(/([^\n])\n(?=[^\n])/g,'$1 '));msg='Espaços e quebras simples ajustados.'}
+else if(a==='more')q.v.push('')
+else if(a==='less'){if(q.v.at(-1).trim())return error('Esvazie a última alternativa antes de removê-la.');q.v.pop();if(q.a===letters[q.v.length-1])q.a=''}
+else if(a.startsWith('ans')){const l=letters[+a.slice(3)];q.a=q.a===l?'':l}
+else if(a==='annul')q.a=q.a==='X'?'':'X'
+else if(a==='flag')q.flag=!q.flag
+else if(a.startsWith('key-')){const [,i,l]=a.split('-'),x=b.qs[i];x.a=x.a===l?'':l}
+else if(a==='applykey'){
+const input=$('#batch').value.trim().toUpperCase(),rx=/(\d+)\s*[-.:]?\s*([A-EX])/g,pairs=[...input.matchAll(rx)],seen=new Set()
+if(!pairs.length||input.replace(rx,'').replace(/[\s,;]+/g,''))return error('Confira o formato do gabarito.')
+for(const [,n,l] of pairs){const x=b.qs[n-1];if(!x||seen.has(+n)||(l!=='X'&&!letters.slice(0,x.v.length-1).includes(l)))return error('Confira a questão '+n+' e sua resposta.');seen.add(+n)}
+for(const [,n,l] of pairs)b.qs[n-1].a=l
+msg=pairs.length+' respostas aplicadas.'
+}
+else if(a==='publish')msg='Simulação concluída. Nenhum dado foi publicado no DATECA.'
+draw();save()
+}
+draw()
+if(globalThis.Tweak){const design={width:100};const tweak=new Tweak({container:root,onChange:()=>root.style.setProperty('--pdf',design.width/100+'fr')});tweak.addSlider(design,'width',{label:'Largura relativa do documento',min:75,max:140,unit:'%'})}
+})()
+</script>

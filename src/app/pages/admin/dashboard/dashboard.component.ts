@@ -2,10 +2,8 @@ import { CourseService } from 'src/app/service/course/course.service';
 import { Component, OnInit, ChangeDetectionStrategy, effect, inject } from '@angular/core';
 import { ProfessorService } from 'src/app/service/professor/professor.service';
 import { QuestionService } from 'src/app/service/question/question.service';
-import { EnadeService } from 'src/app/service/enade/enade.service';
 import { StudentService } from 'src/app/service/student/student.service';
 import { ThemeService } from 'src/app/service/theme/theme.service';
-import { EnadePorcentagemDTO } from 'src/app/interfaces/EnadePorcentagemDTO';
 import { QuestionResultDTO } from 'src/app/interfaces/QuestionResultaDTO';
 
 @Component({
@@ -19,12 +17,9 @@ export class DashboardComponent implements OnInit {
   course: string = '0';
   professor: string = '0';
   question: string = '0';
-  enade: string = '0';
   student: string = '0';
-  enadePorcentagemDTO: EnadePorcentagemDTO = { questoesFeitas: 0, questoesCorrect: 0 };
   questionResultDTO: QuestionResultDTO = { questoesFeitas: 0, questoesCorrect: 0 };
 
-  chartEnade = this.buildChart('Questões Enade', 0, 0);
   chartQuestion = this.buildChart('Questões', 0, 0);
 
   private readonly theme = inject(ThemeService);
@@ -33,7 +28,6 @@ export class DashboardComponent implements OnInit {
     private courseService: CourseService,
     private professorService: ProfessorService,
     private questionService: QuestionService,
-    private enadeService: EnadeService,
     private studentService: StudentService
   ) {
     // O CanvasJS desenha em <canvas>, então CSS não alcança o gráfico: as cores
@@ -41,7 +35,6 @@ export class DashboardComponent implements OnInit {
     // eram fixas ('#56585D' de fundo, título branco), o que sumia no claro.
     effect(() => {
       this.theme.theme();
-      this.updateChartEnade();
       this.updateChartQuestion();
     });
   }
@@ -56,13 +49,6 @@ export class DashboardComponent implements OnInit {
     this.questionService.getQuestionData().subscribe(data => {
       this.question = data;
     })
-    this.enadeService.getEnadeData().subscribe(data => {
-      this.enade = data;
-    })
-    this.enadeService.getEnadePorcentagem().subscribe(data => {
-      this.enadePorcentagemDTO = data;
-      this.updateChartEnade();
-    })
     this.questionService.getQuestionPorcentagem().subscribe(data => {
       this.questionResultDTO = data;
       this.updateChartQuestion();
@@ -70,11 +56,6 @@ export class DashboardComponent implements OnInit {
     this.studentService.getStudentData().subscribe(data => {
       this.student = data;
     })
-  }
-
-  private updateChartEnade() {
-    const { questoesFeitas, questoesCorrect } = this.enadePorcentagemDTO;
-    this.chartEnade = this.buildChart('Questões Enade', questoesCorrect, questoesFeitas - questoesCorrect);
   }
 
   private updateChartQuestion() {

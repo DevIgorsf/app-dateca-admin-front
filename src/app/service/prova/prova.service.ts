@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { NotificationService } from 'src/app/service/notification.service';
 import { BehaviorSubject, Observable } from 'rxjs';
-import { ProvaAdminDetalhe, ProvaAdminResumo, ProvaRankingItem } from 'src/app/interfaces/prova';
+import { ProvaAdminDetalhe, ProvaAdminResumo, ProvaQuestaoResumo, ProvaRankingItem } from 'src/app/interfaces/prova';
 import { environment } from 'src/environments/environment';
 import { isServicoIndisponivel } from 'src/app/service/http-error.util';
 
@@ -32,6 +32,10 @@ export class ProvaService {
         }
       }
     );
+  }
+
+  getQuestoes(): Observable<ProvaQuestaoResumo[]> {
+    return this.http.get<ProvaQuestaoResumo[]>(`${API}/prova/admin/questoes`);
   }
 
   getDetalhe(id: string): Observable<ProvaAdminDetalhe> {

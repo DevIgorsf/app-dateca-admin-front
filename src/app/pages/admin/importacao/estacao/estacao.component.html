@@ -1,0 +1,367 @@
+<fieldset [disabled]="busy()">
+  @if (message()) {
+    <p class="notice" role="status">{{ message() }}</p>
+  }
+  @if (provaId && !draft) {
+    <main class="home">
+      <a [routerLink]="['/admin/prova', provaId]">‹ Voltar à prova</a>
+      @if (busy()) { <p role="status">Abrindo a prova para edição…</p> }
+    </main>
+  } @else if (!draft) {
+    <main class="home">
+      <h1>Importação de provas</h1>
+      <section class="panel">
+        <h2>Nova prova</h2>
+        <label
+          >Título da prova<input
+            [(ngModel)]="title"
+            maxlength="255"
+            placeholder="Ex. Avaliação de Medicina 2025"
+        /></label>
+        <label class="file"
+          ><mat-icon>upload_file</mat-icon>
+          <strong>{{ file?.name || 'Selecionar PDF' }}</strong>
+          <span>Até 20 MB e 60 páginas</span>
+          <input type="file" accept="application/pdf" #picker (change)="choose(picker)" />
+        </label>
+        <div class="rowx">
+          @if (file) {
+            <button (click)="picker.value = ''; file = undefined">Remover PDF</button>
+          } @else {
+            <small>Sem arquivo, você pode cadastrar as questões manualmente.</small>
+          }
+          <button class="primary push" [disabled]="!title.trim()" (click)="open()">
+            {{ file ? 'Cadastrar com PDF' : 'Cadastrar manualmente' }}
+          </button>
+        </div>
+      </section>
+      <h2>Meus rascunhos</h2>
+      @for (item of drafts(); track item.id) {
+        <div class="rowx item">
+          <mat-icon>{{ item.pdf ? 'picture_as_pdf' : 'description' }}</mat-icon>
+          <strong>{{ item.title || 'Sem título' }}</strong><small>{{ item.count }} questões</small>
+          <button class="push" (click)="open(item)">Continuar →</button>
+        </div>
+      } @empty {
+        <small>{{ busy() ? 'Carregando…' : 'Nenhum rascunho em andamento.' }}</small>
+      }
+    </main>
+  } @else {
+    <div class="rowx heading">
+      <button (click)="close()">{{ provaId ? '‹ Voltar à prova' : '‹ Provas' }}</button>
+      <h1>{{ draft.title }}</h1>
+      <small class="push" role="status">{{ busy() ? 'Aguarde…' : status() }}</small>
+      <button (click)="add()">+ Adicionar questão</button>
+      <button (click)="save()">{{ provaId ? 'Salvar rascunho' : 'Salvar' }}</button>
+      <button class="primary" (click)="tab = 2">Revisar prova</button>
+    </div>
+    @if (provaId) {
+      <p class="notice">Você está editando uma prova publicada. Para mostrar as alterações aos alunos, selecione <strong>Revisar prova</strong> e depois <strong>Atualizar prova</strong>.</p>
+    }
+    <nav class="rowx">
+      @for (t of tabs; track t) {
+        <button [class.active]="tab === $index" (click)="tab = $index; message.set('')">{{ t }}</button>
+      }
+      <span class="push">{{ completed }} / {{ draft.questions.length }} prontas</span>
+    </nav>
+    <div class="desk" [class.manual]="!pdf" [class.keytab]="tab === 1" [hidden]="tab > 1">
+      <aside [hidden]="tab !== 0">
+        @for (question of draft.questions; track question) {
+          <button
+            [class.active]="$index === index"
+            [class.done]="!issue(question)"
+            [title]="issue(question) || 'Pronta'"
+            (click)="select($index)"
+          >
+            {{ question.number }} {{ question.needsReview ? '⚑' : !issue(question) ? '✓' : '' }}
+          </button>
+        }
+        <button (click)="add()" aria-label="Adicionar questão">+</button>
+      </aside>
+      @if (pdf) {
+        <app-documento [file]="pdf" [page]="page" (pageChange)="position($event)" (image)="attach($event)" />
+      }
+      @if (tab === 0) {
+        <section class="editor">
+          <div class="rowx">
+            <label
+              >Questão
+              <input class="num" type="number" min="1" [(ngModel)]="q.number" (ngModelChange)="changed()"
+            /></label>
+            <button class="push" aria-haspopup="dialog" (mousedown)="$event.preventDefault()" (click)="abrirLote(lote)">
+              <mat-icon aria-hidden="true">playlist_add</mat-icon> Importar questões
+            </button>
+            <button (click)="paste = ''">Colar questão</button>
+            <button aria-label="Excluir questão" aria-haspopup="dialog" (click)="exclusao.showModal()">
+              <mat-icon>delete_outline</mat-icon>
+            </button>
+          </div>
+          <dialog #lote class="lote" aria-labelledby="lote-titulo">
+            <h2 id="lote-titulo">Importar questões</h2>
+            <p>Confira a divisão das questões e ajuste o texto à esquerda se necessário. Imagens e gabarito ficam para depois.</p>
+            <div class="lote-paineis">
+              <label>Texto {{ paginaLote ? 'da página ' + paginaLote : 'das questões' }}
+                <textarea autofocus [ngModel]="textoLote" (ngModelChange)="analisarLote($event)"
+                  placeholder="Cole as questões numeradas aqui.&#10;&#10;Questão 1&#10;Enunciado&#10;A) Primeira opção&#10;B) Segunda opção"></textarea>
+              </label>
+              <div class="lote-previa">
+                <strong aria-live="polite">Prévia · {{ selecionadas.length }} de {{ previa.itens.length }} selecionadas</strong>
+                @if (previa.inicioIgnorado) {
+                  <p class="aviso">O trecho anterior à primeira questão numerada ficou de fora.</p>
+                }
+                @for (item of previa.itens; track $index) {
+                  <article>
+                    <label><input type="checkbox" [(ngModel)]="item.incluir" [disabled]="!!item.aviso" />
+                      Questão {{ item.number }}</label>
+                    @if (item.aviso) {
+                      <p class="aviso">{{ item.aviso }}</p>
+                    }
+                    @if (item.questao; as q) {
+                      <p>{{ q.statement }}</p>
+                      @for (alt of q.alternatives; track alt.label) {
+                        <p><b>{{ alt.label }})</b> {{ alt.text }}</p>
+                      }
+                    } @else {
+                      <p>{{ item.conteudo }}</p>
+                    }
+                  </article>
+                } @empty {
+                  <p>Comece cada questão em uma nova linha com “Questão 1”, “1.” ou “1)”. Separe as alternativas A), B), C) em linhas diferentes.</p>
+                }
+              </div>
+            </div>
+            <div class="rowx">
+              <button (click)="lote.close()">Cancelar</button>
+              <button class="primary" [disabled]="!selecionadas.length" (click)="adicionarLote(lote)">
+                Adicionar {{ selecionadas.length }} {{ selecionadas.length === 1 ? 'questão' : 'questões' }}
+              </button>
+            </div>
+          </dialog>
+          <dialog #exclusao aria-labelledby="excluir-titulo" aria-describedby="excluir-aviso">
+            <h2 id="excluir-titulo">
+              <mat-icon aria-hidden="true">delete_outline</mat-icon>
+              Excluir {{ q.number ? 'a questão ' + q.number : 'esta questão' }}?
+            </h2>
+            <p id="excluir-aviso">
+              @if (q.images.length) {
+                A questão e as imagens anexadas a ela serão removidas do rascunho.
+              } @else {
+                A questão será removida do rascunho.
+              }
+              Esta ação não pode ser desfeita.
+            </p>
+            <div class="rowx">
+              <button type="button" (click)="exclusao.close()">Cancelar</button>
+              <button type="button" class="danger" (click)="exclusao.close(); remove()">Excluir questão</button>
+            </div>
+          </dialog>
+          @if (pdf) {
+            <div class="rowx send" (mousedown)="$event.preventDefault()">
+              <small>Enviar seleção</small><button (click)="transfer()">Questão inteira</button>
+              <button (click)="transfer(-1)">Enunciado</button>
+              @for (alt of q.alternatives; track alt) {
+                <button (click)="transfer($index)">{{ alt.label }}</button>
+              }
+            </div>
+          }
+          @if (paste !== null) {
+            <div class="inset">
+              <label
+                >Questão com uma alternativa por linha<textarea
+                  rows="7"
+                  [(ngModel)]="paste"
+                  placeholder="Enunciado…&#10;A) Primeira alternativa&#10;B) Segunda alternativa"
+                ></textarea>
+              </label>
+              <div class="rowx">
+                <button (click)="paste = null">Cancelar</button
+                ><button class="primary" (click)="apply()">Substituir enunciado e alternativas</button>
+              </div>
+            </div>
+          }
+          <div class="rowx">
+            <label for="statement">Enunciado</label
+            ><button class="push" (click)="clean()">Limpar texto</button>
+          </div>
+          <textarea id="statement" rows="5" [(ngModel)]="q.statement" (ngModelChange)="changed()"></textarea>
+          @for (img of q.images; track img.id) {
+            @if (images()[img.id]) {
+              <img [src]="images()[img.id]" alt="Figura da questão" />
+            }
+            <button (click)="q.images.splice($index, 1); changed()">Remover figura {{ $index + 1 }}</button>
+          }
+          <input type="file" hidden accept="image/png" #png (change)="upload(png)" />
+          <button (click)="png.click()">+ Imagem PNG</button>
+          <div class="rowx space">
+            <strong>Alternativas</strong><small class="push">Clique na letra correta</small>
+          </div>
+          @for (alt of q.alternatives; track alt) {
+            <div class="option">
+              <button
+                [class.right]="alt.label === q.correctAlternativeLabel"
+                [disabled]="q.annulled"
+                (click)="answer(q, q.correctAlternativeLabel === alt.label ? '' : alt.label)"
+              >
+                {{ alt.label }}
+              </button>
+              <textarea
+                rows="2"
+                [attr.aria-label]="'Alternativa ' + alt.label"
+                [(ngModel)]="alt.text"
+                (ngModelChange)="changed()"
+              ></textarea>
+            </div>
+          }
+          <div class="rowx">
+            <button
+              [disabled]="q.alternatives.length <= 2"
+              (click)="resize(-1)"
+              aria-label="Excluir alternativa"
+            >
+              −
+            </button>
+            <button
+              [disabled]="q.alternatives.length >= 5"
+              (click)="resize(1)"
+              aria-label="Adicionar alternativa"
+            >
+              +
+            </button>
+            <label
+              ><input type="checkbox" [ngModel]="q.annulled" (ngModelChange)="answer(q, $event ? 'X' : '')" />
+              Anulada</label
+            >
+            <label
+              ><input type="checkbox" [(ngModel)]="q.needsReview" (ngModelChange)="changed()" /> Revisar
+              depois</label
+            >
+          </div>
+          <details>
+            <summary>Classificação opcional</summary>
+            <label
+              >Disciplina ou assunto<input [(ngModel)]="q.topic" maxlength="255" (ngModelChange)="changed()"
+            /></label>
+          </details>
+          <div class="rowx space">
+            <button [disabled]="!index" (click)="select(index - 1)">‹ Anterior</button>
+            <button
+              class="primary push"
+              (click)="index + 1 < draft.questions.length ? select(index + 1) : add()"
+            >
+              {{ index + 1 < draft.questions.length ? 'Próxima →' : '+ Nova questão' }}
+            </button>
+          </div>
+        </section>
+      }
+      @if (tab === 1) {
+        <section class="keys" [class.beside]="pdf">
+          <h2>Gabarito em lote</h2>
+          @if (pdf) {
+            <button (mousedown)="$event.preventDefault()" (click)="batch = viewer?.selected() || batch">
+              Usar seleção do PDF
+            </button>
+          }
+          <label
+            >Use X para anuladas<textarea
+              rows="3"
+              [(ngModel)]="batch"
+              placeholder="01 C   02 B   03 X"
+            ></textarea>
+          </label>
+          <button class="primary" (click)="applyKey()">Aplicar respostas</button>
+          @for (question of draft.questions; track question) {
+            <div class="rowx item">
+              <button (click)="select($index)">Questão {{ question.number }}</button>
+              @for (alt of question.alternatives; track alt) {
+                <button
+                  [class.right]="question.correctAlternativeLabel === alt.label"
+                  (click)="answer(question, alt.label)"
+                >
+                  {{ alt.label }}
+                </button>
+              }
+              <button
+                [class.active]="question.annulled"
+                (click)="answer(question, question.annulled ? '' : 'X')"
+              >
+                Anulada
+              </button>
+            </div>
+          }
+        </section>
+      }
+    </div>
+    @if (tab === 2) {
+      <main class="home">
+        <h2>Conferência de questões</h2>
+        @for (question of draft.questions; track question) {
+          <div class="rowx item">
+            <strong>{{ question.number }}</strong
+            ><span class="excerpt">{{ question.statement || 'Sem enunciado' }}</span>
+            <small>{{
+              issue(question) ||
+                (question.annulled ? 'Anulada' : '✓ Resposta ' + question.correctAlternativeLabel)
+            }}</small>
+            <button (click)="select($index)">Conferir</button>
+          </div>
+        }
+        <div class="rowx space">
+          @if (provaId) {
+            <span>O link e a visibilidade da prova serão mantidos.</span>
+          } @else {
+            <label><input type="checkbox" [(ngModel)]="students" /> Disponibilizar também para todos os alunos com correção e ranking</label>
+          }
+          <button
+            class="primary push"
+            [disabled]="
+              !draft.title?.trim() || completed !== draft.questions.length || (students && allAnnulled)
+            "
+            aria-haspopup="dialog"
+            (click)="publicacao.showModal()"
+          >
+            {{ provaId ? 'Atualizar prova' : 'Publicar prova' }}
+          </button>
+        </div>
+        <dialog #publicacao class="publish" aria-labelledby="publicar-titulo" aria-describedby="publicar-aviso">
+          <h2 id="publicar-titulo">
+            <mat-icon aria-hidden="true">{{ students ? 'campaign' : 'publish' }}</mat-icon>
+            {{ provaId ? 'Atualizar a prova publicada?' : students ? 'Publicar para todos os alunos?' : 'Publicar prova?' }}
+          </h2>
+          <div id="publicar-aviso">
+            <p><strong>{{ draft.title }}</strong> · {{ draft.questions.length }}
+              {{ draft.questions.length === 1 ? 'questão' : 'questões' }}</p>
+            @if (students) {
+              @if (provaId) {
+                <p>Os alunos verão as questões atualizadas no mesmo link. Quem já estiver com a prova aberta precisará recarregá-la.</p>
+              } @else {
+                <p>Todos os alunos poderão responder à prova, com correção automática e ranking.</p>
+              }
+              @if (studentQuestionCount !== draft.questions.length) {
+                <p>As questões anuladas ficam de fora. A atividade terá {{ studentQuestionCount }}
+                  {{ studentQuestionCount === 1 ? 'questão' : 'questões' }}.</p>
+              }
+            } @else {
+              <p>A prova será publicada no DATECA, sem criar uma atividade para os alunos.</p>
+            }
+          </div>
+          <div class="rowx">
+            <button type="button" (click)="publicacao.close()">Cancelar</button>
+            <button type="button" class="primary" (click)="publicacao.close(); close(true)">
+              {{ provaId ? 'Atualizar prova' : students ? 'Publicar para todos' : 'Confirmar publicação' }}
+            </button>
+          </div>
+        </dialog>
+      </main>
+    }
+    @if (tab === 3) {
+      <main class="home" (input)="changed()">
+        <h2>Dados da prova</h2>
+        <label>Título<input maxlength="255" [(ngModel)]="draft.title" /></label>
+        <label>Instituição / banca<input maxlength="255" [(ngModel)]="draft.institution" /></label>
+        <label>Ano<input type="number" [(ngModel)]="draft.year" /></label>
+        <label>Edição<input maxlength="100" [(ngModel)]="draft.edition" /></label>
+        <label>Área / disciplina<input maxlength="255" [(ngModel)]="draft.subjectArea" /></label>
+      </main>
+    }
+  }
+</fieldset>
