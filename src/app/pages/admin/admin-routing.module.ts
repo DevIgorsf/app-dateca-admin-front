@@ -90,6 +90,12 @@ const routes: Routes = [
         component: RankingComponent,
       },
       {
+        path: 'desempenho',
+        title: 'Dateca | Desempenho por tópico',
+        loadComponent: () =>
+          import('./desempenho/desempenho-turma.component').then((m) => m.DesempenhoTurmaComponent),
+      },
+      {
         path: 'importacao',
         canDeactivate: [(editor: {leave: () => Promise<boolean>}) => editor.leave()],
         loadComponent: () =>

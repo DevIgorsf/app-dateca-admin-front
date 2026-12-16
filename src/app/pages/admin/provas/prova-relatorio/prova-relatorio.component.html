@@ -1,0 +1,141 @@
+<section class="relatorio" aria-labelledby="relatorio-titulo">
+  <h2 id="relatorio-titulo" class="relatorio__titulo">Desempenho da turma</h2>
+
+  @if (carregando()) {
+    <p class="relatorio__vazio"><i class="bi bi-arrow-repeat" aria-hidden="true"></i> Carregando relatório...</p>
+  }
+
+  @if (erro()) {
+    <p class="relatorio__vazio"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Não foi possível carregar o relatório.</p>
+  }
+
+  @if (relatorio(); as r) {
+    @if (r.participantes === 0) {
+      <p class="relatorio__vazio">O relatório aparece quando o primeiro aluno responder a prova.</p>
+    } @else {
+      @if (r.submissoesDesatualizadas > 0) {
+        <p class="relatorio__aviso" role="note">
+          <i class="bi bi-info-circle" aria-hidden="true"></i>
+          {{ r.submissoesDesatualizadas }}
+          {{ r.submissoesDesatualizadas === 1 ? 'resposta foi enviada' : 'respostas foram enviadas' }}
+          antes de a prova ser editada. As questões alteradas contam essas respostas como em branco.
+        </p>
+      }
+
+      <dl class="relatorio__indicadores">
+        <div class="app-surface relatorio__indicador">
+          <dt>Participantes</dt>
+          <dd>{{ r.participantes }}</dd>
+        </div>
+        <div class="app-surface relatorio__indicador">
+          <dt>Média de acertos</dt>
+          <dd>{{ r.mediaAcertos | number:'1.0-1' }} <small>de {{ r.totalQuestoes }}</small></dd>
+        </div>
+        <div class="app-surface relatorio__indicador">
+          <dt>Mediana</dt>
+          <dd>{{ r.medianaAcertos | number:'1.0-1' }} <small>de {{ r.totalQuestoes }}</small></dd>
+        </div>
+        <div class="app-surface relatorio__indicador">
+          <dt>Taxa de acerto geral</dt>
+          <dd>{{ percentual(r.taxaAcertoGeral) }}</dd>
+        </div>
+        <div class="app-surface relatorio__indicador">
+          <dt>Menor e maior nota</dt>
+          <dd>{{ r.menorAcerto }} – {{ r.maiorAcerto }}</dd>
+        </div>
+      </dl>
+
+      <div class="relatorio__graficos">
+        @if (graficoDistribuicao(); as grafico) {
+          <figure class="app-surface relatorio__grafico">
+            <figcaption>Distribuição de notas</figcaption>
+            <div class="relatorio__canvas">
+              <canvas baseChart [type]="grafico.type" [data]="grafico.data" [options]="grafico.options"
+                aria-label="Quantidade de alunos por número de questões acertadas"></canvas>
+            </div>
+          </figure>
+        }
+        @if (graficoQuestoes(); as grafico) {
+          <figure class="app-surface relatorio__grafico">
+            <figcaption>Taxa de acerto por questão</figcaption>
+            <div class="relatorio__canvas">
+              <canvas baseChart [type]="grafico.type" [data]="grafico.data" [options]="grafico.options"
+                aria-label="Percentual de acerto de cada questão. Os valores estão na tabela abaixo."></canvas>
+            </div>
+          </figure>
+        }
+      </div>
+
+      <h3 class="relatorio__subtitulo">Análise por questão</h3>
+      <p class="relatorio__legenda">
+        Ordenadas da mais difícil para a mais fácil.
+        @if (r.participantes < 5) {
+          A discriminação aparece a partir de 5 participantes.
+        } @else {
+          A discriminação compara os 27% com maior e menor nota: quanto maior, melhor a questão separa quem domina o conteúdo.
+        }
+      </p>
+
+      <div class="app-surface relatorio__tabela-wrap">
+        <table class="relatorio__tabela">
+          <thead>
+            <tr>
+              <th scope="col">Nº</th>
+              <th scope="col">Questão</th>
+              <th scope="col" class="num">Acerto</th>
+              <th scope="col">Acertos · erros · em branco</th>
+              <th scope="col">Discriminação</th>
+              <th scope="col">Erro mais comum</th>
+              <th scope="col">Marcações por alternativa</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (q of questoesPorDificuldade(); track q.questaoId) {
+              <tr>
+                <td>{{ q.numero }}</td>
+                <td class="relatorio__enunciado" [title]="q.enunciado">{{ q.enunciado }}</td>
+                <td class="num">
+                  <strong>{{ percentual(q.taxaAcerto) }}</strong>
+                  @if (dificuldade(q); as rotulo) {
+                    <span class="rotulo" [attr.data-tom]="rotulo.tom" [title]="rotulo.dica">
+                      <i class="bi" [ngClass]="rotulo.icone" aria-hidden="true"></i>{{ rotulo.texto }}
+                    </span>
+                  }
+                </td>
+                <td>{{ q.acertos }} · {{ q.erros }} · {{ q.emBranco }}</td>
+                <td>
+                  @if (discriminacao(q); as rotulo) {
+                    <span class="rotulo" [attr.data-tom]="rotulo.tom" [title]="rotulo.dica">
+                      <i class="bi" [ngClass]="rotulo.icone" aria-hidden="true"></i>{{ rotulo.texto }}
+                      <small>({{ q.indiceDiscriminacao | number:'1.2-2' }})</small>
+                    </span>
+                  } @else {
+                    <span class="relatorio__mudo">—</span>
+                  }
+                </td>
+                <td>
+                  @if (q.distratorMaisMarcado) {
+                    Alternativa {{ q.distratorMaisMarcado }}
+                    <small class="relatorio__mudo">({{ marcacoesDoDistrator(q) }})</small>
+                  } @else {
+                    <span class="relatorio__mudo">—</span>
+                  }
+                </td>
+                <td>
+                  <ul class="relatorio__alternativas">
+                    @for (alt of q.alternativas; track alt.letra) {
+                      <li [class.relatorio__alternativa--correta]="alt.correta"
+                        [attr.aria-label]="'Alternativa ' + alt.letra + (alt.correta ? ' (gabarito)' : '') + ': ' + alt.marcacoes">
+                        {{ alt.letra }} {{ alt.marcacoes }}@if (alt.correta) {<i class="bi bi-check" aria-hidden="true"></i>}
+                      </li>
+                    }
+                  </ul>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</section>

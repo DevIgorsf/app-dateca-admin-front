@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { NotificationService } from 'src/app/service/notification.service';
 import { BehaviorSubject, Observable } from 'rxjs';
-import { ProvaAdminDetalhe, ProvaAdminResumo, ProvaQuestaoResumo, ProvaRankingItem } from 'src/app/interfaces/prova';
+import { ProvaAdminDetalhe, ProvaAdminResumo, ProvaQuestaoResumo, ProvaRankingItem, ProvaRelatorio } from 'src/app/interfaces/prova';
 import { environment } from 'src/environments/environment';
 import { isServicoIndisponivel } from 'src/app/service/http-error.util';
 
@@ -45,5 +45,10 @@ export class ProvaService {
   /** Ranking da prova ordenado pelo total de questões respondidas corretamente. */
   getRanking(id: string): Observable<ProvaRankingItem[]> {
     return this.http.get<ProvaRankingItem[]>(`${API}/prova/admin/${id}/ranking`);
+  }
+
+  /** Estatísticas de desempenho da prova: distribuição de notas e análise por questão. */
+  getRelatorio(id: string): Observable<ProvaRelatorio> {
+    return this.http.get<ProvaRelatorio>(`${API}/prova/admin/${id}/relatorio`);
   }
 }

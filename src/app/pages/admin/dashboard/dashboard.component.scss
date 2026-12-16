@@ -18,6 +18,12 @@
 }
 
 .dashboard__chart-item {
+  position: relative;
   padding: 1.25rem;
-  min-height: 320px;
+  height: 320px;
+}
+
+.dashboard__empty {
+  color: var(--app-text-muted);
+  margin: 0;
 }

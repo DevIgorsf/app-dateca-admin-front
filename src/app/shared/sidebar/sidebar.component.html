@@ -73,6 +73,16 @@
         </span>
       </a>
     </li>
+    <li class="sidebar-item sidebar-item--violet" [ngClass]="{ 'active': desempenho.isActive }">
+      <a class="sidebar-link" routerLink="/admin/desempenho" routerLinkActive #desempenho="routerLinkActive">
+        <span class="sidebar-item__icon">
+          <i class="bi bi-graph-up"></i>
+        </span>
+        <span [ngClass]="{'sidebar-item__title': sidebarExpanded, 'sidebar-item__title--none': !sidebarExpanded}">
+          Desempenho
+        </span>
+      </a>
+    </li>
     <li class="sidebar-item sidebar-item--teal" [ngClass]="{ 'active': importacao.isActive }">
       <a class="sidebar-link" routerLink="/admin/importacao" routerLinkActive #importacao="routerLinkActive">
         <span class="sidebar-item__icon">

@@ -30,7 +30,6 @@ Independem da role — todo usuário logado no client-front tem acesso:
 | Fazer login / logout | Signin | `POST /login` |
 | Ver e editar perfil, trocar senha | Perfil | `GET/PUT /aluno/perfil` |
 | Responder questões avulsas (Quiz) | Quizz | `GET /questao/aluno`, `POST /questao/answerQuestion/:id` |
-| Responder questões estilo Enade | Enade | `GET /enade/aluno`, `POST /enade/answerEnade/:id` |
 | Ver pontuação e ranking geral de gamificação | Pontuação | `GET /aluno/ranking-geral` |
 | Criar/editar/publicar suas próprias provas (estilo Kahoot: capa, questões, agendamento, visibilidade pública/amigos) | Criar Prova, Minhas Provas | `POST /prova, PUT/DELETE /prova/{id}` |
 | Responder provas de outros usuários (conforme visibilidade) e ver ranking da prova | Provas disponíveis | `GET /prova/publicas`, `GET /prova/{id}/questoes/aluno`, `POST /prova/{id}/responder` |
@@ -48,10 +47,9 @@ Essas telas só existem no `admin-front`, logo por definição excluem o Aluno:
 
 | Caso de uso | Módulo | Quem pode (backend) |
 |---|---|---|
-| Dashboard com indicadores (contagem de professores, matérias, questões, provas Enade, alunos; % de acerto) | Dashboard | Qualquer não-aluno logado |
+| Dashboard com indicadores (contagem de professores, matérias, questões, alunos; % de acerto) | Dashboard | Qualquer não-aluno logado |
 | Cadastrar / editar Matéria (Curso) | Matérias | Qualquer não-aluno logado |
 | Cadastrar / editar Questão (banco do Quiz) e ver resultados agregados | Questões | Qualquer não-aluno logado |
-| Cadastrar / editar Prova Enade (com upload de imagens) e ver resultados agregados | Enade | Qualquer não-aluno logado |
 | Cadastrar / editar Professor | Professores | Qualquer não-aluno logado |
 | Ver ranking geral de alunos (visão administrativa) | Ranking | Qualquer não-aluno logado |
 | Importar prova via IA (upload → extração → revisão do rascunho → publicar) | Importar Prova | Usuário autenticado, pela própria conta |
@@ -63,7 +61,7 @@ O backend só reserva duas ações explicitamente ao Admin (`SecurityConfigurati
 - **Excluir Professor** — `DELETE /professor/:id` exige `hasAuthority("ADMIN")`
 - **Excluir Matéria** — `DELETE /materia/:id` exige `hasAuthority("ADMIN")`
 
-Excluir Questão e Excluir Enade, por outro lado, aceitam ADMIN **ou** PROFESSOR — não são exclusivos do Admin.
+Excluir Questão, por outro lado, aceita ADMIN **ou** PROFESSOR — não é exclusivo do Admin.
 
 ## 5. Criação de conta por perfil
 
@@ -79,8 +77,8 @@ Excluir Questão e Excluir Enade, por outro lado, aceitam ADMIN **ou** PROFESSOR
 
 A separação de permissões é mais rasa do que a divisão em três telas/menus sugere:
 
-- **Nenhuma tela do admin-front esconde ações por role.** Uma busca no código dos componentes de Professores/Matérias/Questões/Enade não encontrou nenhuma lógica condicional de `role`. Um Professor vê exatamente os mesmos botões "Excluir" que um Admin; o clique só falha (403) quando a ação é de fato restrita no backend.
-- Fora das duas exclusividades do Admin (excluir Professor/Matéria) e da exclusividade Professor+Admin sobre exclusão de Questão-Enade, **criar e editar** Professor, Matéria, Questão e Enade não têm restrição de role nenhuma no gateway de segurança (`SecurityConfigurations.java`) — o controle de acesso real é "conseguir logar no admin-front", que por sua vez só barra o Aluno.
+- **Nenhuma tela do admin-front esconde ações por role.** Uma busca no código dos componentes de Professores/Matérias/Questões não encontrou nenhuma lógica condicional de `role`. Um Professor vê exatamente os mesmos botões "Excluir" que um Admin; o clique só falha (403) quando a ação é de fato restrita no backend.
+- Fora das duas exclusividades do Admin (excluir Professor/Matéria) e da exclusividade Professor+Admin sobre exclusão de Questão, **criar e editar** Professor, Matéria e Questão não têm restrição de role nenhuma no gateway de segurança (`SecurityConfigurations.java`) — o controle de acesso real é "conseguir logar no admin-front", que por sua vez só barra o Aluno.
 
 Em resumo, a plataforma tem **duas linhas de corte**, não três níveis hierárquicos completos:
 

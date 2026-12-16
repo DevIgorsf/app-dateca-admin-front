@@ -75,3 +75,36 @@ export interface ProvaAdminDetalhe {
   criadaEm: string;
   questoes: ProvaQuestaoAdmin[];
 }
+
+/** Retorno de GET /prova/admin/:id/relatorio. Estatísticas sem amostra vêm nulas. */
+export interface ProvaRelatorio {
+  provaId: string;
+  totalQuestoes: number;
+  participantes: number;
+  mediaAcertos: number | null;
+  medianaAcertos: number | null;
+  maiorAcerto: number | null;
+  menorAcerto: number | null;
+  /** Fração de 0 a 1. */
+  taxaAcertoGeral: number | null;
+  distribuicaoAcertos: { acertos: number; alunos: number }[];
+  questoes: ProvaRelatorioQuestao[];
+  /** Submissões que respondem a questões que não existem mais (prova editada depois). */
+  submissoesDesatualizadas: number;
+}
+
+export interface ProvaRelatorioQuestao {
+  questaoId: string;
+  numero: number;
+  enunciado: string;
+  gabarito: string | null;
+  acertos: number;
+  erros: number;
+  emBranco: number;
+  /** Fração de 0 a 1. */
+  taxaAcerto: number | null;
+  /** De -1 a 1; nulo com menos de 5 participantes. */
+  indiceDiscriminacao: number | null;
+  distratorMaisMarcado: string | null;
+  alternativas: { letra: string; marcacoes: number; correta: boolean }[];
+}

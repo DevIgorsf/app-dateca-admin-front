@@ -1,0 +1,176 @@
+.relatorio {
+  margin: 2rem 0;
+
+  &__titulo {
+    color: var(--app-text);
+    font-size: 1.1rem;
+    font-weight: 500;
+    margin: 0 0 1rem;
+  }
+
+  &__subtitulo {
+    color: var(--app-text);
+    font-size: 1rem;
+    font-weight: 500;
+    margin: 1.5rem 0 0.25rem;
+  }
+
+  &__vazio,
+  &__legenda,
+  &__mudo {
+    color: var(--app-text-muted);
+  }
+
+  &__legenda {
+    font-size: 0.875rem;
+    margin: 0 0 0.75rem;
+  }
+
+  &__aviso {
+    display: flex;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--app-border);
+    border-left: 4px solid var(--app-info);
+    border-radius: var(--app-radius-sm);
+    color: var(--app-text);
+  }
+
+  &__indicadores {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 1rem;
+    margin: 0 0 1.25rem;
+
+    dt {
+      color: var(--app-text-muted);
+      font-size: 0.8rem;
+      font-weight: 400;
+    }
+
+    dd {
+      color: var(--app-text);
+      font-size: 1.6rem;
+      font-weight: 500;
+      margin: 0.25rem 0 0;
+      font-variant-numeric: tabular-nums;
+
+      small {
+        color: var(--app-text-muted);
+        font-size: 0.85rem;
+        font-weight: 400;
+      }
+    }
+  }
+
+  &__indicador {
+    padding: 1rem 1.25rem;
+  }
+
+  &__graficos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 1rem;
+  }
+
+  &__grafico {
+    margin: 0;
+    padding: 1rem 1.25rem;
+
+    figcaption {
+      color: var(--app-text);
+      font-weight: 500;
+      margin-bottom: 0.5rem;
+    }
+  }
+
+  &__canvas {
+    position: relative;
+    height: 260px;
+  }
+
+  &__tabela-wrap {
+    overflow-x: auto;
+  }
+
+  &__tabela {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+    color: var(--app-text);
+
+    th,
+    td {
+      padding: 0.6rem 0.75rem;
+      border-bottom: 1px solid var(--app-border);
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    th {
+      color: var(--app-text-muted);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .num {
+      text-align: right;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  &__enunciado {
+    max-width: 22rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__alternativas {
+    display: flex;
+    gap: 0.35rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-variant-numeric: tabular-nums;
+
+    li {
+      padding: 0.1rem 0.4rem;
+      border: 1px solid var(--app-border);
+      border-radius: var(--app-radius-sm);
+      white-space: nowrap;
+    }
+  }
+
+  &__alternativa--correta {
+    border-color: var(--app-success) !important;
+    font-weight: 600;
+  }
+}
+
+// Rótulos textuais com ícone: a cor só reforça, nunca é a única pista.
+.rotulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: 0.4rem;
+  white-space: nowrap;
+  color: var(--app-text-muted);
+
+  i {
+    font-size: 0.95em;
+  }
+
+  &[data-tom='bom'] i { color: var(--app-success); }
+  &[data-tom='atencao'] i { color: var(--app-warning); }
+  &[data-tom='critico'] i { color: var(--app-danger); }
+}
+
+td > .rotulo:first-child {
+  margin-left: 0;
+}

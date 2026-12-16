@@ -36,7 +36,15 @@
 
   <div class="dashboard__chart">
     <div class="dashboard__chart-item app-surface">
-      <canvasjs-chart [options]="chartQuestion"></canvasjs-chart>
+      @if (questionResultDTO.questoesFeitas > 0) {
+        <canvas baseChart
+          [type]="chartQuestion.type"
+          [data]="chartQuestion.data"
+          [options]="chartQuestion.options"
+          aria-label="Proporção de acertos e erros nas questões respondidas"></canvas>
+      } @else {
+        <p class="dashboard__empty">Nenhuma questão respondida ainda.</p>
+      }
     </div>
   </div>
 </div>

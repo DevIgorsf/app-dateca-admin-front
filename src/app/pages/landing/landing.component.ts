@@ -13,7 +13,7 @@ export class LandingComponent {
   readonly answer = signal<number | null>(null);
   readonly options = ['25%', '60%', '75%', '85%'];
   readonly resources = [
-    { icon: 'collection', title: 'Banco de questões', text: 'Organize as questões por matéria e prepare quizzes e simulados no formato do Enade.' },
+    { icon: 'collection', title: 'Banco de questões', text: 'Organize as questões por matéria e monte quizzes e simulados para as suas turmas.' },
     { icon: 'stars', title: 'Importação com IA', text: 'Envie uma prova em PDF. A IA extrai as questões e você revisa o conteúdo antes de publicar.' },
     { icon: 'graph-up-arrow', title: 'Análise de desempenho', text: 'Veja quantas questões cada aluno acertou e compare os resultados no ranking da prova.' }
   ];

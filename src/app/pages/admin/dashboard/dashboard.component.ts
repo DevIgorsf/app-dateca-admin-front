@@ -5,6 +5,8 @@ import { QuestionService } from 'src/app/service/question/question.service';
 import { StudentService } from 'src/app/service/student/student.service';
 import { ThemeService } from 'src/app/service/theme/theme.service';
 import { QuestionResultDTO } from 'src/app/interfaces/QuestionResultaDTO';
+import { ChartConfiguration } from 'chart.js';
+import { cssToken, themedChartOptions } from 'src/app/shared/charts/chart-theme';
 
 @Component({
     selector: 'app-dashboard',
@@ -20,7 +22,7 @@ export class DashboardComponent implements OnInit {
   student: string = '0';
   questionResultDTO: QuestionResultDTO = { questoesFeitas: 0, questoesCorrect: 0 };
 
-  chartQuestion = this.buildChart('Questões', 0, 0);
+  chartQuestion: ChartConfiguration<'doughnut'> = this.buildChart(0, 0);
 
   private readonly theme = inject(ThemeService);
 
@@ -30,9 +32,7 @@ export class DashboardComponent implements OnInit {
     private questionService: QuestionService,
     private studentService: StudentService
   ) {
-    // O CanvasJS desenha em <canvas>, então CSS não alcança o gráfico: as cores
-    // precisam ser reinjetadas em JavaScript a cada troca de tema. Antes elas
-    // eram fixas ('#56585D' de fundo, título branco), o que sumia no claro.
+    // O gráfico é desenhado em <canvas>: as cores do tema são relidas a cada troca.
     effect(() => {
       this.theme.theme();
       this.updateChartQuestion();
@@ -60,38 +60,25 @@ export class DashboardComponent implements OnInit {
 
   private updateChartQuestion() {
     const { questoesFeitas, questoesCorrect } = this.questionResultDTO;
-    this.chartQuestion = this.buildChart('Questões', questoesCorrect, questoesFeitas - questoesCorrect);
+    this.chartQuestion = this.buildChart(questoesCorrect, questoesFeitas - questoesCorrect);
   }
 
-  /** Monta as opções do CanvasJS lendo as cores dos tokens CSS em vigor. */
-  private buildChart(title: string, acertos: number, erros: number) {
+  /** Monta o gráfico de rosca com as cores dos tokens CSS em vigor. */
+  private buildChart(acertos: number, erros: number): ChartConfiguration<'doughnut'> {
     return {
-      animationEnabled: true,
-      backgroundColor: 'transparent',
-      title: {
-        text: title,
-        fontSize: 18,
-        fontWeight: 'normal',
-        fontFamily: 'Roboto, sans-serif',
-        color: this.token('--app-text'),
+      type: 'doughnut',
+      data: {
+        labels: ['Acertos', 'Erros'],
+        datasets: [{
+          data: [acertos, erros],
+          backgroundColor: [cssToken('--app-success'), cssToken('--app-danger')],
+          borderColor: cssToken('--app-surface'),
+        }],
       },
-      data: [
-        {
-          type: 'pie',
-          indexLabelPlacement: 'inside',
-          indexLabel: '{label}: {y}',
-          indexLabelFontColor: '#ffffff',
-          indexLabelFontFamily: 'Roboto, sans-serif',
-          dataPoints: [
-            { label: 'Acertos', y: acertos, color: this.token('--app-success') },
-            { label: 'Erros', y: erros, color: this.token('--app-danger') },
-          ],
-        },
-      ],
+      options: {
+        ...themedChartOptions<'doughnut'>('Respostas no banco de questões'),
+        cutout: '55%',
+      },
     };
-  }
-
-  private token(name: string): string {
-    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   }
 }

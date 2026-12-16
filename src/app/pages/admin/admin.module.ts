@@ -32,7 +32,9 @@ import { MatRadioModule } from '@angular/material/radio';
 import { RankingComponent } from './ranking/ranking.component';
 import { ProfileComponent } from './profile/profile.component';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { CanvasJSAngularChartsModule } from '@canvasjs/angular-charts';
+import { BaseChartDirective } from 'ng2-charts';
+import { ProvaRelatorioComponent } from './provas/prova-relatorio/prova-relatorio.component';
+import { provideAppCharts } from 'src/app/shared/charts/chart-theme';
 
 
 @NgModule({
@@ -42,6 +44,7 @@ import { CanvasJSAngularChartsModule } from '@canvasjs/angular-charts';
     StudentsComponent,
     ProvasComponent,
     ProvaDetalheComponent,
+    ProvaRelatorioComponent,
     CreateProfessorComponent,
     CourseComponent,
     NavbarComponent,
@@ -75,8 +78,9 @@ import { CanvasJSAngularChartsModule } from '@canvasjs/angular-charts';
     MatRadioModule,
     MatIconModule,
     AsyncPipe,
-    CanvasJSAngularChartsModule
+    BaseChartDirective
   ],
+  providers: [provideAppCharts()],
   exports: [AdminComponent],
 })
 export class AdminModule { }
