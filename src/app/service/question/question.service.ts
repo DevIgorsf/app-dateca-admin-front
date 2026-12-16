@@ -9,6 +9,8 @@ import { QuestionMultipleChoice } from 'src/app/interfaces/questionMultipleChoic
 import { environment } from 'src/environments/environment';
 import { isServicoIndisponivel, SERVICO_INDISPONIVEL_MENSAGEM } from 'src/app/service/http-error.util';
 
+import { QuestaoBanco } from 'src/app/interfaces/banco-questoes';
+
 const API = environment.ApiUrl;
 
 @Injectable({
@@ -168,6 +170,16 @@ export class QuestionService {
       const questionsResult = questions.filter(t => t.id !== questionId);
       this.questionsSubject.next(questionsResult);
     });
+  }
+
+  /** Banco de questões do painel (avulsas e de provas), com a dificuldade calibrada pelo histórico de acertos. */
+  getBanco(): Observable<QuestaoBanco[]> {
+    return this.http.get<QuestaoBanco[]>(`${API}/questao/banco`);
+  }
+
+  /** Exclui uma questão avulsa; quem chama decide o que fazer em caso de erro. */
+  excluir(questionId: number): Observable<void> {
+    return this.http.delete<void>(`${API}/questao/${questionId}`);
   }
 
   getQuestionPorcentagem(): Observable<QuestionResultDTO> {

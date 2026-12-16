@@ -3,19 +3,70 @@
   <div class="app-page__toolbar">
     <div>
       <h1 class="app-page__title">Questões</h1>
-      <p class="app-page__subtitle">Questões das provas cadastradas e questões avulsas.</p>
+      <p class="app-page__subtitle">
+        Questões das provas cadastradas e questões avulsas. A dificuldade é recalculada pelos acertos dos alunos.
+      </p>
     </div>
     <a class="btn btn-primary" routerLink="adicionar-questao">
       <i class="bi bi-plus-lg me-2"></i>Nova questão
     </a>
   </div>
 
+  <div class="question__filtros" role="search" aria-label="Filtrar questões">
+    <label class="question__busca">
+      Buscar
+      <input class="form-control" type="search" placeholder="Enunciado ou título da prova"
+        [value]="busca()" (input)="busca.set($any($event.target).value)">
+    </label>
+    <label>
+      Matéria
+      <select class="form-select" [value]="materia()" (change)="materia.set($any($event.target).value)">
+        <option value="">Todas</option>
+        @for (m of materias(); track m) {
+          <option [value]="m">{{ m }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      Dificuldade
+      <select class="form-select" [value]="dificuldade()" (change)="dificuldade.set($any($event.target).value)">
+        <option value="">Todas</option>
+        @for (d of dificuldades; track d) {
+          <option [value]="d">{{ d }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      Origem
+      <select class="form-select" [value]="origem()" (change)="origem.set($any($event.target).value)">
+        <option value="">Todas</option>
+        <option value="AVULSA">Avulsas</option>
+        <option value="PROVA">De provas</option>
+      </select>
+    </label>
+    @if (filtrosAtivos()) {
+      <button type="button" class="btn btn-link question__limpar" (click)="limparFiltros()">
+        <i class="bi bi-x-circle" aria-hidden="true"></i> Limpar filtros
+      </button>
+    }
+  </div>
+
+  <p class="question__contagem" aria-live="polite">
+    @if (carregando()) {
+      Carregando questões...
+    } @else if (filtrosAtivos()) {
+      {{ filtradas().length }} de {{ totalQuestoes() }} questões
+    } @else {
+      {{ totalQuestoes() }} {{ totalQuestoes() === 1 ? 'questão' : 'questões' }}
+    }
+  </p>
+
 <div class="mat-elevation-z8">
   <table class="mat-elevation-z8" mat-table [dataSource]="dataSource" matSort (matSortChange)="announceSortChange($event)">
 
-    <ng-container matColumnDef="codigo">
+    <ng-container matColumnDef="numero">
       <th mat-header-cell *matHeaderCellDef mat-sort-header> Nº </th>
-      <td mat-cell *matCellDef="let element"> {{ element.codigo }} </td>
+      <td mat-cell *matCellDef="let element"> {{ element.numero }} </td>
     </ng-container>
 
     <ng-container matColumnDef="tituloProva">
@@ -23,19 +74,45 @@
       <td mat-cell *matCellDef="let element">{{ element.tituloProva || 'Avulsa' }}</td>
     </ng-container>
 
-    <ng-container matColumnDef="statement">
+    <ng-container matColumnDef="materia">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header> Matéria </th>
+      <td mat-cell *matCellDef="let element">{{ element.materia || '—' }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="enunciado">
       <th mat-header-cell *matHeaderCellDef mat-sort-header
       sortActionDescription="Ordenar por enunciado">
         Enunciado
       </th>
-      <td mat-cell *matCellDef="let element">  
-        <div class="question__statement"> {{element.statement}} </div>
+      <td mat-cell *matCellDef="let element">
+        <div class="question__statement" [title]="element.enunciado"> {{ element.enunciado }} </div>
       </td>
     </ng-container>
 
-    <ng-container matColumnDef="pointsEnum">
+    <ng-container matColumnDef="dificuldade">
       <th mat-header-cell *matHeaderCellDef mat-sort-header> Dificuldade </th>
-      <td mat-cell *matCellDef="let element"> {{element.pointsEnum}} </td>
+      <td mat-cell *matCellDef="let element">
+        <span class="question__dificuldade">
+          {{ element.dificuldadeEfetiva || '—' }}
+          @if (element.dificuldadeCalibrada) {
+            <i class="bi bi-graph-up" aria-hidden="true"
+              [title]="'Calculada a partir de ' + element.respostas + ' respostas'"></i>
+          }
+        </span>
+        @if (origemDificuldade(element); as nota) {
+          <small class="question__nota">{{ nota }}</small>
+        }
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="taxaAcerto">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header> Acerto </th>
+      <td mat-cell *matCellDef="let element" class="question__acerto">
+        {{ percentual(element.taxaAcerto) }}
+        <small class="question__nota">
+          {{ element.respostas }} {{ element.respostas === 1 ? 'resposta' : 'respostas' }}
+        </small>
+      </td>
     </ng-container>
 
     <ng-container matColumnDef="acoes">
@@ -45,10 +122,12 @@
           <a [routerLink]="['/admin/prova', element.provaId]">Ver prova</a>
         } @else {
           <div class="question__acoes">
-            <a routerLink="editar-questao/{{element.id}}">
+            <a routerLink="editar-questao/{{element.id}}" aria-label="Editar questão">
               <i class="bi bi-pencil-square text-success mx-2"></i>
             </a>
-            <i (click)="deleteQuestion(element.id)" class="bi bi-trash-fill text-danger mx-2"></i>
+            <button type="button" class="question__excluir" (click)="deleteQuestion(element)" aria-label="Excluir questão">
+              <i class="bi bi-trash-fill text-danger mx-2"></i>
+            </button>
           </div>
         }
       </td>
@@ -56,11 +135,19 @@
 
     <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
     <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+    <tr class="mat-row" *matNoDataRow>
+      <td class="mat-cell question__vazio" [attr.colspan]="displayedColumns.length">
+        @if (!carregando()) {
+          {{ filtrosAtivos() ? 'Nenhuma questão com esses filtros.' : 'Nenhuma questão cadastrada.' }}
+        }
+      </td>
+    </tr>
   </table>
   <mat-paginator
-    [pageSize]="5"
+    [pageSize]="10"
+    [pageSizeOptions]="[10, 25, 50]"
     showFirstLastButtons
     aria-label="Paginação de questões">
   </mat-paginator>
 </div>
-
+</div>

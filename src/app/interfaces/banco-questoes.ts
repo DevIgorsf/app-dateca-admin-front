@@ -1,0 +1,22 @@
+export type Dificuldade = 'Fácil' | 'Médio' | 'Difícil';
+
+/** Linha de GET /questao/banco: questões avulsas e de provas com a dificuldade calibrada pelo histórico. */
+export interface QuestaoBanco {
+  id: string;
+  origem: 'AVULSA' | 'PROVA';
+  /** Id da avulsa ou posição da questão na prova. */
+  numero: number;
+  provaId: string | null;
+  tituloProva: string | null;
+  enunciado: string;
+  materia: string | null;
+  dificuldadeDeclarada: Dificuldade | null;
+  /** Nula com menos respostas que o mínimo da API. */
+  dificuldadeCalibrada: Dificuldade | null;
+  /** A calibrada quando existe; senão a declarada. */
+  dificuldadeEfetiva: Dificuldade | null;
+  respostas: number;
+  acertos: number;
+  /** Fração de 0 a 1; nula sem respostas. */
+  taxaAcerto: number | null;
+}

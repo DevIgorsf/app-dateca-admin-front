@@ -2,6 +2,38 @@
   cursor: pointer;
 }
 
+.question__filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 160px;
+    color: var(--app-text-muted);
+    font-size: 0.875rem;
+  }
+}
+
+.question__busca {
+  flex: 1 1 260px;
+}
+
+.question__limpar {
+  padding-inline: 0;
+  text-decoration: none;
+}
+
+.question__contagem {
+  color: var(--app-text-muted);
+  font-size: 0.875rem;
+  margin: 0 0 0.5rem;
+}
+
 // Mantém o enunciado em uma linha na listagem.
 .question__statement {
   display: -webkit-box;
@@ -10,7 +42,44 @@
   overflow: hidden;
 }
 
+.question__dificuldade {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+
+  i {
+    color: var(--app-text-muted);
+    cursor: help;
+  }
+}
+
+.question__nota {
+  display: block;
+  color: var(--app-text-muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.question__acerto {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .question__acoes {
   display: flex;
+  align-items: center;
   gap: 0.25rem;
+}
+
+.question__excluir {
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
+.question__vazio {
+  padding: 1.5rem 1rem;
+  color: var(--app-text-muted);
+  text-align: center;
 }
