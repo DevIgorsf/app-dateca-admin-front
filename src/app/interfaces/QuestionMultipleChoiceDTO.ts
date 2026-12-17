@@ -1,6 +1,6 @@
 export interface QuestionMultipleChoiceDTO {
-    id?: any;
-    statement: any;
-    pointsEnum: any;
-    course: any;
+  id: number;
+  statement: string;
+  pointsEnum: string;
+  course: string;
 }

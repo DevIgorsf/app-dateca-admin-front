@@ -5,6 +5,7 @@
       <h1 class="app-page__title">Provas</h1>
       <p class="app-page__subtitle">Provas cadastradas e importadas na plataforma.</p>
     </div>
+    @if (dataSource && dataSource.filteredData.length) { <app-exportar [dados]="exportar" /> }
     <div class="provas__search">
       <i class="bi bi-search"></i>
       <input

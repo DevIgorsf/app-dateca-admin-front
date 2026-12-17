@@ -4,6 +4,7 @@
       <h1 class="app-page__title">Desempenho por tópico</h1>
       <p class="app-page__subtitle">Taxa de acerto dos alunos em provas, quiz e simulados, do tópico mais fraco ao mais forte.</p>
     </div>
+    @if (evolucao()?.topicos?.length && !carregando() && !erro()) { <app-exportar [dados]="exportar" /> }
   </div>
 
   <div class="desempenho__filtros">
@@ -27,6 +28,13 @@
       </select>
     </label>
   </div>
+
+  @if (provaId(); as id) {
+    <section aria-label="Relatório da prova">
+      <p>O relatório considera todas as respostas da prova, independentemente do período selecionado.</p>
+      <app-prova-relatorio [provaId]="id" />
+    </section>
+  }
 
   @if (carregando()) {
     <div class="desempenho__vazio app-surface" role="status">

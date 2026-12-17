@@ -1,4 +1,8 @@
+import { desempenho as planilha } from 'src/app/shared/exportacao/dados';
+import { ExportarComponent } from 'src/app/shared/exportacao/exportar.component';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ProvaRelatorioComponent } from '../provas/prova-relatorio/prova-relatorio.component';
+import { ActivatedRoute } from '@angular/router';
 import { BaseChartDirective } from 'ng2-charts';
 import { Evolucao, ProvaFiltro, Tendencia } from 'src/app/interfaces/desempenho';
 import { DesempenhoService } from 'src/app/service/desempenho/desempenho.service';
@@ -21,13 +25,15 @@ const TENDENCIAS: Record<Tendencia, { icone: string; rotulo: string }> = {
 /** Desempenho por tópico de todos os alunos; professores veem só as provas que importaram. */
 @Component({
   selector: 'app-desempenho-turma',
-  imports: [BaseChartDirective],
+  imports: [ExportarComponent, BaseChartDirective, ProvaRelatorioComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [provideGraficoDesempenho()],
   templateUrl: './desempenho-turma.component.html',
   styleUrl: './desempenho-turma.component.scss',
 })
 export class DesempenhoTurmaComponent {
+  readonly exportar = () => planilha(this.evolucao()!, this.provaId());
+
   private readonly service = inject(DesempenhoService);
   private readonly theme = inject(ThemeService);
 
@@ -50,8 +56,15 @@ export class DesempenhoTurmaComponent {
   readonly porcentagem = porcentagem;
 
   constructor() {
-    this.service.provas().subscribe({ next: provas => this.provas.set(provas) });
-    this.carregar();
+    const id = inject(ActivatedRoute).snapshot.queryParamMap.get('prova');
+    this.service.provas().subscribe({
+      next: provas => {
+        this.provas.set(provas);
+        if (id) this.filtrarProva(provas.some(prova => prova.id === id) ? id : '');
+      },
+      error: () => { if (id) this.carregar(); },
+    });
+    if (!id) this.carregar();
   }
 
   filtrarProva(valor: string): void {

@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, OnInit } from '@angular/core';
-import { ProfessorService } from 'src/app/service/professor/professor.service';
+import { LinhaRanking, ProfessorService } from 'src/app/service/professor/professor.service';
 
 /// A API devolve `{ student: { name, points } }`. A view trabalha com a linha
 /// já achatada e com os dados de apresentação (posição, iniciais, cor) prontos,
@@ -24,6 +24,11 @@ const AVATAR_ACCENTS = ['blue', 'violet', 'green', 'teal', 'amber', 'red'];
     standalone: false
 })
 export class RankingComponent implements OnInit {
+  readonly exportar = () => ({
+    nome: 'ranking', colunas: ['Posição', 'Aluno', 'Pontos'],
+    linhas: this.rows.map(r => [r.position, r.name, r.points]),
+  });
+
 
   rows: RankingRow[] = [];
 
@@ -39,7 +44,7 @@ export class RankingComponent implements OnInit {
   ngOnInit(): void {
     this.service.getRanking().subscribe({
       next: (response) => {
-        this.rows = (response ?? []).map((item: any, index: number) => this.toRow(item, index + 1));
+        this.rows = (response ?? []).map((item: LinhaRanking, index: number) => this.toRow(item, index + 1));
         this.podium = [this.rows[1], this.rows[0], this.rows[2]].filter((row) => !!row);
         this.loading = false;
       },
@@ -49,7 +54,7 @@ export class RankingComponent implements OnInit {
     });
   }
 
-  private toRow(item: any, position: number): RankingRow {
+  private toRow(item: LinhaRanking, position: number): RankingRow {
     const name: string = item?.student?.name ?? 'Aluno sem nome';
 
     return {

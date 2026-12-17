@@ -1,7 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { BaseChartDirective } from 'ng2-charts';
 import { environment } from 'src/environments/environment';
 import { ProvaRelatorio, ProvaRelatorioQuestao } from 'src/app/interfaces/prova';
 import { provideAppCharts } from 'src/app/shared/charts/chart-theme';
@@ -52,8 +51,7 @@ describe('ProvaRelatorioComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ProvaRelatorioComponent],
-      imports: [BaseChartDirective],
+      imports: [ProvaRelatorioComponent],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideAppCharts()],
     }).compileComponents();
 

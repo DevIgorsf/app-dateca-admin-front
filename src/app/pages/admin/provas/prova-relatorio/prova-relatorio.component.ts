@@ -1,7 +1,13 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { relatorio as planilha } from 'src/app/shared/exportacao/dados';
+import { ExportarComponent } from 'src/app/shared/exportacao/exportar.component';
+import { baixar } from 'src/app/shared/exportacao/planilha';
+import { gerarPdf } from 'src/app/shared/exportacao/prova-pdf';
+import { DecimalPipe, NgClass } from '@angular/common';
+import { BaseChartDirective } from 'ng2-charts';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ChartConfiguration } from 'chart.js';
-import { Observable, catchError, map, of, startWith, switchMap } from 'rxjs';
+import { Observable, firstValueFrom, catchError, map, of, startWith, switchMap } from 'rxjs';
 import { ProvaRelatorio, ProvaRelatorioQuestao } from 'src/app/interfaces/prova';
 import { ProvaService } from 'src/app/service/prova/prova.service';
 import { ThemeService } from 'src/app/service/theme/theme.service';
@@ -23,9 +29,28 @@ export interface Rotulo {
   selector: 'app-prova-relatorio',
   templateUrl: './prova-relatorio.component.html',
   styleUrls: ['./prova-relatorio.component.scss'],
-  standalone: false,
+  imports: [ExportarComponent, BaseChartDirective, DecimalPipe, NgClass],
 })
 export class ProvaRelatorioComponent {
+  readonly exportar = () => planilha(this.relatorio()!);
+
+  readonly gerando = signal(false);
+  readonly falhaPdf = signal(false);
+
+  async pdf() {
+    const id = this.provaId();
+    this.gerando.set(true);
+    this.falhaPdf.set(false);
+    try {
+      const prova = await firstValueFrom(this.service.getImpressao(id));
+      baixar(await gerarPdf(prova), 'prova-' + id + '.pdf');
+    } catch {
+      this.falhaPdf.set(true);
+    } finally {
+      this.gerando.set(false);
+    }
+  }
+
   readonly provaId = input.required<string>();
 
   private readonly service = inject(ProvaService);

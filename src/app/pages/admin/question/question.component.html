@@ -7,20 +7,32 @@
         Questões das provas cadastradas e questões avulsas. A dificuldade é recalculada pelos acertos dos alunos.
       </p>
     </div>
-    <a class="btn btn-primary" routerLink="adicionar-questao">
+    @if (tabela.pagina()?.totalElements && !tabela.carregando()) { <app-exportar [dados]="exportar" /> }
+    <div class="d-flex gap-2 flex-wrap">
+      <button type="button" class="btn btn-primary" [attr.aria-expanded]="montando()" [disabled]="ocupada()"
+              (click)="montando.set(!montando()); publicada.set('')">
+        <i class="bi bi-journal-plus me-2" aria-hidden="true"></i>{{ montando() ? 'Recolher montador' : 'Montar prova' }}
+      </button>
+    <a class="btn btn-outline-primary" routerLink="/admin/questao/adicionar-questao">
       <i class="bi bi-plus-lg me-2"></i>Nova questão
     </a>
+    </div>
   </div>
+  @if (publicada()) {
+    <p class="alert alert-success" role="status">Prova “{{ publicada() }}” publicada.
+      <a routerLink="/admin/desempenho">Acompanhar desempenho</a>
+    </p>
+  }
 
   <div class="question__filtros" role="search" aria-label="Filtrar questões">
     <label class="question__busca">
       Buscar
       <input class="form-control" type="search" placeholder="Enunciado ou título da prova"
-        [value]="busca()" (input)="busca.set($any($event.target).value)">
+        [value]="busca()" (input)="busca.set($any($event.target).value); tabela.primeiraPagina()">
     </label>
     <label>
       Matéria
-      <select class="form-select" [value]="materia()" (change)="materia.set($any($event.target).value)">
+      <select class="form-select" [value]="materia()" (change)="materia.set($any($event.target).value); tabela.primeiraPagina()">
         <option value="">Todas</option>
         @for (m of materias(); track m) {
           <option [value]="m">{{ m }}</option>
@@ -29,7 +41,7 @@
     </label>
     <label>
       Dificuldade
-      <select class="form-select" [value]="dificuldade()" (change)="dificuldade.set($any($event.target).value)">
+      <select class="form-select" [value]="dificuldade()" (change)="dificuldade.set($any($event.target).value); tabela.primeiraPagina()">
         <option value="">Todas</option>
         @for (d of dificuldades; track d) {
           <option [value]="d">{{ d }}</option>
@@ -38,7 +50,7 @@
     </label>
     <label>
       Origem
-      <select class="form-select" [value]="origem()" (change)="origem.set($any($event.target).value)">
+      <select class="form-select" [value]="origem()" (change)="origem.set($any($event.target).value); tabela.primeiraPagina()">
         <option value="">Todas</option>
         <option value="AVULSA">Avulsas</option>
         <option value="PROVA">De provas</option>
@@ -51,19 +63,73 @@
     }
   </div>
 
+  <section class="montagem app-surface" [hidden]="!montando()" aria-label="Montador de prova">
+    <div class="montagem__topo">
+      <h2>Montar prova · {{ selecionadas().length }} selecionadas</h2>
+      <div class="d-flex gap-2 align-items-center">
+        <input #quantidade type="number" value="5" min="1" max="100" class="form-control" aria-label="Quantidade para sortear">
+        <button class="btn btn-outline-primary" type="button" [disabled]="ocupada()" (click)="sortear(quantidade.valueAsNumber)">
+          <i class="bi bi-shuffle" aria-hidden="true"></i> Sortear
+        </button>
+      </div>
+    </div>
+    <p>Marque questões na tabela ou sorteie entre todas as que atendem aos filtros. O sorteio substitui a seleção.</p>
+    @if (selecionadas().length) {
+      <ol>
+        @for (q of selecionadas(); track q.origem + q.id; let i = $index) {
+          <li><div class="montagem__item">
+            <span>{{ q.enunciado }}</span>
+            <button type="button" aria-label="Mover para cima" [disabled]="$first || ocupada()" (click)="mover(i,-1)">↑</button>
+            <button type="button" aria-label="Mover para baixo" [disabled]="$last || ocupada()" (click)="mover(i,1)">↓</button>
+            <button type="button" aria-label="Remover questão" [disabled]="ocupada()" (click)="alternar(q)">×</button>
+          </div></li>
+        }
+      </ol>
+    }
+    <form #formulario ngNoForm (submit)="$event.preventDefault(); publicar(formulario)">
+      <fieldset [disabled]="ocupada()">
+        <div class="montagem__campos">
+          <label>Título<input class="form-control" name="titulo" required maxlength="255"></label>
+          <label>Disciplina<input class="form-control" name="disciplina" required maxlength="255"></label>
+          <label>Dificuldade<select class="form-select" name="nivel">
+            <option>Fácil</option><option selected>Médio</option><option>Difícil</option>
+          </select></label>
+          <label>Abertura<input class="form-control" name="abertura" type="date" #abertura (change)="inicio.set(abertura.value)"></label>
+          <label>Encerramento<input class="form-control" name="fim" type="date" [min]="inicio()" [required]="adiar()"></label>
+          <label>Duração em minutos<input class="form-control" name="duracao" type="number" min="1" max="600" placeholder="Sem limite"></label>
+        </div>
+        <label><input type="checkbox" name="embaralhar" checked> Embaralhar alternativas por aluno</label>
+        <label><input type="checkbox" name="modo" #modo (change)="adiar.set(modo.checked)"> Liberar nota e gabarito só após o encerramento</label>
+        <p>Visibilidade para todos os alunos. Sem data de abertura, a prova começa ao publicar.</p>
+        <button class="btn btn-primary" type="submit" [disabled]="!selecionadas().length || ocupada()">Publicar prova</button>
+      </fieldset>
+    </form>
+    @if (aviso()) { <p class="text-danger mt-2" role="alert">{{ aviso() }}</p> }
+  </section>
+
   <p class="question__contagem" aria-live="polite">
-    @if (carregando()) {
+    @if (tabela.carregando()) {
       Carregando questões...
     } @else if (filtrosAtivos()) {
-      {{ filtradas().length }} de {{ totalQuestoes() }} questões
+      {{ tabela.pagina()?.totalElements ?? 0 }} de {{ totalQuestoes() }} questões
     } @else {
       {{ totalQuestoes() }} {{ totalQuestoes() === 1 ? 'questão' : 'questões' }}
     }
   </p>
 
 <div class="mat-elevation-z8">
-  <table class="mat-elevation-z8" mat-table [dataSource]="dataSource" matSort (matSortChange)="announceSortChange($event)">
+  @if (tabela.erro()) {
+      <p role="alert">Não foi possível carregar a lista. <button type="button" (click)="tabela.recarregar()">Tentar novamente</button></p>
+    }
+    <table [attr.aria-busy]="tabela.carregando()" class="mat-elevation-z8" mat-table [dataSource]="tabela.pagina()?.content ?? []" matSort (matSortChange)="tabela.ordenar($event)">
 
+    <ng-container matColumnDef="selecionar">
+      <th mat-header-cell *matHeaderCellDef>Incluir</th>
+      <td mat-cell *matCellDef="let q">
+        <input type="checkbox" [attr.aria-label]="'Incluir ' + q.enunciado" [checked]="selecionada(q)"
+               [disabled]="ocupada() || (!selecionada(q) && selecionadas().length >= 100)" (change)="alternar(q)">
+      </td>
+    </ng-container>
     <ng-container matColumnDef="numero">
       <th mat-header-cell *matHeaderCellDef mat-sort-header> Nº </th>
       <td mat-cell *matCellDef="let element"> {{ element.numero }} </td>
@@ -119,10 +185,14 @@
       <th mat-header-cell *matHeaderCellDef> Ações</th>
       <td mat-cell *matCellDef="let element">
         @if (element.provaId) {
-          <a [routerLink]="['/admin/prova', element.provaId]">Ver prova</a>
+          @if (usuario()?.role === 'PROFESSOR') {
+            <a routerLink="/admin/desempenho" [queryParams]="{ prova: element.provaId }">Ver relatório</a>
+          } @else {
+            <a [routerLink]="['/admin/prova', element.provaId]">Ver prova</a>
+          }
         } @else {
           <div class="question__acoes">
-            <a routerLink="editar-questao/{{element.id}}" aria-label="Editar questão">
+            <a routerLink="/admin/questao/editar-questao/{{element.id}}" aria-label="Editar questão">
               <i class="bi bi-pencil-square text-success mx-2"></i>
             </a>
             <button type="button" class="question__excluir" (click)="deleteQuestion(element)" aria-label="Excluir questão">
@@ -133,18 +203,21 @@
       </td>
     </ng-container>
 
-    <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-    <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+    <tr mat-header-row *matHeaderRowDef="colunas()"></tr>
+    <tr mat-row *matRowDef="let row; columns: colunas();"></tr>
     <tr class="mat-row" *matNoDataRow>
-      <td class="mat-cell question__vazio" [attr.colspan]="displayedColumns.length">
-        @if (!carregando()) {
+      <td class="mat-cell question__vazio" [attr.colspan]="colunas().length">
+        @if (!tabela.carregando()) {
           {{ filtrosAtivos() ? 'Nenhuma questão com esses filtros.' : 'Nenhuma questão cadastrada.' }}
         }
       </td>
     </tr>
   </table>
   <mat-paginator
-    [pageSize]="10"
+    [length]="tabela.pagina()?.totalElements ?? 0"
+      [pageIndex]="tabela.pedido().page"
+      [pageSize]="tabela.pedido().size"
+      (page)="tabela.mudarPagina($event)"
     [pageSizeOptions]="[10, 25, 50]"
     showFirstLastButtons
     aria-label="Paginação de questões">

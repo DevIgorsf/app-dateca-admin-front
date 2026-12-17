@@ -1,98 +1,142 @@
-import { Component, AfterViewInit, ViewChild, ChangeDetectionStrategy, computed, effect, inject, signal } from '@angular/core';
-import { LiveAnnouncer } from '@angular/cdk/a11y';
+import { questoes as planilha } from 'src/app/shared/exportacao/dados';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { UserService } from 'src/app/service/auth/user.service';
+import { Component, computed, inject, signal, ViewChild } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { MatPaginator } from '@angular/material/paginator';
-import { MatSort, Sort } from '@angular/material/sort';
-import { MatTableDataSource } from '@angular/material/table';
+import { TabelaPaginada } from 'src/app/shared/tabela-paginada';
 import { Dificuldade, QuestaoBanco } from 'src/app/interfaces/banco-questoes';
 import { isServicoIndisponivel } from 'src/app/service/http-error.util';
 import { NotificationService } from 'src/app/service/notification.service';
-import { QuestionService } from 'src/app/service/question/question.service';
+import { BancoPagina, QuestionService } from 'src/app/service/question/question.service';
 
 type Origem = '' | QuestaoBanco['origem'];
-
-const ORDEM_DIFICULDADE: Record<Dificuldade, number> = { 'Fácil': 1, 'Médio': 2, 'Difícil': 3 };
-
-/** Minúsculas e sem acentos, para a busca achar "funcao" em "Função". */
-function normalizar(texto: string): string {
-  return texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
-}
 
 @Component({
     selector: 'app-question',
     templateUrl: './question.component.html',
     styleUrls: ['./question.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class QuestionComponent implements AfterViewInit {
+export class QuestionComponent {
+  readonly exportar = async () => planilha(await this.tabela.todas());
+
+  readonly usuario = toSignal(inject(UserService).retornaUsuario());
   private readonly service = inject(QuestionService);
   private readonly toastr = inject(NotificationService);
-  private readonly liveAnnouncer = inject(LiveAnnouncer);
+
 
   readonly dificuldades: Dificuldade[] = ['Fácil', 'Médio', 'Difícil'];
   readonly displayedColumns = ['numero', 'tituloProva', 'materia', 'enunciado', 'dificuldade', 'taxaAcerto', 'acoes'];
-  readonly dataSource = new MatTableDataSource<QuestaoBanco>();
-
-  @ViewChild(MatSort) sort!: MatSort;
   @ViewChild(MatPaginator) paginator!: MatPaginator;
-
-  readonly carregando = signal(true);
-  private readonly questoes = signal<QuestaoBanco[]>([]);
 
   readonly busca = signal('');
   readonly materia = signal('');
   readonly dificuldade = signal<'' | Dificuldade>('');
   readonly origem = signal<Origem>('');
 
-  readonly materias = computed(() =>
-    [...new Set(this.questoes().map(q => q.materia).filter((m): m is string => !!m))]
-      .sort((a, b) => a.localeCompare(b, 'pt-BR')));
+  readonly inicio = signal('');
+  readonly adiar = signal(false);
+  readonly montando = signal(inject(ActivatedRoute).snapshot.data['montar'] === true);
+  readonly selecionadas = signal<QuestaoBanco[]>([]);
+  readonly ocupada = signal(false);
+  readonly aviso = signal('');
+  readonly publicada = signal('');
+  readonly colunas = computed(() => this.montando() ? ['selecionar', ...this.displayedColumns] : this.displayedColumns);
 
+  selecionada(q: QuestaoBanco) {
+    return this.selecionadas().some(item => item.id === q.id && item.origem === q.origem);
+  }
+
+  alternar(q: QuestaoBanco) {
+    if (this.ocupada()) return;
+    this.aviso.set('');
+    if (this.selecionada(q)) {
+      this.selecionadas.update(lista => lista.filter(item => item.id !== q.id || item.origem !== q.origem));
+    } else if (this.selecionadas().length < 100) {
+      this.selecionadas.update(lista => [...lista, q]);
+    } else {
+      this.aviso.set('A prova pode ter até 100 questões.');
+    }
+  }
+
+  mover(i: number, delta: number) {
+    const lista = [...this.selecionadas()];
+    const [q] = lista.splice(i, 1);
+    lista.splice(i + delta, 0, q);
+    this.selecionadas.set(lista);
+  }
+
+  sortear(size: number) {
+    if (this.ocupada()) return;
+    if (!Number.isInteger(size) || size < 1 || size > 100) {
+      this.aviso.set('Escolha de 1 a 100 questões.');
+      return;
+    }
+    this.ocupada.set(true);
+    this.aviso.set('');
+    this.service.getBanco({ page: 0, size, sort: 'sorteio,asc', busca: this.busca().trim(),
+      materia: this.materia(), dificuldade: this.dificuldade(), origem: this.origem() }).subscribe({
+      next: pagina => {
+        this.ocupada.set(false);
+        if (pagina.content.length < size) {
+          this.aviso.set('Há apenas ' + pagina.totalElements + ' questões com esses filtros. Ajuste a quantidade.');
+          return;
+        }
+        this.selecionadas.set(pagina.content);
+      },
+      error: () => {
+        this.ocupada.set(false);
+        this.aviso.set('Não foi possível sortear. Sua seleção foi mantida.');
+      },
+    });
+  }
+
+  publicar(form: HTMLFormElement) {
+    if (this.ocupada() || !this.selecionadas().length || !form.reportValidity()) return;
+    const dados = new FormData(form);
+    const campo = (nome: string) => String(dados.get(nome) ?? '').trim();
+    if (!campo('titulo') || !campo('disciplina')) {
+      this.aviso.set('Informe o título e a disciplina.');
+      return;
+    }
+    this.ocupada.set(true);
+    this.aviso.set('');
+    this.service.publicarProva({
+      titulo: campo('titulo'), disciplina: campo('disciplina'), dificuldade: campo('nivel') as Dificuldade,
+      dataAbertura: campo('abertura') || null, dataEncerramento: campo('fim') || null,
+      duracaoMinutos: Number(campo('duracao')) || null, gabaritoAoFinal: dados.has('modo'),
+      embaralharAlternativas: dados.has('embaralhar'),
+      questoes: this.selecionadas().map(({ id, origem }) => ({ id, origem })),
+    }).subscribe({
+      next: prova => {
+        this.ocupada.set(false);
+        this.publicada.set(prova.titulo);
+        this.montando.set(false);
+        this.selecionadas.set([]);
+        form.reset();
+        this.inicio.set('');
+        this.adiar.set(false);
+        this.tabela.recarregar();
+      },
+      error: erro => {
+        this.ocupada.set(false);
+        this.aviso.set(erro.error?.message || 'Não foi possível publicar. Confira as datas e a seleção.');
+      },
+    });
+  }
+
+  readonly tabela = new TabelaPaginada<QuestaoBanco, BancoPagina>(pedido => this.service.getBanco({
+    ...pedido, busca: this.busca().trim(), materia: this.materia(),
+    dificuldade: this.dificuldade(), origem: this.origem(),
+  }), 'padrao,desc', 10);
+  readonly materias = computed(() => this.tabela.pagina()?.materias ?? []);
+  readonly totalQuestoes = computed(() => this.tabela.pagina()?.totalQuestoes ?? 0);
   readonly filtrosAtivos = computed(() =>
     !!(this.busca().trim() || this.materia() || this.dificuldade() || this.origem()));
 
-  readonly filtradas = computed(() => {
-    const termo = normalizar(this.busca().trim());
-    const materia = this.materia();
-    const dificuldade = this.dificuldade();
-    const origem = this.origem();
-    return this.questoes().filter(q =>
-      (!termo || normalizar(q.enunciado).includes(termo) || normalizar(q.tituloProva ?? '').includes(termo))
-      && (!materia || q.materia === materia)
-      && (!dificuldade || q.dificuldadeEfetiva === dificuldade)
-      && (!origem || q.origem === origem));
-  });
-
-  readonly totalQuestoes = computed(() => this.questoes().length);
-
-  constructor() {
-    this.dataSource.sortingDataAccessor = (q, coluna) => {
-      switch (coluna) {
-        case 'dificuldade': return q.dificuldadeEfetiva ? ORDEM_DIFICULDADE[q.dificuldadeEfetiva] : 0;
-        // Sem respostas vai para o fim em qualquer direção útil: -1 fica abaixo de 0%.
-        case 'taxaAcerto': return q.taxaAcerto ?? -1;
-        case 'tituloProva': return q.tituloProva ?? '';
-        case 'materia': return q.materia ?? '';
-        case 'enunciado': return normalizar(q.enunciado);
-        default: return q.numero;
-      }
-    };
-
-    effect(() => {
-      this.dataSource.data = this.filtradas();
-      // Um filtro novo volta para a primeira página, senão a tabela pode abrir numa página vazia.
-      this.paginator?.firstPage();
-    });
-
-    this.carregar();
-  }
-
-  ngAfterViewInit(): void {
-    this.dataSource.sort = this.sort;
-    this.dataSource.paginator = this.paginator;
-  }
-
   limparFiltros(): void {
+    this.tabela.primeiraPagina();
     this.busca.set('');
     this.materia.set('');
     this.dificuldade.set('');
@@ -116,7 +160,8 @@ export class QuestionComponent implements AfterViewInit {
   deleteQuestion(questao: QuestaoBanco): void {
     this.service.excluir(Number(questao.id)).subscribe({
       next: () => {
-        this.questoes.update(lista => lista.filter(q => q !== questao));
+        if (this.selecionada(questao)) this.alternar(questao);
+        this.tabela.recarregar();
         this.toastr.success('Questão excluída.');
       },
       error: erro => {
@@ -124,29 +169,6 @@ export class QuestionComponent implements AfterViewInit {
           this.toastr.error(erro.status === 403
             ? 'Você não tem permissão para excluir esta questão.'
             : 'Não foi possível excluir a questão.');
-        }
-      },
-    });
-  }
-
-  announceSortChange(sortState: Sort) {
-    if (sortState.direction) {
-      this.liveAnnouncer.announce(`Ordenado de forma ${sortState.direction === 'asc' ? 'crescente' : 'decrescente'}`);
-    } else {
-      this.liveAnnouncer.announce('Ordenação removida');
-    }
-  }
-
-  private carregar(): void {
-    this.service.getBanco().subscribe({
-      next: questoes => {
-        this.questoes.set(questoes);
-        this.carregando.set(false);
-      },
-      error: erro => {
-        this.carregando.set(false);
-        if (!isServicoIndisponivel(erro)) {
-          this.toastr.error('Não foi possível carregar o banco de questões.');
         }
       },
     });

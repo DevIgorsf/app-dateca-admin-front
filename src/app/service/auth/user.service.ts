@@ -33,6 +33,10 @@ export class UserService {
     return this.usuarioSubject.asObservable();
   }
 
+  get admin() {
+    return this.usuarioSubject.value.role === 'ADMIN';
+  }
+
   salvaToken(token: string) {
     const usuario = this.decodificaJWT(token);
     this.tokenService.salvaToken(token);

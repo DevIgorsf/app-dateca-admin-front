@@ -1,3 +1,4 @@
+import { ExportarComponent } from 'src/app/shared/exportacao/exportar.component';
 import { NgModule } from '@angular/core';
 import { AsyncPipe, CommonModule, NgFor } from '@angular/common';
 import { AdminRoutingModule } from './admin-routing.module';
@@ -44,7 +45,6 @@ import { provideAppCharts } from 'src/app/shared/charts/chart-theme';
     StudentsComponent,
     ProvasComponent,
     ProvaDetalheComponent,
-    ProvaRelatorioComponent,
     CreateProfessorComponent,
     CourseComponent,
     NavbarComponent,
@@ -60,7 +60,8 @@ import { provideAppCharts } from 'src/app/shared/charts/chart-theme';
     RankingComponent,
     ProfileComponent,
   ],
-  imports: [
+  imports: [ExportarComponent,
+    ProvaRelatorioComponent,
     CommonModule,
     AdminRoutingModule,
     FormsModule,

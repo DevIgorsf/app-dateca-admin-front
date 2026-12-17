@@ -1,4 +1,9 @@
 <section class="relatorio" aria-labelledby="relatorio-titulo">
+  <button type="button" class="btn btn-sm btn-outline-primary mb-2" [disabled]="gerando()" (click)="pdf()">
+    <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> {{ gerando() ? 'Gerando PDF…' : 'Baixar prova em PDF' }}
+  </button>
+  @if (relatorio()?.participantes) { <app-exportar [dados]="exportar" /> }
+  @if (falhaPdf()) { <p role="alert">Não foi possível gerar o PDF. Confira se a prova tem questões e tente novamente.</p> }
   <h2 id="relatorio-titulo" class="relatorio__titulo">Desempenho da turma</h2>
 
   @if (carregando()) {

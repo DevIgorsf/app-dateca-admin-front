@@ -1,3 +1,4 @@
+import { ranking as planilha } from 'src/app/shared/exportacao/dados';
 import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
@@ -21,6 +22,8 @@ const MEDALHAS: Record<number, string> = { 1: 'ouro', 2: 'prata', 3: 'bronze' };
     standalone: false
 })
 export class ProvaDetalheComponent {
+  readonly exportar = () => planilha(this.prova()!.id, this.ranking());
+
   private readonly route = inject(ActivatedRoute);
   private readonly service = inject(ProvaService);
   private readonly toastr = inject(NotificationService);

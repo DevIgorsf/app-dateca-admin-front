@@ -1,6 +1,6 @@
 import { Professor } from 'src/app/interfaces/professor';
 import { LiveAnnouncer } from '@angular/cdk/a11y';
-import { Component, ElementRef, Inject, ViewChild, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ElementRef, Inject, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Observable, Subscription, map, startWith } from 'rxjs';
@@ -48,8 +48,7 @@ export class CreateCourseComponent {
   ) {}
 
   ngOnInit(): void {
-    this.service.getAll();
-    this.professorsSubscription = this.professorService.professors$.subscribe((professors) => {
+    this.professorsSubscription = this.professorService.opcoes().subscribe((professors) => {
       this.allProfessors = professors;
       this.filteredProfessors = this.professorCtrl.valueChanges.pipe(
         startWith(null),

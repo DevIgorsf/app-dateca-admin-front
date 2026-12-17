@@ -1,5 +1,6 @@
 <div class="createProfessor">
   <h3 class="mt-3 mb-5">Editar professor</h3>
+  @if (carregamento() === 'pronto') {
   <form
     [formGroup]="updateProfessorForm">
     <div class="form">
@@ -95,5 +96,11 @@
                 </button>
               </div>
             </form>
+  } @else if (carregamento() === 'erro') {
+    <p role="alert">Não foi possível carregar os dados.</p>
+    <button type="button" (click)="cancelar()">Voltar</button>
+  } @else {
+    <p role="status">Carregando dados…</p>
+  }
           </div>
 

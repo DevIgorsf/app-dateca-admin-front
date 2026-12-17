@@ -1,4 +1,6 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { UserService } from 'src/app/service/auth/user.service';
+import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { SidebarButtonService } from 'src/app/service/sidebar-button/sidebar-button.service';
 
 @Component({
@@ -9,6 +11,7 @@ import { SidebarButtonService } from 'src/app/service/sidebar-button/sidebar-but
     standalone: false
 })
 export class SidebarComponent implements OnInit {
+  readonly usuario = toSignal(inject(UserService).retornaUsuario());
   sidebarExpanded: boolean = true;
 
   constructor(private sidebarService: SidebarButtonService) {}

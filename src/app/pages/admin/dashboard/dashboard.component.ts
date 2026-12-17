@@ -41,20 +41,20 @@ export class DashboardComponent implements OnInit {
 
   ngOnInit(): void {
     this.courseService.getCourseData().subscribe(data => {
-      this.course = data;
+      this.course = String(data);
     })
     this.professorService.getProfessorData().subscribe(data => {
-      this.professor = data;
+      this.professor = String(data);
     })
     this.questionService.getQuestionData().subscribe(data => {
-      this.question = data;
+      this.question = String(data);
     })
     this.questionService.getQuestionPorcentagem().subscribe(data => {
       this.questionResultDTO = data;
       this.updateChartQuestion();
     })
     this.studentService.getStudentData().subscribe(data => {
-      this.student = data;
+      this.student = String(data);
     })
   }
 

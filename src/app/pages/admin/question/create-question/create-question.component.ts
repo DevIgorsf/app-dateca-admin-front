@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Params, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -20,14 +20,13 @@ export class CreateQuestionComponent implements OnInit {
   coursesSubscription: Subscription = new Subscription();
   courses!: Course[];
   name: string = '';
-  file!: FileList;
-  images: any[] = [];
+  file: FileList | null = null;
+  images: string[] = [];
   preview!: string;
   validado: boolean = false;
 
   formulario: FormGroup;
   
-  @Input() items: any[] = [];
   slideIndex: number = 0;
   slideOffset: string = '0';
 
@@ -99,12 +98,12 @@ export class CreateQuestionComponent implements OnInit {
     const newQuestion = this.formulario.value;
 
     if(this.formulario.valid) {
-      if (this.file) {
+      if (this.file?.length) {
         if(!newQuestion.id) {
-          this.questionService.saveImages(this.file, newQuestion);
+          await this.questionService.saveImages(this.file, newQuestion);
         }
         else {
-          this.questionService.updateImages(this.file, newQuestion.id, newQuestion);
+          await this.questionService.updateImages(this.file, newQuestion.id, newQuestion);
         }
       } else {
         if(!newQuestion.id) {
@@ -166,8 +165,8 @@ export class CreateQuestionComponent implements OnInit {
     this.slideOffset = `-${this.slideIndex * 100}%`;
   }
 
-  handleFile(event: any): void {
-    this.file = event?.target?.files;
+  handleFile(event: Event): void {
+    this.file = (event.target as HTMLInputElement).files;
     if (this.file && this.file.length > 0) {
       this.images = [];
       for (let i = 0; i < this.file.length; i++) {

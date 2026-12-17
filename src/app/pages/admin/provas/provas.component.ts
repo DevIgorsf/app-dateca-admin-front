@@ -1,3 +1,4 @@
+import { provas as planilha } from 'src/app/shared/exportacao/dados';
 import { Component, ViewChild, ChangeDetectionStrategy, ChangeDetectorRef, OnInit, OnDestroy } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { ProvaAdminResumo } from 'src/app/interfaces/prova';
@@ -15,6 +16,8 @@ import { MatSort, Sort } from '@angular/material/sort';
     standalone: false
 })
 export class ProvasComponent implements OnInit, OnDestroy {
+  readonly exportar = () => planilha(this.dataSource.filteredData);
+
   provas: ProvaAdminResumo[] = [];
   provasSubscription: Subscription = new Subscription;
 

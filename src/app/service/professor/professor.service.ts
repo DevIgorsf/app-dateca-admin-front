@@ -1,8 +1,11 @@
+import { Pagina, Pedido } from 'src/app/shared/tabela-paginada';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, signal } from '@angular/core';
 import { environment } from 'src/environments/environment';
 import { Professor } from 'src/app/interfaces/professor';
-import { BehaviorSubject, Observable, tap } from 'rxjs';
+import { firstValueFrom, Observable, tap } from 'rxjs';
+
+export interface LinhaRanking { student: { name: string; points: number } }
 
 const API = environment.ApiUrl;
 
@@ -10,35 +13,23 @@ const API = environment.ApiUrl;
   providedIn: 'root'
 })
 export class ProfessorService {
-  private professorsSubject = new BehaviorSubject<Professor[]>([]);
-  professors$ = this.professorsSubject.asObservable();
-
   constructor(
     private http: HttpClient,
     ) { }
 
-  create(professor: Professor): void {
-    this.http.post<Professor>(`${API}/professor`, professor).subscribe(novoProfessor => {
-      let professorTemp: Professor[] = this.professorsSubject.getValue();
-      professorTemp = [...professorTemp, novoProfessor];
-      this.professorsSubject.next(professorTemp);
-    });
+  create(valor: Professor) {
+    return firstValueFrom(this.http.post<Professor>(`${API}/professor`, valor));
   }
 
-  update(id: string, professor: Professor):void {
-    this.http.put<Professor>(`${API}/professor/${id}`, professor).subscribe(updateProfessor => {
-      const professors = this.professorsSubject.getValue();
-      const professorsResult = professors.map((t) => {
-        if (t.id === updateProfessor.id) {
-          return updateProfessor;
-        }
-        return t;
-      });
-      this.professorsSubject.next(professorsResult);
-    });
+  update(id: string, valor: Professor) {
+    return firstValueFrom(this.http.put<Professor>(`${API}/professor/${id}`, valor));
   }
 
-  getProfessor(id: number): Observable<any> {
+  opcoes() {
+    return this.http.get<Professor[]>(`${API}/professor/opcoes`);
+  }
+
+  getProfessor(id: number): Observable<Professor> {
     return this.http.get<Professor>(`${API}/professor/${id}`);
   }
 
@@ -56,31 +47,21 @@ export class ProfessorService {
     );
   }
 
-  getAll(): void {
-    this.http.get<Professor[]>(`${API}/professor`).subscribe(professors =>{
-      this.professorsSubject.next(professors);
-    })
+  listar(params: Pedido): Observable<Pagina<Professor>> {
+    return this.http.get<Pagina<Professor>>(`${API}/professor`, { params });
   }
 
-  deleteProfessor(professorId: number): void {
-    this.http.delete<Professor>(`${API}/professor/${professorId}`).subscribe(() => {
-      const professors = this.professorsSubject.getValue();
-      const professorsResult = professors.filter(t => t.id !== professorId);
-      this.professorsSubject.next(professorsResult);
-    },
-    (error) => {
-      const professors = this.professorsSubject.getValue();
-      const professorsResult = professors.filter(t => t.id !== professorId);
-      this.professorsSubject.next(professorsResult);
-    });
+
+  deleteProfessor(id: number) {
+    return this.http.delete(`${API}/professor/${id}`, { responseType: 'text' });
   }
 
-  getProfessorData(): Observable<any> {
-    return this.http.get(`${API}/professor/dados`);
+  getProfessorData(): Observable<number> {
+    return this.http.get<number>(`${API}/professor/dados`);
   }
 
-  getRanking(): Observable<any> {
-    return this.http.get(`${API}/professor/ranking`);
+  getRanking(): Observable<LinhaRanking[]> {
+    return this.http.get<LinhaRanking[]>(`${API}/professor/ranking`);
   }
 
   updatePassword(newPassword: string): Observable<void> {

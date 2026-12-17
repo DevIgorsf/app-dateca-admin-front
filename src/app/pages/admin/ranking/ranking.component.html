@@ -2,6 +2,7 @@
   <div class="app-page__toolbar">
     <div>
       <h1 class="app-page__title">Ranking Geral</h1>
+      @if (rows.length) { <app-exportar [dados]="exportar" /> }
       <p class="app-page__subtitle">Alunos ordenados pela pontuação acumulada.</p>
     </div>
 

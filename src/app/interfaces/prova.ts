@@ -20,15 +20,6 @@ export interface ProvaAdminResumo {
   criadaEm: string;
 }
 
-export interface ProvaQuestaoResumo {
-  id: string;
-  provaId: string;
-  tituloProva: string;
-  ordem: number;
-  statement: string;
-  dificuldade: 'EASY' | 'REGULAR' | 'HARD' | null;
-}
-
 export interface ProvaQuestaoAdmin {
   id: string;
   statement: string;

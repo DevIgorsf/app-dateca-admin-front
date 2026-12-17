@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { Component, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Professor } from 'src/app/interfaces/professor';
@@ -13,6 +13,7 @@ import { ProfessorService } from 'src/app/service/professor/professor.service';
 })
 export class UpdateProfessorComponent {
   updateProfessorForm!: FormGroup
+  readonly carregamento = signal<'carregando' | 'pronto' | 'erro'>('carregando');
   validado: boolean = false;
 
   constructor(
@@ -24,14 +25,18 @@ export class UpdateProfessorComponent {
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id')
-    this.service.getProfessor(parseInt(id!)).subscribe((professor) => {
-      this.updateProfessorForm = this.fomBuilder.group({
-        registrationNumber: [professor.registrationNumber, Validators.required],
-        name: [professor.name, Validators.required],
-        phone: [professor.phone, Validators.required],
-        email: [professor.email, Validators.required],
-      });
-    })
+    this.service.getProfessor(parseInt(id!)).subscribe({
+      next: (professor) => {
+        this.updateProfessorForm = this.fomBuilder.group({
+          registrationNumber: [professor.registrationNumber, Validators.required],
+          name: [professor.name, Validators.required],
+          phone: [professor.phone, Validators.required],
+          email: [professor.email, Validators.required],
+        });
+        this.carregamento.set('pronto');
+      },
+      error: () => this.carregamento.set('erro'),
+    });
   }
 
   async updateProfessor() : Promise<void> {

@@ -90,6 +90,7 @@
       <div class="prova-ranking__cabecalho">
         <h2 class="prova-detalhe__secao-titulo">Ranking por acertos</h2>
         @if (ranking().length) {
+          <app-exportar [dados]="exportar" />
           <span class="prova-ranking__contagem">
             <i class="bi bi-people-fill" aria-hidden="true"></i>
             {{ ranking().length }} {{ ranking().length === 1 ? 'participante' : 'participantes' }}

@@ -1,3 +1,4 @@
+import { ExportarComponent } from 'src/app/shared/exportacao/exportar.component';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatPaginatorModule } from '@angular/material/paginator';
 import { MatSortModule } from '@angular/material/sort';
@@ -36,13 +37,16 @@ describe('QuestionComponent', () => {
   let toastr: jasmine.SpyObj<NotificationService>;
 
   beforeEach(async () => {
-    service = jasmine.createSpyObj<QuestionService>('QuestionService', ['getBanco', 'excluir']);
-    service.getBanco.and.returnValue(of(BANCO));
+    service = jasmine.createSpyObj<QuestionService>('QuestionService', ['getBanco', 'excluir', 'publicarProva']);
+    service.getBanco.and.returnValue(of({
+      content: BANCO.slice(0, 10), totalElements: 12, number: 0, size: 10,
+      materias: ['Algoritmos', 'Banco de dados', 'Redes'], totalQuestoes: 12,
+    }));
     toastr = jasmine.createSpyObj<NotificationService>('NotificationService', ['success', 'error']);
 
     await TestBed.configureTestingModule({
       declarations: [QuestionComponent],
-      imports: [MatTableModule, MatSortModule, MatPaginatorModule, RouterLink],
+      imports: [ExportarComponent, MatTableModule, MatSortModule, MatPaginatorModule, RouterLink],
       providers: [
         provideRouter([]),
         provideNoopAnimations(),
@@ -72,24 +76,50 @@ describe('QuestionComponent', () => {
     expect(tabela().querySelector('.bi-graph-up')).toBeTruthy();
   });
 
-  it('filtra por matéria, dificuldade efetiva, origem e busca sem acento', () => {
-    component.materia.set('Banco de dados');
-    expect(component.filtradas().length).toBe(10);
-
-    component.limparFiltros();
+  it('consulta outra página e envia os filtros ao servidor voltando à primeira', () => {
+    component.paginator.nextPage();
+    fixture.detectChanges();
+    expect(service.getBanco.calls.mostRecent().args[0].page).toBe(1);
+    component.materia.set('Algoritmos');
     component.dificuldade.set('Fácil');
-    // A questão 1 foi declarada difícil, mas os acertos a tornaram fácil.
-    expect(component.filtradas().map(q => q.id)).toContain('1');
-    expect(component.filtradas().length).toBe(11);
-
-    component.limparFiltros();
     component.origem.set('AVULSA');
-    expect(component.filtradas().map(q => q.id)).toEqual(['1', '2']);
-
+    const busca = fixture.nativeElement.querySelector('input[type=search]');
+    busca.value = 'funcao';
+    busca.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(service.getBanco.calls.mostRecent().args[0]).toEqual({
+      page: 0, size: 10, sort: 'padrao,desc', materia: 'Algoritmos',
+      dificuldade: 'Fácil', origem: 'AVULSA', busca: 'funcao',
+    });
     component.limparFiltros();
-    component.busca.set('funcao');
-    expect(component.filtradas().map(q => q.id)).toEqual(['1']);
-    expect(component.filtrosAtivos()).toBeTrue();
+    component.tabela.ordenar({ active: 'taxaAcerto', direction: 'desc' });
+    fixture.detectChanges();
+    expect(service.getBanco.calls.mostRecent().args[0].sort).toBe('taxaAcerto,desc');
+    expect(component.filtrosAtivos()).toBeFalse();
+  });
+
+  it('sorteia com os filtros e publica as referências na ordem escolhida', () => {
+    component.montando.set(true);
+    component.origem.set('AVULSA');
+    service.getBanco.and.returnValue(of({ content: BANCO.slice(0, 2), totalElements: 2,
+      number: 0, size: 2, materias: [], totalQuestoes: 12 }));
+    component.sortear(2);
+    expect(service.getBanco.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({
+      sort: 'sorteio,asc', size: 2, origem: 'AVULSA',
+    }));
+    component.mover(1, -1);
+    fixture.detectChanges();
+    const form: HTMLFormElement = fixture.nativeElement.querySelector('.montagem form');
+    form.querySelector<HTMLInputElement>('[name=titulo]')!.value = 'P1';
+    form.querySelector<HTMLInputElement>('[name=disciplina]')!.value = 'Redes';
+    service.publicarProva.and.returnValue(of({ id: 'p1', titulo: 'P1', totalQuestoes: 2 }));
+    component.publicar(form);
+    expect(service.publicarProva).toHaveBeenCalledWith(jasmine.objectContaining({
+      titulo: 'P1', embaralharAlternativas: true,
+      questoes: [{ id: '2', origem: 'AVULSA' }, { id: '1', origem: 'AVULSA' }],
+    }));
+    expect(component.selecionadas()).toEqual([]);
+    expect(component.publicada()).toBe('P1');
   });
 
   it('lista as matérias sem repetir, em ordem alfabética', () => {
@@ -104,6 +134,10 @@ describe('QuestionComponent', () => {
     expect(component.paginator.length).toBe(12);
     expect(toastr.error).toHaveBeenCalledWith('Você não tem permissão para excluir esta questão.');
 
+    service.getBanco.and.returnValue(of({
+      content: BANCO.filter(q => q.id !== '2').slice(0, 10), totalElements: 11,
+      number: 0, size: 10, materias: ['Algoritmos', 'Banco de dados'], totalQuestoes: 11,
+    }));
     service.excluir.and.returnValue(of(undefined));
     component.deleteQuestion(BANCO[1]);
     fixture.detectChanges();

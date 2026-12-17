@@ -1,6 +1,6 @@
 import { Professor } from 'src/app/interfaces/professor';
 import { LiveAnnouncer } from '@angular/cdk/a11y';
-import { Component, ElementRef, Inject, ViewChild, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, signal, ElementRef, Inject, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Observable, Subscription, map, startWith } from 'rxjs';
@@ -25,6 +25,7 @@ export class UpdateCourseComponent {
   professorsSubscription: Subscription = new Subscription();
 
   updateCourseForm!: FormGroup
+  readonly carregamento = signal<'carregando' | 'pronto' | 'erro'>('carregando');
   validado: boolean = false;
 
   separatorKeysCodes: number[] = [ENTER, COMMA];
@@ -45,17 +46,20 @@ export class UpdateCourseComponent {
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id')
-    this.service.getCourse(parseInt(id!)).subscribe((course) => {
-      this.updateCourseForm = this.fomBuilder.group({
-        code: [course.code, Validators.required],
-        name: [course.name, Validators.required],
-        semester: [course.semester, Validators.required],
-        professorList: [course.professorList, Validators.required],
-      });
-      this.professors = course.professorList;
+    this.service.getCourse(parseInt(id!)).subscribe({
+      next: (course) => {
+        this.updateCourseForm = this.fomBuilder.group({
+          code: [course.code, Validators.required],
+          name: [course.name, Validators.required],
+          semester: [course.semester, Validators.required],
+          professorList: [course.professorList, Validators.required],
+        });
+        this.professors = course.professorList;
+        this.carregamento.set('pronto');
+      },
+      error: () => this.carregamento.set('erro'),
     });
-    this.service.getAll();
-    this.professorsSubscription = this.professorService.professors$.subscribe((professors) => {
+    this.professorsSubscription = this.professorService.opcoes().subscribe((professors) => {
       this.allProfessors = professors;
       this.filteredProfessors = this.professorCtrl.valueChanges.pipe(
         startWith(null),

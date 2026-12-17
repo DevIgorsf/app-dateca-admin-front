@@ -1,5 +1,5 @@
 import { AdminComponent } from './admin.component';
-import { NgModule } from '@angular/core';
+import { NgModule, inject } from '@angular/core';
 import { DashboardComponent } from './dashboard/dashboard.component';
 import { ProfessorsComponent } from './professors/professors.component';
 import { StudentsComponent } from './students/students.component';
@@ -15,8 +15,11 @@ import { QuestionComponent } from './question/question.component';
 import { CreateQuestionComponent } from './question/create-question/create-question.component';
 import { RankingComponent } from './ranking/ranking.component';
 import { ProfileComponent } from './profile/profile.component';
-import { RouterModule, Routes } from '@angular/router';
+import { UserService } from '../../service/auth/user.service';
+import { Router, RouterModule, Routes } from '@angular/router';
 
+
+const adminOnly = () => inject(UserService).admin || inject(Router).parseUrl('/admin/dashboard');
 
 const routes: Routes = [
   {
@@ -37,10 +40,12 @@ const routes: Routes = [
       },
       {
         path: 'professor/adicionar-professor',
+        canActivate: [adminOnly],
         component: CreateProfessorComponent,
       },
       {
         path: 'professor/editar-professor/:id',
+        canActivate: [adminOnly],
         component: UpdateProfessorComponent,
       },
       {
@@ -49,16 +54,19 @@ const routes: Routes = [
       },
       {
         path: 'prova',
+        canActivate: [adminOnly],
         component: ProvasComponent,
       },
       {
         path: 'prova/:id/editar',
+        canActivate: [adminOnly],
         canDeactivate: [(editor: {leave: () => Promise<boolean>}) => editor.leave()],
         loadComponent: () =>
           import('./importacao/estacao/estacao.component').then((m) => m.EstacaoComponent),
       },
       {
         path: 'prova/:id',
+        canActivate: [adminOnly],
         component: ProvaDetalheComponent,
       },
       {
@@ -67,11 +75,18 @@ const routes: Routes = [
       },
       {
         path: 'materia/adicionar-materia',
+        canActivate: [adminOnly],
         component: CreateCourseComponent,
       },
       {
         path: 'materia/editar-materia/:id',
+        canActivate: [adminOnly],
         component: UpdateCourseComponent,
+      },
+      {
+        path: 'montar-prova',
+        component: QuestionComponent,
+        data: { montar: true },
       },
       {
         path: 'questao',

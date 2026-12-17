@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Professor } from 'src/app/interfaces/professor';
@@ -11,7 +11,7 @@ import { ProfessorService } from 'src/app/service/professor/professor.service';
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class CreateProfessorComponent implements OnInit {
+export class CreateProfessorComponent {
   registrationNumber: string = '';
   name: string = '';
   phone: string = '';
@@ -31,8 +31,6 @@ export class CreateProfessorComponent implements OnInit {
     private router: Router
   ) { }
 
-  ngOnInit(): void {
-  }
 
   async createProfessor() : Promise<void> {
     if(this.formulario.valid) {

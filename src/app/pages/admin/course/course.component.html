@@ -5,13 +5,19 @@
       <h1 class="app-page__title">Matérias</h1>
       <p class="app-page__subtitle">Matérias cadastradas e seus professores responsáveis.</p>
     </div>
+    @if (tabela.pagina()?.totalElements && !tabela.carregando()) { <app-exportar [dados]="exportar" /> }
+    @if (admin) {
     <a class="btn btn-primary" routerLink="adicionar-materia">
       <i class="bi bi-plus-lg me-2"></i>Nova matéria
     </a>
+    }
   </div>
 
   <div class="mat-elevation-z8">
-    <table class="mat-elevation-z8" mat-table [dataSource]="dataSource" matSort (matSortChange)="announceSortChange($event)">
+    @if (tabela.erro()) {
+      <p role="alert">Não foi possível carregar a lista. <button type="button" (click)="tabela.recarregar()">Tentar novamente</button></p>
+    }
+    <table [attr.aria-busy]="tabela.carregando()" class="mat-elevation-z8" mat-table [dataSource]="tabela.pagina()?.content ?? []" matSort (matSortChange)="tabela.ordenar($event)">
 
       <ng-container matColumnDef="code">
         <th mat-header-cell *matHeaderCellDef mat-sort-header> code </th>
@@ -46,7 +52,7 @@
           <a routerLink="editar-materia/{{element.id}}">
             <i class="bi bi-pencil-square text-success mx-2"></i>
           </a>
-          <i (click)="deleteCourse(element.id)" class="bi bi-trash-fill text-danger mx-2"></i>
+          <button type="button" class="btn btn-link" aria-label="Excluir" (click)="deleteCourse(element.id)"><i class="bi bi-trash-fill text-danger mx-2"></i></button>
         </td>
       </ng-container>
 
@@ -54,9 +60,12 @@
       <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
     </table>
     <mat-paginator
-      [pageSize]="5"
-      showFirstLastButtons
-      aria-label="Select page of periodic elements">
+      [length]="tabela.pagina()?.totalElements ?? 0"
+      [pageIndex]="tabela.pedido().page"
+      [pageSize]="tabela.pedido().size"
+      (page)="tabela.mudarPagina($event)"
+      [pageSizeOptions]="[5, 10, 25, 50]" showFirstLastButtons
+      aria-label="Paginação">
     </mat-paginator>
   </div>
 

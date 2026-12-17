@@ -5,10 +5,14 @@
       <h1 class="app-page__title">Alunos</h1>
       <p class="app-page__subtitle">Alunos cadastrados na plataforma.</p>
     </div>
+    @if (tabela.pagina()?.totalElements && !tabela.carregando()) { <app-exportar [dados]="exportar" /> }
   </div>
 
 <div class="mat-elevation-z8">
-  <table class="mat-elevation-z8" mat-table [dataSource]="dataSource" matSort (matSortChange)="announceSortChange($event)">
+  @if (tabela.erro()) {
+      <p role="alert">Não foi possível carregar a lista. <button type="button" (click)="tabela.recarregar()">Tentar novamente</button></p>
+    }
+    <table [attr.aria-busy]="tabela.carregando()" class="mat-elevation-z8" mat-table [dataSource]="tabela.pagina()?.content ?? []" matSort (matSortChange)="tabela.ordenar($event)">
 
     <ng-container matColumnDef="registrationNumber">
       <th mat-header-cell *matHeaderCellDef mat-sort-header> Registro </th>
@@ -42,9 +46,12 @@
     <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
   </table>
   <mat-paginator
-    [pageSize]="5"
-    showFirstLastButtons
-    aria-label="Select page of periodic elements">
+    [length]="tabela.pagina()?.totalElements ?? 0"
+      [pageIndex]="tabela.pedido().page"
+      [pageSize]="tabela.pedido().size"
+      (page)="tabela.mudarPagina($event)"
+    [pageSizeOptions]="[5, 10, 25, 50]" showFirstLastButtons
+    aria-label="Paginação">
   </mat-paginator>
 </div>
 </div>
