@@ -70,11 +70,11 @@
         @for (question of draft.questions; track question) {
           <button
             [class.active]="$index === index"
-            [class.done]="!issue(question)"
-            [title]="issue(question) || 'Pronta'"
+            [class.done]="!relatorio.itens[$index].pendente"
+            [title]="relatorio.itens[$index].erros[0] || relatorio.itens[$index].avisos[0] || 'Pronta'"
             (click)="select($index)"
           >
-            {{ question.number }} {{ question.needsReview ? '⚑' : !issue(question) ? '✓' : '' }}
+            {{ question.number }} {{ question.needsReview ? '⚑' : !relatorio.itens[$index].pendente ? '✓' : '' }}
           </button>
         }
         <button (click)="add()" aria-label="Adicionar questão">+</button>
@@ -84,6 +84,17 @@
       }
       @if (tab === 0) {
         <section class="editor">
+          @if (revisando) {
+            <div class="send">
+              <div class="rowx">
+                <button (click)="tab = 2; revisando = false">‹ Conferência</button>
+                <button class="push" (click)="proximaPendencia()">Próxima pendência</button>
+              </div>
+              @for (erro of relatorio.itens[index].erros; track erro) { <p>Erro · {{ erro }}</p> }
+              @for (aviso of relatorio.itens[index].avisos; track aviso) { <p>Aviso · {{ aviso }}</p> }
+              @if (!relatorio.itens[index].pendente) { <p>Nenhuma pendência nesta questão.</p> }
+            </div>
+          }
           <div class="rowx">
             <label
               >Questão
@@ -366,18 +377,10 @@
     </div>
     @if (tab === 2) {
       <main class="home">
-        <h2>Conferência de questões</h2>
-        @for (question of draft.questions; track question) {
-          <div class="rowx item">
-            <strong>{{ question.number }}</strong
-            ><span class="excerpt">{{ question.statement || 'Sem enunciado' }}</span>
-            <small>{{
-              issue(question) ||
-                (question.annulled ? 'Anulada' : '✓ Resposta ' + question.correctAlternativeLabel)
-            }}</small>
-            <button (click)="select($index)">Conferir</button>
-          </div>
-        }
+        <app-conferencia [titulo]="draft.title || 'Prova sem título'" [relatorio]="relatorio"
+          [imagens]="images()" (editar)="abrirPendencia($event)" (carregar)="carregarPrevia()" />
+        @if (!draft.title?.trim()) { <p role="alert">Preencha o título em Dados da prova.</p> }
+        @if (students && allAnnulled) { <p role="alert">Inclua uma questão não anulada para os alunos.</p> }
         <div class="rowx space">
           @if (provaId) {
             <span>O link e a visibilidade da prova serão mantidos.</span>
@@ -401,11 +404,12 @@
             {{ provaId ? 'Atualizar a prova publicada?' : students ? 'Publicar para todos os alunos?' : 'Publicar prova?' }}
           </h2>
           <div id="publicar-aviso">
+            @if (relatorio.avisos) { <p>Há avisos em {{ relatorio.avisos }} {{ relatorio.avisos === 1 ? 'questão' : 'questões' }}. Confira antes de publicar.</p> }
             <p><strong>{{ draft.title }}</strong> · {{ draft.questions.length }}
               {{ draft.questions.length === 1 ? 'questão' : 'questões' }}</p>
             @if (students) {
               @if (provaId) {
-                <p>Os alunos verão as questões atualizadas no mesmo link. Quem já estiver com a prova aberta precisará recarregá-la.</p>
+                <p>Os alunos verão as questões atualizadas no mesmo link. Se alguém já tiver iniciado uma tentativa, a atualização será bloqueada.</p>
               } @else {
                 <p>Todos os alunos poderão responder à prova, com correção automática e ranking.</p>
               }

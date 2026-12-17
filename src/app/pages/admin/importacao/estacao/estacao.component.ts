@@ -8,21 +8,14 @@ import { environment } from 'src/environments/environment';
 import { ImportacaoService } from 'src/app/service/importacao/importacao.service';
 import { UserService } from 'src/app/service/auth/user.service';
 import { NotificationService } from 'src/app/service/notification.service';
-import {
-  ExamDraftReviewView,
-  QuestionImageView,
-  UpdateQuestionDraftCommand,
-} from 'src/app/interfaces/importacao';
+import { ExamDraftReviewView } from 'src/app/interfaces/importacao';
+import { conferir, Conferencia, QuestaoRevisao as Question } from './conferencia';
+import { ConferenciaComponent } from './conferencia.component';
 import { buscarFiguras, FiguraPdf } from './figuras';
 import { DocumentoComponent } from './documento.component';
 import { prepararPaginas, separarGabarito, separarQuestao, separarQuestoes } from './extracao';
 
 type Summary = { id: string; title: string; pdf: boolean; count: number };
-type Question = UpdateQuestionDraftCommand & {
-  needsReview: boolean;
-  images: QuestionImageView[];
-  topic?: string;
-};
 type Sugestao = FiguraPdf & {
   url: string;
   destino: Question | null;
@@ -35,7 +28,7 @@ const api = environment.ApiUrl + '/importacao/provas';
 @Component({
   standalone: true,
   selector: 'app-estacao',
-  imports: [FormsModule, MatIconModule, DocumentoComponent, RouterLink],
+  imports: [FormsModule, MatIconModule, DocumentoComponent, ConferenciaComponent, RouterLink],
   templateUrl: './estacao.component.html',
   styleUrl: './estacao.component.scss',
 })
@@ -81,6 +74,11 @@ export class EstacaoComponent implements OnDestroy {
   readonly progressoFiguras = signal('');
   readonly avisoFiguras = signal('');
   private buscaFiguras?: AbortController;
+  private diagnostico?: Conferencia;
+  revisando = false;
+  get relatorio() {
+    return this.diagnostico ??= conferir(this.draft!.questions);
+  }
   private dirty = false;
   private timer?: ReturnType<typeof setTimeout>;
   private pending?: Promise<boolean>;
@@ -100,7 +98,7 @@ export class EstacaoComponent implements OnDestroy {
     return this.draft!.questions.filter((q) => !q.annulled).length;
   }
   get completed() {
-    return this.draft?.questions.filter((q) => !this.issue(q)).length ?? 0;
+    return this.draft ? this.draft.questions.length - this.relatorio.erros : 0;
   }
 
   private async iniciar() {
@@ -153,6 +151,8 @@ export class EstacaoComponent implements OnDestroy {
       this.file = undefined;
       this.students = !!this.provaId;
       this.draft = draft;
+      this.diagnostico = undefined;
+      this.revisando = false;
       this.dirty = false;
       this.tab = this.index = 0;
       this.page = 1;
@@ -239,15 +239,22 @@ export class EstacaoComponent implements OnDestroy {
     else this.select(Math.min(this.index, qs.length - 1));
     this.changed();
   }
-  issue(q: Question) {
-    if (!Number.isInteger(q.number) || !q.number || q.number < 1) return 'Número inválido';
-    if (this.draft!.questions.some((x) => x !== q && x.number === q.number)) return 'Número repetido';
-    if (q.needsReview) return 'Revisar';
-    if (!q.statement.trim() || q.alternatives.length < 2 || q.alternatives.some((a) => !a.text.trim()))
-      return 'Incompleta';
-    if (!q.annulled && !q.alternatives.some((a) => a.label === q.correctAlternativeLabel))
-      return 'Sem gabarito';
-    return '';
+  abrirPendencia(indice: number) {
+    this.revisando = true;
+    this.select(indice);
+  }
+  proximaPendencia() {
+    const proximas = this.relatorio.pendentes.filter(i => i.indice !== this.index);
+    const item = proximas.find(i => i.indice > this.index) ?? proximas[0];
+    if (item) this.select(item.indice);
+    else this.tab = 2;
+  }
+  async carregarPrevia() {
+    const draft = this.draft;
+    for (const item of this.relatorio.ativas) {
+      if (this.disposed || this.draft !== draft || this.tab !== 2) return;
+      if (item.q.images.length) await this.loadImages(item.q);
+    }
   }
   answer(q: Question, value: string) {
     q.annulled = value === 'X';
@@ -421,6 +428,7 @@ export class EstacaoComponent implements OnDestroy {
     this.message.set('Gabarito aplicado. Confira as respostas abaixo.');
   }
   changed() {
+    this.diagnostico = undefined;
     this.dirty = true;
     this.status.set('Alterações pendentes');
     clearTimeout(this.timer);
@@ -544,6 +552,7 @@ export class EstacaoComponent implements OnDestroy {
       base + '/questoes/' + q.id + '/imagens', data,
     ));
     q.images = result.questions.find(x => x.id === q.id)!.images;
+    this.diagnostico = undefined;
   }
   async attach(blob: Blob) {
     const q = this.q;
@@ -566,15 +575,16 @@ export class EstacaoComponent implements OnDestroy {
     el.value = '';
     if (file) await this.attach(file);
   }
-  private async loadImages() {
+  private async loadImages(questao = this.q) {
     const d = this.draft!;
-    for (const image of this.q.images) {
+    for (const image of questao.images) {
       if (this.images()[image.id]) continue;
       try {
         const blob = await firstValueFrom(this.provaId
           ? this.http.get(this.editUrl + '/imagens/' + image.id, { responseType: 'blob' })
           : this.service.getDraftImageBlob(d.importJobId, image.id));
-        if (this.disposed || this.draft !== d || this.images()[image.id]) return;
+        if (this.disposed || this.draft !== d) return;
+        if (this.images()[image.id]) continue;
         this.images.update((old) => ({ ...old, [image.id]: URL.createObjectURL(blob) }));
       } catch {
         this.message.set('Falha ao carregar uma figura.');
@@ -624,6 +634,7 @@ export class EstacaoComponent implements OnDestroy {
   }
   private release() {
     this.limparFiguras();
+    this.diagnostico = undefined;
     Object.values(this.images()).forEach((url) => URL.revokeObjectURL(url));
     this.images.set({});
   }

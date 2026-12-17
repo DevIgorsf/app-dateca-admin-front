@@ -1,0 +1,71 @@
+<header>
+  <h2>Central de conferência</h2>
+  <button class="aluno" aria-haspopup="dialog" [disabled]="!relatorio.ativas.length" (click)="abrir(previa)">Ver como aluno</button>
+</header>
+<div class="resumo">
+  <div><strong>{{ relatorio.itens.length }}</strong>Questões</div>
+  <div><strong>{{ relatorio.respondidas }} / {{ relatorio.ativas.length }}</strong>Gabaritos</div>
+  <div><strong>{{ relatorio.imagens }}</strong>Imagens</div>
+  <div><strong>{{ relatorio.semTema }}</strong>Sem classificação</div>
+</div>
+<p role="status">
+  @if (relatorio.erros) {
+    <b class="erro">{{ relatorio.erros === 1 ? '1 questão com erro impede' : relatorio.erros + ' questões com erro impedem' }} a publicação.</b>
+  } @else { <b class="ok">Nenhum erro bloqueia a publicação.</b> }
+  @if (relatorio.avisos) { Confira os avisos antes de publicar. }
+  A classificação é opcional.
+</p>
+<nav aria-label="Filtrar conferência">
+  @for (f of filtros; track f) {
+    <button [attr.aria-pressed]="filtro === f" (click)="filtro = f">{{ f }}
+      ({{ [relatorio.itens.length, relatorio.pendentes.length, relatorio.erros, relatorio.avisos][$index] }})
+    </button>
+  }
+</nav>
+<section class="lista" aria-label="Questões para conferência">
+  @for (item of lista; track item.indice) {
+    <article>
+      <strong>{{ item.q.number ?? '—' }}</strong>
+      <div>
+        <p class="trecho">{{ item.q.statement || 'Sem enunciado' }}</p>
+        <small>{{ item.q.annulled ? 'Anulada' : item.q.correctAlternativeLabel ? 'Resposta ' + item.q.correctAlternativeLabel : 'Sem resposta' }}
+          @if (item.q.sourcePageNumber) { · Página {{ item.q.sourcePageNumber }} }
+          @if (item.q.images.length) { · {{ item.q.images.length }} anexo(s) }
+        </small>
+        @for (erro of item.erros; track erro) { <p class="erro">Erro · {{ erro }}</p> }
+        @for (aviso of item.avisos; track aviso) { <p class="aviso">Aviso · {{ aviso }}</p> }
+      </div>
+      <button [attr.aria-label]="'Conferir questão ' + item.q.number" (click)="editar.emit(item.indice)">Conferir</button>
+    </article>
+  } @empty { <p>Nenhuma questão neste filtro.</p> }
+</section>
+
+<dialog #previa aria-labelledby="previa-titulo">
+  <header>
+    <div>
+      <small>Prévia do aluno · As escolhas não serão enviadas.</small>
+      <h2 id="previa-titulo">{{ titulo }}</h2>
+      <span>{{ escolhas.size }} de {{ relatorio.ativas.length }} respondidas</span>
+    </div>
+    <button autofocus (click)="previa.close()">Fechar prévia</button>
+  </header>
+  @if (previa.open) {
+    @for (item of relatorio.ativas; track item.indice; let i = $index) {
+      <fieldset>
+        <legend>Questão {{ i + 1 }}</legend>
+        <p class="enunciado">{{ item.q.statement }}</p>
+        @for (img of item.q.images; track img.id) {
+          @if (imagens[img.id]; as url) {
+            <img [src]="url" [alt]="'Figura ' + ($index + 1) + ' da questão ' + (i + 1)" />
+          } @else { <p>Figura ainda indisponível. <button (click)="carregar.emit()">Recarregar imagens</button></p> }
+        }
+        @for (alt of item.q.alternatives; track $index) {
+          <label [class.marcada]="escolhas.get(i) === alt.label">
+            <input type="radio" [name]="'previa-' + i" [checked]="escolhas.get(i) === alt.label" (change)="escolhas.set(i, alt.label)" />
+            <b>{{ alt.label }}</b> <span>{{ alt.text }}</span>
+          </label>
+        }
+      </fieldset>
+    }
+  }
+</dialog>
