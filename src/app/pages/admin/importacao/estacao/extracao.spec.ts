@@ -1,6 +1,27 @@
-import { separarGabarito, separarQuestao, separarQuestoes } from './extracao';
+import { prepararPaginas, separarGabarito, separarQuestao, separarQuestoes } from './extracao';
 
 describe('Cadastro assistido', () => {
+  it('une alternativas entre páginas e separa a folha de marcação do gabarito', () => {
+    const lote = prepararPaginas([
+      'Questão 1.\nTexto\nA. Uma\nRodapé Páginas 3/6',
+      'B. Duas\nQuestão 2.\nOutra\nA. Sim\nB. Não',
+      '1. A B C D\n2. A B C D\nGABARITO',
+      '01. B\n02. Anulada\nRESPOSTAS',
+    ], 3);
+    const itens = separarQuestoes(lote.texto, new Set()).itens;
+    expect(itens.map(i => i.number)).toEqual([1, 2]);
+    expect(itens[0].questao?.alternatives[0].text).toBe('Uma');
+    expect([...lote.origens]).toEqual([[1, 3], [2, 4]]);
+    expect([...lote.respostas]).toEqual([[1, 'B'], [2, 'X']]);
+  });
+
+  it('avisa sobre páginas vazias e ignora gabaritos incompatíveis', () => {
+    const lote = prepararPaginas(['', 'GABARITO\n01. A', 'RESPOSTAS\n01. B'], 5);
+    expect(lote.vazias).toEqual([5]);
+    expect(lote.conflito).toBeTrue();
+    expect(lote.respostas.size).toBe(0);
+  });
+
   it('separa questões com formatos mistos e preserva números e quebras no texto', () => {
     const texto = 'QUESTÃO 01.\r\n120 pacientes\r\n(A) Um\r\ntexto\r\nB. Dois\r\n' +
       '2) Peso\n1.5 kg\nA) Leve\nB) Pesado\n03. Outra\nA – Sim\nB – Não';

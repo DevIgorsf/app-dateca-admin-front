@@ -89,3 +89,41 @@
   color: var(--app-warning);
   background: color-mix(in srgb, var(--app-warning) 15%, transparent);
 }
+
+.central-nav, .central-item {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--app-border-strong);
+  padding: .85rem 0;
+}
+.central-nav {
+  margin-bottom: 1rem;
+  button {
+    background: transparent;
+    color: var(--app-text);
+    border: none;
+    padding: .5rem .75rem;
+    border-bottom: 3px solid transparent;
+    &.atual { color: var(--app-brand); border-bottom-color: currentColor; }
+    &:disabled { opacity: .55; }
+  }
+}
+.central-item {
+  strong { flex: 1 1 15rem; overflow-wrap: anywhere; }
+  &.destaque { border-left: 4px solid var(--app-brand); padding-left: 1rem; }
+}
+dialog {
+  width: min(760px, 94vw);
+  margin: auto;
+  padding: 1.5rem;
+  border-radius: .8rem;
+  border: 1px solid var(--app-border-strong);
+  color: var(--app-text);
+  background: var(--app-surface);
+  overflow-wrap: anywhere;
+  &::backdrop { background: #07132299; }
+  .questoes { max-height: 48vh; overflow: auto; margin: 1rem 0; }
+  button { margin: .4rem .5rem 0 0; }
+}

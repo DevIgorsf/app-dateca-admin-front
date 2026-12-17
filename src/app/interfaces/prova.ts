@@ -3,7 +3,9 @@ export type ProvaVisibilidade = 'TODOS' | 'AMIGOS' | 'GRUPO';
 
 /** Itens de GET /prova/admin */
 export interface ProvaAdminResumo {
+  examId?: string;
   importada?: boolean;
+  emAndamento?: number;
   id: string;
   titulo: string;
   disciplina: string;
@@ -46,6 +48,7 @@ export interface ProvaRankingItem {
 /** Retorno de GET /prova/admin/:id */
 export interface ProvaAdminDetalhe {
   importada?: boolean;
+  emAndamento?: number;
   id: string;
   titulo: string;
   descricao: string | null;

@@ -9,6 +9,7 @@
     </main>
   } @else if (!draft) {
     <main class="home">
+      @if (admin) { <a routerLink="/admin/prova">‹ Central de provas</a> }
       <h1>Importação de provas</h1>
       <section class="panel">
         <h2>Nova prova</h2>
@@ -91,17 +92,37 @@
             <button class="push" aria-haspopup="dialog" (mousedown)="$event.preventDefault()" (click)="abrirLote(lote)">
               <mat-icon aria-hidden="true">playlist_add</mat-icon> Importar questões
             </button>
+            @if (pdf) {
+              <button [disabled]="!viewer?.pdf" (click)="abrirLote(lote, true)" aria-haspopup="dialog">Ler PDF inteiro</button>
+            }
             <button (click)="paste = ''">Colar questão</button>
             <button aria-label="Excluir questão" aria-haspopup="dialog" (click)="exclusao.showModal()">
               <mat-icon>delete_outline</mat-icon>
             </button>
           </div>
-          <dialog #lote class="lote" aria-labelledby="lote-titulo">
+          <dialog #lote (close)="limparLeitura()" class="lote" aria-labelledby="lote-titulo">
             <h2 id="lote-titulo">Importar questões</h2>
-            <p>Confira a divisão das questões e ajuste o texto à esquerda se necessário. Imagens e gabarito ficam para depois.</p>
+            <p>Confira a divisão das questões e ajuste o texto à esquerda se necessário. Adicione as imagens manualmente.</p>
+            @if (intervalo) {
+              <div class="rowx send">
+                <label>Da página <input class="num" type="number" min="1" [(ngModel)]="primeira" [disabled]="!!progresso()" /></label>
+                <label>até <input class="num" type="number" min="1" [(ngModel)]="ultima" [disabled]="!!progresso()" /></label>
+                <button [disabled]="!!progresso()" (click)="lerPaginas()">Ler intervalo</button>
+                <label><input type="checkbox" [(ngModel)]="ordenarLote" /> Ordenar o rascunho por número</label>
+                <span role="status">{{ progresso() || erroLeitura() }}</span>
+                @if (leitura.respostas.size) {
+                  <label><input type="checkbox" [(ngModel)]="usarRespostas" /> Aplicar gabarito detectado ({{ leitura.respostas.size }} respostas)</label>
+                } @else if (!progresso() && !erroLeitura()) {
+                  <small>{{ leitura.conflito ? 'Gabaritos divergentes.' : 'Sem gabarito legível.' }} Preencha na aba Gabarito.</small>
+                }
+              </div>
+              @if (leitura.vazias.length) {
+                <p class="aviso">Confira as páginas sem texto selecionável ({{ leitura.vazias.join(', ') }}).</p>
+              }
+            }
             <div class="lote-paineis">
               <label>Texto {{ paginaLote ? 'da página ' + paginaLote : 'das questões' }}
-                <textarea autofocus [ngModel]="textoLote" (ngModelChange)="analisarLote($event)"
+                <textarea autofocus [disabled]="!!progresso()" [ngModel]="textoLote" (ngModelChange)="analisarLote($event)"
                   placeholder="Cole as questões numeradas aqui.&#10;&#10;Questão 1&#10;Enunciado&#10;A) Primeira opção&#10;B) Segunda opção"></textarea>
               </label>
               <div class="lote-previa">
@@ -112,7 +133,12 @@
                 @for (item of previa.itens; track $index) {
                   <article>
                     <label><input type="checkbox" [(ngModel)]="item.incluir" [disabled]="!!item.aviso" />
-                      Questão {{ item.number }}</label>
+                      Questão {{ item.number }}
+                      @if (leitura.origens.get(item.number); as pagina) { · pág. {{ pagina }} }
+                      @if (leitura.respostas.size && !item.aviso) {
+                        · {{ respostaLote(item) === 'X' ? 'Anulada' : respostaLote(item) || 'Conferir gabarito' }}
+                      }
+                    </label>
                     @if (item.aviso) {
                       <p class="aviso">{{ item.aviso }}</p>
                     }

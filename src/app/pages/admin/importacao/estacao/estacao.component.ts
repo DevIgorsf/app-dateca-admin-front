@@ -6,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { firstValueFrom } from 'rxjs';
 import { environment } from 'src/environments/environment';
 import { ImportacaoService } from 'src/app/service/importacao/importacao.service';
+import { UserService } from 'src/app/service/auth/user.service';
 import { NotificationService } from 'src/app/service/notification.service';
 import {
   ExamDraftReviewView,
@@ -13,7 +14,7 @@ import {
   UpdateQuestionDraftCommand,
 } from 'src/app/interfaces/importacao';
 import { DocumentoComponent } from './documento.component';
-import { separarGabarito, separarQuestao, separarQuestoes } from './extracao';
+import { prepararPaginas, separarGabarito, separarQuestao, separarQuestoes } from './extracao';
 
 type Summary = { id: string; title: string; pdf: boolean; count: number };
 type Question = UpdateQuestionDraftCommand & {
@@ -36,6 +37,8 @@ export class EstacaoComponent implements OnDestroy {
   private service = inject(ImportacaoService);
   private router = inject(Router);
   private notifications = inject(NotificationService);
+  readonly admin = inject(UserService).admin;
+  private readonly retomar = inject(ActivatedRoute).snapshot.queryParamMap.get('rascunho');
   readonly provaId = inject(ActivatedRoute).snapshot.paramMap.get('id');
   private readonly editUrl = environment.ApiUrl + '/prova/admin/' + this.provaId + '/edicao';
   @ViewChild(DocumentoComponent) viewer?: DocumentoComponent;
@@ -54,6 +57,15 @@ export class EstacaoComponent implements OnDestroy {
   page = 1;
   batch = '';
   paste: string | null = null;
+  ordenarLote = false;
+  intervalo = false;
+  primeira = 1;
+  ultima = 1;
+  progresso = signal('');
+  erroLeitura = signal('');
+  leitura = prepararPaginas([], 1);
+  usarRespostas = false;
+  private versaoLeitura = 0;
   textoLote = '';
   paginaLote: number | null = null;
   previa = separarQuestoes('', new Set());
@@ -65,7 +77,7 @@ export class EstacaoComponent implements OnDestroy {
 
   constructor() {
     if (this.provaId) void this.open();
-    else void this.list();
+    else void this.iniciar();
   }
   get q() {
     return this.draft!.questions[this.index];
@@ -80,6 +92,11 @@ export class EstacaoComponent implements OnDestroy {
     return this.draft?.questions.filter((q) => !this.issue(q)).length ?? 0;
   }
 
+  private async iniciar() {
+    await this.list();
+    const item = this.drafts().find(d => d.id === this.retomar);
+    if (item) await this.open(item);
+  }
   async list() {
     this.busy.set(true);
     try {
@@ -241,12 +258,56 @@ export class EstacaoComponent implements OnDestroy {
       !q.images.length && !q.annulled && !q.correctAlternativeLabel && !q.needsReview &&
       !q.topic && !q.sourcePageNumber && q.alternatives.every(a => !a.text.trim());
   }
-  abrirLote(dialog: HTMLDialogElement) {
-    const texto = this.viewer?.selected() || '';
+  abrirLote(dialog: HTMLDialogElement, intervalo = false) {
+    this.ordenarLote = intervalo;
+    this.intervalo = intervalo;
+    this.primeira = 1;
+    this.ultima = this.viewer?.pdf?.numPages || 1;
+    this.limparLeitura();
+    const texto = intervalo ? '' : this.viewer?.selected() || '';
     this.paginaLote = texto ? this.page : null;
     this.previa = separarQuestoes('', new Set());
     this.analisarLote(texto);
     dialog.showModal();
+    if (intervalo) void this.lerPaginas();
+  }
+  limparLeitura() {
+    ++this.versaoLeitura;
+    this.progresso.set('');
+    this.erroLeitura.set('');
+    this.leitura = prepararPaginas([], 1);
+    this.usarRespostas = false;
+  }
+  async lerPaginas() {
+    this.limparLeitura();
+    this.analisarLote('');
+    const viewer = this.viewer;
+    const inicio = this.primeira, fim = this.ultima;
+    if (!viewer?.pdf || !Number.isInteger(inicio) || !Number.isInteger(fim) ||
+        inicio < 1 || fim < inicio || fim > viewer.pdf.numPages) {
+      this.erroLeitura.set('Confira a página inicial e a final.');
+      return;
+    }
+    const versao = this.versaoLeitura;
+    try {
+      const paginas: string[] = [];
+      for (let n = inicio; n <= fim; n++) {
+        this.progresso.set('Lendo página ' + n + ' de ' + fim + '…');
+        paginas.push(await viewer.textoPagina(n));
+        if (versao !== this.versaoLeitura) return;
+      }
+      this.leitura = prepararPaginas(paginas, inicio);
+      this.analisarLote(this.leitura.texto);
+      if (!this.previa.itens.length) this.erroLeitura.set('Nenhuma questão numerada encontrada. Confira o intervalo ou cole o texto.');
+    } catch {
+      if (versao === this.versaoLeitura) this.erroLeitura.set('Não foi possível ler o intervalo. Tente menos páginas.');
+    } finally {
+      if (versao === this.versaoLeitura) this.progresso.set('');
+    }
+  }
+  respostaLote(item: (typeof this.previa.itens)[number]) {
+    const letra = this.leitura.respostas.get(item.number);
+    return letra && (letra === 'X' || item.questao?.alternatives.some(a => a.label === letra)) ? letra : null;
   }
   analisarLote(texto: string) {
     this.textoLote = texto;
@@ -265,22 +326,23 @@ export class EstacaoComponent implements OnDestroy {
     const novas: Question[] = this.selecionadas.map(item => ({
       ...item.questao!,
       number: item.number,
-      sourcePageNumber: this.paginaLote,
-      correctAlternativeLabel: null,
-      annulled: false,
+      sourcePageNumber: this.leitura.origens.get(item.number) ?? this.paginaLote,
+      correctAlternativeLabel: this.usarRespostas && this.respostaLote(item) !== 'X' ? this.respostaLote(item) : null,
+      annulled: this.usarRespostas && this.respostaLote(item) === 'X',
       needsReview: false,
       images: [],
     }));
     if (!novas.length) return;
     const qs = this.draft!.questions;
     if (this.campoInicialVazio) qs.pop();
-    const primeira = qs.length;
     qs.push(...novas);
+    if (this.ordenarLote) qs.sort((a, b) => (a.number ?? Infinity) - (b.number ?? Infinity));
+    const primeira = qs.indexOf(novas[0]);
     dialog.close();
     this.select(primeira);
     this.changed();
     this.message.set((novas.length === 1 ? '1 questão adicionada' : novas.length + ' questões adicionadas') +
-      ' ao rascunho. Confira as imagens e preencha o gabarito.');
+      ' ao rascunho. Confira o gabarito.');
   }
   transfer(index?: number) {
     const text = this.viewer?.selected();
@@ -459,11 +521,20 @@ export class EstacaoComponent implements OnDestroy {
         if (publish) this.notifications.success('Prova atualizada com sucesso.');
         return;
       }
-      if (publish) await firstValueFrom(this.service.publish(this.draft!.importJobId, this.students));
+      const publicado = publish
+        ? await firstValueFrom(this.service.publish(this.draft!.importJobId, this.students))
+        : null;
       this.release();
       this.draft = undefined;
       this.pdf = undefined;
-      this.message.set(publish ? 'Prova publicada com sucesso.' : '');
+      if (publicado && this.admin) {
+        this.busy.set(false);
+        this.notifications.success(publicado.provaId ? 'Prova disponibilizada aos alunos.' : 'Exame salvo no acervo.');
+        await this.router.navigate(publicado.provaId ? ['/admin/prova', publicado.provaId] : ['/admin/prova'],
+          { queryParams: publicado.provaId ? {} : { acervo: publicado.examId } });
+        return;
+      }
+      this.message.set(publicado ? (publicado.provaId ? 'Prova disponível para os alunos.' : 'Exame salvo no acervo.') : '');
       await this.list();
     } catch (e) {
       this.message.set((e instanceof HttpErrorResponse && e.error?.message) || 'Falha ao publicar. Seu rascunho foi mantido.');

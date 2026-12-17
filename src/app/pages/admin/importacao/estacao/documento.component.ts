@@ -217,6 +217,13 @@ export class DocumentoComponent implements AfterViewInit, OnDestroy {
     }
   }
 
+  async textoPagina(numero: number) {
+    if (!this.pdf) throw new Error('PDF indisponível');
+    const pagina = await this.pdf.getPage(numero);
+    const { items } = await pagina.getTextContent();
+    return items.map(item => 'str' in item ? item.str + (item.hasEOL ? '\n' : '') : '').join('');
+  }
+
   selected() {
     const s = window.getSelection();
     return s &&
