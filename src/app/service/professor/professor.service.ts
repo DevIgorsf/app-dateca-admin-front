@@ -41,8 +41,8 @@ export class ProfessorService {
     );
   }
 
-  updatePerfil(id: number, dados: Professor): Observable<Professor> {
-    return this.http.put<Professor>(`${API}/professor/${id}`, dados).pipe(
+  updatePerfil(dados: Professor): Observable<Professor> {
+    return this.http.put<Professor>(`${API}/professor/perfil`, dados).pipe(
       tap(perfil => this.perfil.set(perfil))
     );
   }

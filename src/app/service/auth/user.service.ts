@@ -1,6 +1,10 @@
-import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Router } from '@angular/router';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { environment } from 'src/environments/environment';
+import { Injector, Injectable, inject } from '@angular/core';
 import { User } from './../../interfaces/user';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, firstValueFrom } from 'rxjs';
 import { TokenService } from './token.service';
 import jwt_decode from 'jwt-decode';
 
@@ -33,26 +37,83 @@ export class UserService {
     return this.usuarioSubject.asObservable();
   }
 
+  private readonly injector = inject(Injector);
+  private warning?: ReturnType<typeof setTimeout>;
+  private expiry?: ReturnType<typeof setTimeout>;
+  private renewing?: Promise<string>;
+  private expiresAt = 0;
+
   get admin() {
     return this.usuarioSubject.value.role === 'ADMIN';
   }
 
-  salvaToken(token: string) {
+  salvaToken(token: string, refresh?: string) {
     const usuario = this.decodificaJWT(token);
     this.tokenService.salvaToken(token);
+    if (refresh) sessionStorage.setItem('refreshToken', refresh);
+    else sessionStorage.removeItem('refreshToken');
     this.usuarioSubject.next(usuario);
+    this.expiresAt = Number(usuario.exp) * 1000;
+    clearTimeout(this.warning);
+    clearTimeout(this.expiry);
+    const remaining = this.expiresAt - Date.now();
+    this.warning = setTimeout(() => {
+      const alert = this.injector.get(MatSnackBar).open(
+        'Sua sessão expira em até 2 minutos.', 'Renovar', { duration: Math.max(1, this.expiresAt - Date.now()) }
+      );
+      alert.onAction().subscribe(() => void this.renew().catch(() => this.expire()));
+    }, Math.max(0, remaining - 120000));
+    this.expiry = setTimeout(() => this.expire(), remaining);
+  }
+
+  private expire() {
+    this.logout();
+    void this.injector.get(Router).navigate(['/login']);
+  }
+
+  private renew(): Promise<string> {
+    if (this.renewing) return this.renewing;
+    const refreshToken = sessionStorage.getItem('refreshToken');
+    if (!refreshToken) return Promise.reject(new Error('Sessão expirada.'));
+    const request = this.injector.get(HttpClient).post<{ token: string; refreshToken: string }>(
+      environment.ApiUrl + '/login/refresh', { refreshToken }
+    );
+    this.renewing = firstValueFrom(request).then(body => {
+      if (sessionStorage.getItem('refreshToken') !== refreshToken) throw new Error('Sessão encerrada.');
+      this.salvaToken(body.token, body.refreshToken);
+      return body.token;
+    }).finally(() => { this.renewing = undefined; });
+    return this.renewing;
+  }
+
+  async accessToken() {
+    const token = this.tokenService.retornaToken();
+    if (!token || this.expiresAt - Date.now() > 120000) return token;
+    try {
+      return await this.renew();
+    } catch (error) {
+      if (this.tokenService.retornaToken() === token) this.expire();
+      throw error;
+    }
   }
 
   logout() {
+    clearTimeout(this.warning);
+    clearTimeout(this.expiry);
+    const refreshToken = sessionStorage.getItem('refreshToken');
     this.tokenService.excluiToken();
     this.usuarioSubject.next({});
+    if (refreshToken) {
+      this.injector.get(HttpClient).post(environment.ApiUrl + '/login/logout', { refreshToken })
+        .subscribe({ error: () => undefined });
+    }
   }
 
   estaLogado() {
     const token = this.tokenService.retornaToken();
     if (!token) return false;
     try {
-      this.usuarioSubject.next(this.decodificaJWT(token));
+      this.salvaToken(token, sessionStorage.getItem('refreshToken') ?? undefined);
       return true;
     } catch {
       this.logout();
@@ -60,4 +121,3 @@ export class UserService {
     }
   }
 }
-

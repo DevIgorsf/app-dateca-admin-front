@@ -1,3 +1,5 @@
+import { UserService } from 'src/app/service/auth/user.service';
+import { Router } from '@angular/router';
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
@@ -14,6 +16,8 @@ import { ProfessorService } from 'src/app/service/professor/professor.service';
 })
 export class ProfileComponent implements OnInit {
   private readonly service = inject(ProfessorService);
+  private readonly user = inject(UserService);
+  private readonly router = inject(Router);
   private readonly feedback = inject(NotificationService);
   private readonly fb = inject(FormBuilder).nonNullable;
 
@@ -63,7 +67,7 @@ export class ProfileComponent implements OnInit {
     this.dados.markAllAsTouched();
     if (this.perfil?.id == null || this.dados.invalid || this.salvando || this.dados.pristine) return;
     this.salvando = true;
-    this.service.updatePerfil(this.perfil.id, this.dados.getRawValue())
+    this.service.updatePerfil(this.dados.getRawValue())
       .pipe(finalize(() => this.salvando = false)).subscribe({
         next: perfil => {
           this.preencher(perfil);
@@ -82,7 +86,9 @@ export class ProfileComponent implements OnInit {
         next: () => {
           this.senha.reset();
           this.camposSenha.forEach(campo => campo.visivel = false);
-          this.feedback.success('Senha alterada.');
+          this.user.logout();
+          this.feedback.success('Senha alterada. Entre novamente.');
+          void this.router.navigate(['/login']);
         },
         error: () => this.feedback.error('Não foi possível alterar a senha. Tente novamente.')
       });

@@ -17,9 +17,9 @@ export class AuthService {
     private userService: UserService
     ) { }
 
-  autenticar(usuario: string, senha: string): Observable<HttpResponse<any>> {
+  autenticar(usuario: string, senha: string): Observable<HttpResponse<{ token: string; refreshToken: string }>> {
     return this.http
-      .post(
+      .post<{ token: string; refreshToken: string }>(
         `${API}/login`,
         {
           login: usuario,
@@ -28,11 +28,12 @@ export class AuthService {
         { observe: 'response' }
       )
       .pipe(
-        tap((res: HttpResponse<any>) => {
-          const authToken = res.body.token;
-          this.userService.salvaToken(authToken);
+        tap((res: HttpResponse<{ token: string; refreshToken: string }>) => {
+          const authToken = res.body?.token;
+          if (!authToken) throw new Error('Token de acesso ausente.');
+          this.userService.salvaToken(authToken, res.body?.refreshToken);
         }),
-        catchError((error: any) => {
+        catchError((error: unknown) => {
           return throwError(() => error);
         })
       );

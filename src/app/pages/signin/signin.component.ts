@@ -43,7 +43,9 @@ export class SigninComponent implements OnInit {
       (error) => {
         if (isServicoIndisponivel(error)) {
           this.toastr.error(SERVICO_INDISPONIVEL_MENSAGEM);
-        } else if (error.status === 403) {
+        } else if (error.status === 429) {
+          this.toastr.error('Muitas tentativas. Aguarde até 15 minutos antes de tentar novamente.');
+        } else if (error.status === 401 || error.status === 403) {
           this.toastr.error('Acesso negado. Verifique suas credenciais.');
         } else {
           this.toastr.error(error.message);
