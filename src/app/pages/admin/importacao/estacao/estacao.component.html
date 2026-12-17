@@ -94,15 +94,62 @@
             </button>
             @if (pdf) {
               <button [disabled]="!viewer?.pdf" (click)="abrirLote(lote, true)" aria-haspopup="dialog">Ler PDF inteiro</button>
+              <button [disabled]="!viewer?.pdf" (click)="procurarFiguras(galeria)" aria-haspopup="dialog">Buscar figuras</button>
             }
             <button (click)="paste = ''">Colar questão</button>
             <button aria-label="Excluir questão" aria-haspopup="dialog" (click)="exclusao.showModal()">
               <mat-icon>delete_outline</mat-icon>
             </button>
           </div>
+          <dialog #galeria class="galeria" aria-labelledby="figuras-titulo"
+            (close)="limparFiguras()" (cancel)="busy() && $event.preventDefault()">
+            <h2 id="figuras-titulo">Figuras do PDF</h2>
+            <p>Confira o destino de cada figura. Questões que já têm imagens começam desmarcadas.</p>
+            @if (progressoFiguras()) { <p role="status">{{ progressoFiguras() }}</p> }
+            @if (avisoFiguras()) { <p role="alert">{{ avisoFiguras() }}</p> }
+            <div class="lista-figuras">
+              @for (figura of figuras(); track figura.url) {
+                <article>
+                  <a [href]="figura.url" target="_blank" rel="noopener" title="Abrir imagem em tamanho original">
+                    <img [src]="figura.url" [alt]="'Figura ' + ($index + 1) + ' da página ' + figura.pagina" />
+                  </a>
+                  <div>
+                    <strong>Página {{ figura.pagina }} · Figura {{ $index + 1 }}</strong>
+                    @if (figura.salva) {
+                      <p>Anexada à questão {{ figura.destino?.number }}.</p>
+                    } @else {
+                      <label>Destino
+                        <select [ngModel]="figura.destino" (ngModelChange)="figura.destino = $event; figura.incluir = !!$event && !$event.images.length">
+                          <option [ngValue]="null">Escolha a questão</option>
+                          @for (questao of draft.questions; track questao) {
+                            <option [ngValue]="questao">Questão {{ questao.number }}</option>
+                          }
+                        </select>
+                      </label>
+                      @if (figura.destino; as destino) {
+                        <p>{{ destino.statement.slice(0, 180) }}{{ destino.statement.length > 180 ? '…' : '' }}</p>
+                        @if (destino.images.length) { <small>Já possui {{ destino.images.length }} anexo(s).</small> }
+                      } @else if (figura.numero) {
+                        <p>Questão {{ figura.numero }} detectada no PDF. Confira se já está no rascunho.</p>
+                      }
+                      <label><input type="checkbox" [(ngModel)]="figura.incluir" [disabled]="!figura.destino" /> Incluir figura</label>
+                    }
+                  </div>
+                </article>
+              } @empty {
+                @if (!progressoFiguras()) { <p>Nenhuma figura identificada. Use “Recortar” no PDF para selecionar uma imagem manualmente.</p> }
+              }
+            </div>
+            <div class="rowx">
+              <button (click)="galeria.close()">{{ progressoFiguras() ? 'Cancelar leitura' : 'Fechar' }}</button>
+              <button class="primary" [disabled]="!!progressoFiguras() || !figurasSelecionadas.length" (click)="anexarFiguras(galeria)">
+                Anexar {{ figurasSelecionadas.length }} {{ figurasSelecionadas.length === 1 ? 'figura' : 'figuras' }}
+              </button>
+            </div>
+          </dialog>
           <dialog #lote (close)="limparLeitura()" class="lote" aria-labelledby="lote-titulo">
             <h2 id="lote-titulo">Importar questões</h2>
-            <p>Confira a divisão das questões e ajuste o texto à esquerda se necessário. Adicione as imagens manualmente.</p>
+            <p>Confira a divisão das questões e ajuste o texto à esquerda se necessário. Depois de adicionar as questões, use “Buscar figuras” para conferir as imagens.</p>
             @if (intervalo) {
               <div class="rowx send">
                 <label>Da página <input class="num" type="number" min="1" [(ngModel)]="primeira" [disabled]="!!progresso()" /></label>

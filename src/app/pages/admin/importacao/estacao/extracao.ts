@@ -17,7 +17,7 @@ function separarConteudo(texto: string) {
   return statement && alternatives.length >= 2 ? { statement, alternatives } : null;
 }
 
-const inicioQuestao = /^[ \t]*(?:quest[aã]o[ \t]*(?:n[º°o.]?[ \t]*)?(\d{1,4})\b[ \t]*[.:)–—-]?|(\d{1,4})[ \t]*(?:[):]|\.(?!\d)|[–—-](?=\s)))[ \t]*/gim;
+export const inicioQuestao = /^[ \t]*(?:quest[aã]o[ \t]*(?:n[º°o.]?[ \t]*)?(\d{1,4})\b[ \t]*[.:)–—-]?|(\d{1,4})[ \t]*(?:[):]|\.(?!\d)|[–—-](?=\s)))[ \t]*/gim;
 export function separarQuestoes(texto: string, existentes: Set<number>) {
   const fonte = texto.replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ');
   const marcas = [...fonte.matchAll(inicioQuestao)];

@@ -13,6 +13,7 @@ import {
   QuestionImageView,
   UpdateQuestionDraftCommand,
 } from 'src/app/interfaces/importacao';
+import { buscarFiguras, FiguraPdf } from './figuras';
 import { DocumentoComponent } from './documento.component';
 import { prepararPaginas, separarGabarito, separarQuestao, separarQuestoes } from './extracao';
 
@@ -21,6 +22,12 @@ type Question = UpdateQuestionDraftCommand & {
   needsReview: boolean;
   images: QuestionImageView[];
   topic?: string;
+};
+type Sugestao = FiguraPdf & {
+  url: string;
+  destino: Question | null;
+  incluir: boolean;
+  salva: boolean;
 };
 type Draft = Omit<ExamDraftReviewView, 'questions'> & { questions: Question[] };
 const api = environment.ApiUrl + '/importacao/provas';
@@ -70,6 +77,10 @@ export class EstacaoComponent implements OnDestroy {
   paginaLote: number | null = null;
   previa = separarQuestoes('', new Set());
   students = false;
+  readonly figuras = signal<Sugestao[]>([]);
+  readonly progressoFiguras = signal('');
+  readonly avisoFiguras = signal('');
+  private buscaFiguras?: AbortController;
   private dirty = false;
   private timer?: ReturnType<typeof setTimeout>;
   private pending?: Promise<boolean>;
@@ -342,7 +353,7 @@ export class EstacaoComponent implements OnDestroy {
     this.select(primeira);
     this.changed();
     this.message.set((novas.length === 1 ? '1 questão adicionada' : novas.length + ' questões adicionadas') +
-      ' ao rascunho. Confira o gabarito.');
+      ' ao rascunho. Confira o gabarito.' + (this.pdf ? ' Use “Buscar figuras” se houver imagens no PDF.' : ''));
   }
   transfer(index?: number) {
     const text = this.viewer?.selected();
@@ -463,23 +474,85 @@ export class EstacaoComponent implements OnDestroy {
     return true;
   }
 
+  get figurasSelecionadas() {
+    return this.figuras().filter(f => !f.salva && f.incluir && f.destino);
+  }
+  limparFiguras() {
+    this.buscaFiguras?.abort();
+    for (const figura of this.figuras()) URL.revokeObjectURL(figura.url);
+    this.figuras.set([]);
+    this.avisoFiguras.set('');
+    this.progressoFiguras.set('');
+  }
+  async procurarFiguras(dialog: HTMLDialogElement) {
+    const pdf = this.viewer?.pdf;
+    if (!pdf || !this.draft) return;
+    this.limparFiguras();
+    const { signal } = this.buscaFiguras = new AbortController();
+    const questoes = this.draft.questions;
+    dialog.showModal();
+    const falhas = await buscarFiguras(pdf, signal,
+      n => this.progressoFiguras.set('Lendo página ' + n + ' de ' + pdf.numPages + '…'),
+      figura => {
+        const candidatas = questoes.filter(q => q.number === figura.numero && !!q.statement.trim());
+        const destino = candidatas.length === 1 ? candidatas[0] : null;
+        this.figuras.update(lista => [...lista, {
+          ...figura, url: URL.createObjectURL(figura.png), destino,
+          incluir: !!destino && !destino.images.length, salva: false,
+        }]);
+      });
+    if (signal.aborted) return;
+    this.progressoFiguras.set('');
+    if (falhas.length) this.avisoFiguras.set('Leitura parcial. Confira o PDF a partir da página ' + falhas[0] + '.');
+  }
+  async anexarFiguras(dialog: HTMLDialogElement) {
+    const selecionadas = this.figurasSelecionadas;
+    if (!selecionadas.length || this.busy() || this.progressoFiguras()) return;
+    this.busy.set(true);
+    this.avisoFiguras.set('');
+    let enviadas = 0;
+    try {
+      if (!(await this.save())) {
+        this.avisoFiguras.set('Não foi possível salvar o rascunho. Confira os dados da prova e tente novamente.');
+        return;
+      }
+      for (const figura of selecionadas) {
+        this.progressoFiguras.set('Anexando figura ' + (enviadas + 1) + ' de ' + selecionadas.length + '…');
+        await this.enviarImagem(figura.destino!, figura.png);
+        figura.salva = true;
+        figura.incluir = false;
+        enviadas++;
+      }
+      dialog.close();
+      this.select(this.draft!.questions.indexOf(selecionadas[0].destino!));
+      this.message.set(enviadas === 1 ? '1 figura anexada ao rascunho.' : enviadas + ' figuras anexadas ao rascunho.');
+    } catch (error) {
+      this.avisoFiguras.set((error instanceof HttpErrorResponse && error.error?.message) ||
+        'Envio interrompido. Confira as figuras já anexadas antes de tentar novamente.');
+      void this.loadImages();
+    } finally {
+      this.progressoFiguras.set('');
+      this.busy.set(false);
+    }
+  }
+  private async enviarImagem(q: Question, blob: Blob) {
+    if (!q.id) throw new Error('Salve a questão antes de anexar.');
+    const base = this.provaId ? this.editUrl : api + '/' + this.draft!.importJobId + '/rascunho';
+    const data = new FormData();
+    data.append('file', blob, 'recorte.png');
+    const result = await firstValueFrom(this.http.post<ExamDraftReviewView>(
+      base + '/questoes/' + q.id + '/imagens', data,
+    ));
+    q.images = result.questions.find(x => x.id === q.id)!.images;
+  }
   async attach(blob: Blob) {
-    const d = this.draft!,
-      q = this.q;
+    const q = this.q;
     this.busy.set(true);
     try {
       if (this.pdf) q.sourcePageNumber ??= this.page;
       this.changed();
       if (!(await this.save())) return;
-      const data = new FormData();
-      data.append('file', blob, 'recorte.png');
-      const result = await firstValueFrom(
-        this.http.post<ExamDraftReviewView>(
-          (this.provaId ? this.editUrl : api + '/' + d.importJobId + '/rascunho') + '/questoes/' + q.id + '/imagens',
-          data,
-        ),
-      );
-      q.images = result.questions.find((x) => x.id === q.id)!.images;
+      await this.enviarImagem(q, blob);
       this.message.set('');
       void this.loadImages();
     } catch {
@@ -550,6 +623,7 @@ export class EstacaoComponent implements OnDestroy {
     return !this.busy() && ((await this.save()) || confirm('Sair e perder alterações não salvas?'));
   }
   private release() {
+    this.limparFiguras();
     Object.values(this.images()).forEach((url) => URL.revokeObjectURL(url));
     this.images.set({});
   }

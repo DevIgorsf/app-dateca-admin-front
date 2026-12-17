@@ -377,3 +377,35 @@ img {
     padding: 9px 5px;
   }
 }
+
+dialog.galeria {
+  width: min(870px, 95vw);
+  [role=alert] { color: #942e13; }
+  .lista-figuras {
+    max-height: 58vh;
+    overflow: auto;
+    margin-top: 14px;
+  }
+  article {
+    display: grid;
+    grid-template-columns: 40% 1fr;
+    gap: 18px;
+    padding: 16px 8px;
+    border-top: 1px solid #dbe2ec;
+    align-items: center;
+  }
+  img { max-height: 210px; cursor: zoom-in; }
+  label { margin-top: 8px; }
+  select {
+    font: inherit;
+    margin: 0 0 6px 6px;
+    padding: 6px;
+    border: 1px solid #b6c6da;
+    border-radius: 5px;
+    color: #164e97;
+    background: white;
+  }
+  @media (max-width: 620px) {
+    article { grid-template-columns: 1fr; }
+  }
+}
