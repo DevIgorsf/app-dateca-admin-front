@@ -43,6 +43,11 @@ export class UserService {
   private renewing?: Promise<string>;
   private expiresAt = 0;
 
+  get administradorSemMatricula() {
+    const usuario = this.usuarioSubject.value;
+    return usuario.role === 'ADMIN' && !!usuario.sub && !/^\d+$/.test(usuario.sub);
+  }
+
   get admin() {
     return this.usuarioSubject.value.role === 'ADMIN';
   }

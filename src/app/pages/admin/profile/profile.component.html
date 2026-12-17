@@ -8,6 +8,8 @@
       </header>
       @if (carregando) {
         <p role="status">Carregando perfil…</p>
+      } @else if (semMatricula) {
+        <p>Esta conta administrativa não possui matrícula de professor.</p>
       } @else if (perfil) {
         <form [formGroup]="dados" (ngSubmit)="salvar()">
           <div>

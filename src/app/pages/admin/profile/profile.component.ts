@@ -44,8 +44,11 @@ export class ProfileComponent implements OnInit {
   salvando = false;
   alterando = false;
 
+  readonly semMatricula = this.user.administradorSemMatricula;
+
   ngOnInit() {
-    this.carregar();
+    if (this.semMatricula) this.carregando = false;
+    else this.carregar();
   }
 
   carregar() {
