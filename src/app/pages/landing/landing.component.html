@@ -13,11 +13,11 @@
   <section class="hero">
     <div class="wrap split">
       <div>
-        <span class="label"><i class="bi bi-mortarboard"></i> Plataforma de avaliações</span>
-        <h1>Do PDF à prova<br><span>com correção automática.</span></h1>
-        <p>Importe uma prova, revise as questões extraídas pela IA e acompanhe os resultados da turma.</p>
+        <span class="label"><i class="bi bi-mortarboard"></i> Para professores e gestores</span>
+        <h1>Monte a prova.<br><span>Entenda os resultados.</span></h1>
+        <p>Selecione questões do banco ou importe um PDF. Com a correção automática, você vê quais tópicos retomar na próxima aula.</p>
         <div class="actions">
-          <a class="action" href="#como-funciona">Conhecer a plataforma</a>
+          <a class="action" href="#como-funciona">Como funciona</a>
           <button class="action primary" (click)="answer.set(null); demo.showModal()"><i class="bi bi-play-circle"></i> Testar uma questão</button>
         </div>
       </div>
@@ -40,9 +40,9 @@
     <small>Como funciona</small>
     <h2>Como aplicar uma avaliação na Dateca</h2>
     <ol>
-      <li><strong>Prepare a prova</strong>Cadastre as questões ou importe um PDF e confira o gabarito.</li>
-      <li><strong>Publique para os alunos</strong>Defina a disponibilidade da prova. Os alunos respondem pelo aplicativo.</li>
-      <li><strong>Confira os resultados</strong>Confira os acertos e a classificação da turma no ranking da prova.</li>
+      <li><strong>Escolha as questões</strong>Filtre o banco por matéria e dificuldade ou revise o enunciado e o gabarito das questões importadas.</li>
+      <li><strong>Defina as regras</strong>Escolha as datas de abertura e encerramento, o tempo de prova e quando os alunos poderão ver a nota.</li>
+      <li><strong>Planeje a revisão</strong>Compare os acertos por tópico e veja qual alternativa incorreta mais atraiu os alunos em cada questão.</li>
     </ol>
   </section>
   <section id="duvidas" class="wrap block">
@@ -50,7 +50,8 @@
     <h2>Perguntas frequentes</h2>
     <details><summary>Quem pode acessar o painel?</summary><p>Professores e administradores entram com o login e a senha fornecidos pela instituição. Alunos usam o aplicativo do aluno.</p></details>
     <details><summary>Posso revisar as questões extraídas pela IA?</summary><p>Sim. A importação gera um rascunho para você conferir e editar antes da publicação.</p></details>
-    <details><summary>Como os alunos acompanham o próprio desempenho?</summary><p>No aplicativo, os alunos podem consultar sua pontuação e comparar os resultados no ranking.</p></details>
+    <details><summary>Como a Dateca calcula a dificuldade das questões?</summary><p>A dificuldade é recalculada com base na taxa de acertos dos alunos. No banco, você pode consultar a origem da classificação de cada questão.</p></details>
+    <details><summary>Posso liberar o gabarito só no fim da prova?</summary><p>Sim. Ao montar a prova, defina uma data de encerramento e selecione a opção de liberar a nota e o gabarito após essa data.</p></details>
   </section>
 </main>
 <footer class="wrap bar"><a class="brand" href="#inicio"><i class="bi bi-stack"></i>DATECA</a><a routerLink="/login">Entrar no painel</a></footer>

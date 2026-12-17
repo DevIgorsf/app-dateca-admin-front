@@ -61,7 +61,7 @@ header .action { min-height: 42px; border-color: #426699; }
   grid-template-columns: 1fr 1fr;
   align-items: center;
   gap: 5%;
-  padding: clamp(76px, 8vw, 130px) 0;
+  padding: clamp(64px, 6vw, 96px) 0;
 }
 .label {
   width: fit-content;
@@ -77,7 +77,7 @@ header .action { min-height: 42px; border-color: #426699; }
 }
 h1, h2, h3 { color: white; font-weight: 700; letter-spacing: -.035em; line-height: 1.12; }
 h1 {
-  font-size: clamp(3rem, 5.15vw, 4.4rem);
+  font-size: clamp(2.5rem, 4.35vw, 3.75rem);
   margin: 24px 0 20px;
   span {
     color: #579cff;
@@ -127,7 +127,7 @@ dialog {
   .split, .grid, ol { grid-template-columns: 1fr; gap: 24px; }
   .split { max-width: 570px; gap: 56px; padding: 60px 0 84px; }
   .hero { background: radial-gradient(ellipse 80% 42% at 50% 72%, #153970, transparent); }
-  h1 { font-size: clamp(2rem, 11vw, 4.4rem); }
+  h1 { font-size: clamp(2rem, 9.5vw, 3.75rem); }
   .hero p { font-size: 1.125rem; }
   .block { padding: 50px 0; }
 }

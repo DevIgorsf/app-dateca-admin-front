@@ -1,29 +1,25 @@
-<div class="panel" role="group" aria-label="Exemplo de painel com dados fictícios">
-  <div class="top"><i class="bi bi-grid-fill"></i> Visão geral
+<div class="panel" role="group" aria-label="Exemplo de desempenho da turma">
+  <div class="top"><i class="bi bi-bar-chart-fill"></i> Desempenho da turma
     <small>Dados de exemplo</small>
   </div>
   <div class="metrics">
-    <div><i class="bi bi-people"></i>Alunos<b>1.248</b></div>
-    <div><i class="bi bi-file-earmark-text"></i>Provas<b>86</b></div>
-    <div><i class="bi bi-check2-circle"></i>Acertos<b>87%</b></div>
+    <div><i class="bi bi-people"></i>Alunos<b>{{ exam().students }}</b></div>
+    <div><i class="bi bi-file-earmark-text"></i>Questões<b>{{ exam().questions }}</b></div>
+    <div><i class="bi bi-check2-circle"></i>Média<b>{{ exam().average }} / {{ exam().questions }}</b></div>
   </div>
   <div class="chart">
-    <div class="heading">Desempenho
-      <select aria-label="Período do gráfico de exemplo" #range (change)="period.set(periods[range.selectedIndex])">
-        @for (item of periods; track item.name) { <option>{{item.name}}</option> }
+    <div class="heading">Acertos por tópico
+      <select aria-label="Prova de exemplo" #choice (change)="exam.set(exams[choice.selectedIndex])">
+        @for (item of exams; track item.name) { <option>{{ item.name }}</option> }
       </select>
     </div>
-    <div class="plot">
-      @for (tick of [100, 75, 50, 25, 0]; track tick) { <div>{{tick}}%</div> }
-      <svg viewBox="0 0 450 150" preserveAspectRatio="none" aria-hidden="true">
-        <defs><linearGradient id="fill" x2="0" y2="1">
-          <stop stop-color="#388cff" stop-opacity=".55"/><stop offset="1" stop-color="#388cff" stop-opacity=".02"/>
-        </linearGradient></defs>
-        <path [attr.d]="period().line + ' V150 H0 Z'" fill="url(#fill)"/>
-        <path [attr.d]="period().line" stroke="#559bff" stroke-width="3.5" fill="none"/>
-      </svg>
-    </div>
-    <div class="axis">@for (label of period().labels; track label) { <span>{{label}}</span> }</div>
+    @for (topic of exam().topics; track topic.name) {
+      <div class="topic">
+        <span>{{ topic.name }}</span>
+        <div class="track"><div [style.width.%]="topic.rate"></div></div>
+        <b>{{ topic.rate }}%</b>
+      </div>
+    }
   </div>
 </div>
-<div class="badge-card"><i class="bi bi-trophy-fill"></i><div>Ranking geral<b>1º lugar</b></div></div>
+<div class="badge-card" role="status"><i class="bi bi-book"></i><div>Menor taxa de acerto<b>{{ exam().topics[0].name }}</b></div></div>

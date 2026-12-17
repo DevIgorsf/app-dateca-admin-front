@@ -13,8 +13,11 @@ export class LandingComponent {
   readonly answer = signal<number | null>(null);
   readonly options = ['25%', '60%', '75%', '85%'];
   readonly resources = [
-    { icon: 'collection', title: 'Banco de questões', text: 'Organize as questões por matéria e monte quizzes e simulados para as suas turmas.' },
-    { icon: 'stars', title: 'Importação com IA', text: 'Envie uma prova em PDF. A IA extrai as questões e você revisa o conteúdo antes de publicar.' },
-    { icon: 'graph-up-arrow', title: 'Análise de desempenho', text: 'Veja quantas questões cada aluno acertou e compare os resultados no ranking da prova.' }
+    { icon: 'collection', title: 'Banco de questões', text: 'Encontre questões avulsas ou de provas anteriores e selecione as que vão entrar na nova avaliação.' },
+    { icon: 'stars', title: 'Importação com IA', text: 'Envie uma prova em PDF e confira as questões que a IA extraiu antes de publicar.' },
+    { icon: 'shuffle', title: 'Regras da prova', text: 'Limite o tempo de resposta e embaralhe a ordem das alternativas para cada aluno.' },
+    { icon: 'clipboard-data', title: 'Relatório por prova', text: 'Consulte a média e a mediana de acertos e identifique as questões que geraram mais erros.' },
+    { icon: 'bar-chart', title: 'Desempenho por tópico', text: 'Filtre por prova e período para descobrir em quais conteúdos a turma tem mais dificuldade.' },
+    { icon: 'download', title: 'Exportação de resultados', text: 'Baixe o relatório, o ranking da prova ou os dados por tópico em CSV ou Excel.' }
   ];
 }

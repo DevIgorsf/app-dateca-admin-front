@@ -7,11 +7,21 @@ import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class PreviewComponent {
-  readonly periods = [
-    { name: 'Últimos 7 dias', labels: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'],
-      line: 'M0 114 C32 114 40 69 75 74 S115 101 150 86 S196 33 225 40 S268 80 300 66 S342 17 375 28 S420 42 450 12' },
-    { name: 'Últimos 6 meses', labels: ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun'],
-      line: 'M0 76 C35 76 55 111 90 104 S154 40 180 46 S235 85 270 71 S329 33 360 38 S420 65 450 24' }
+  readonly exams = [
+    {
+      name: 'Matemática', students: 32, questions: 20, average: 14,
+      topics: [
+        { name: 'Frações', rate: 45 }, { name: 'Porcentagem', rate: 65 },
+        { name: 'Geometria', rate: 80 }, { name: 'Equações', rate: 90 }
+      ]
+    },
+    {
+      name: 'Português', students: 28, questions: 16, average: 12,
+      topics: [
+        { name: 'Concordância', rate: 56 }, { name: 'Pontuação', rate: 72 },
+        { name: 'Interpretação', rate: 82 }, { name: 'Ortografia', rate: 90 }
+      ]
+    }
   ];
-  readonly period = signal(this.periods[0]);
+  readonly exam = signal(this.exams[0]);
 }

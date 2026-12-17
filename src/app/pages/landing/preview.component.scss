@@ -14,7 +14,7 @@
 }
 
 .panel { padding: 4%; }
-.top, .heading, .badge-card, .axis, .plot div {
+.top, .heading, .badge-card {
   display: flex;
   align-items: center;
 }
@@ -43,7 +43,7 @@ b { display: block; color: white; }
   background: #16253d;
 }
 .chart { padding: 4% 5% 5% 4%; }
-.heading, .axis { justify-content: space-between; }
+.heading { justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 select {
   font-size: .75rem;
   font-weight: 400;
@@ -54,19 +54,21 @@ select {
   border-radius: 6px;
   cursor: pointer;
 }
-.plot, .axis { font-size: .75rem; color: #a8b9d1; }
-.plot {
-  margin: 6% 1% 3%;
-  height: clamp(116px, 10vw, 160px);
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  div { height: 0; }
-  div::after { content: ''; position: absolute; right: 0; left: 40px; border-top: 1px dashed #324665; }
+.topic {
+  display: grid;
+  grid-template-columns: 7em 1fr 3em;
+  align-items: center;
+  gap: 10px;
+  margin: 20px 0 10px;
+  color: #d5e1f6;
+  b { text-align: right; }
+  &:nth-child(2) .track div { background: #ffbf65; }
 }
-svg { position: absolute; inset: 0 0 0 40px; height: 100%; width: calc(100% - 40px); overflow: visible; }
-.axis { margin-left: 7%; }
+.track {
+  background: #2a405f;
+  border-radius: 8px;
+  div { height: 10px; border-radius: inherit; background: linear-gradient(90deg, #347cff, #70bfff); }
+}
 .badge-card {
   position: absolute;
   right: -7%;
@@ -82,10 +84,12 @@ svg { position: absolute; inset: 0 0 0 40px; height: 100%; width: calc(100% - 40
 }
 @media(max-width: 540px) {
   :host { margin-right: 0; font-size: .75rem; }
-  .badge-card { right: -2%; bottom: -13%; padding: 6px 10px; }
+  .badge-card { right: -2%; padding: 6px 10px; }
   .metrics div { padding: 8%; }
   .metrics i { margin-right: 4px; font-size: .875rem; }
   .heading { font-size: .875rem; }
-  .axis { margin-left: 12%; }
-  .plot { margin-top: 10%; margin-bottom: 5%; }
+  .top { flex-wrap: wrap; font-size: .875rem; }
+  .metrics i { display: block; }
+  .metrics b { font-size: 1.05rem; }
+  .badge-card { bottom: -40px; }
 }
