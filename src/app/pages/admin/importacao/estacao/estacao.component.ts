@@ -465,8 +465,8 @@ export class EstacaoComponent implements OnDestroy {
       this.pdf = undefined;
       this.message.set(publish ? 'Prova publicada com sucesso.' : '');
       await this.list();
-    } catch (e: any) {
-      this.message.set(e.error?.message || 'Falha ao publicar. Seu rascunho foi mantido.');
+    } catch (e) {
+      this.message.set((e instanceof HttpErrorResponse && e.error?.message) || 'Falha ao publicar. Seu rascunho foi mantido.');
     } finally {
       this.busy.set(false);
     }

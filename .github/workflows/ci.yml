@@ -12,6 +12,7 @@ jobs:
           node-version: 24.16.0
           cache: npm
       - run: npm ci
+      - run: npm run lint
       - run: npm run build
       - run: npx tsc --noEmit -p tsconfig.spec.json
       - name: Verificar URL de produção

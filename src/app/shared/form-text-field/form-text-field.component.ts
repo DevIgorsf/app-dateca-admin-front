@@ -1,5 +1,5 @@
 import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
-import { FormControl, FormControlName } from '@angular/forms';
+import { FormControl } from '@angular/forms';
 
 @Component({
     selector: 'app-form-text-field',

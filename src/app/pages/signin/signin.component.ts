@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { NotificationService } from 'src/app/service/notification.service';
 import { AuthService } from 'src/app/service/auth/auth.service';
@@ -13,7 +13,7 @@ import { isServicoIndisponivel, SERVICO_INDISPONIVEL_MENSAGEM } from 'src/app/se
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class SigninComponent implements OnInit {
+export class SigninComponent {
 
   login = '';
   password = '';
@@ -29,7 +29,6 @@ export class SigninComponent implements OnInit {
     private toastr: NotificationService
   ) {}
 
-  ngOnInit(): void {}
 
   toggleTheme() {
     this.themeService.toggle();
