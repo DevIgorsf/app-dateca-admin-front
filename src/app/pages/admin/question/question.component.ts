@@ -8,7 +8,8 @@ import { TabelaPaginada } from 'src/app/shared/tabela-paginada';
 import { Dificuldade, QuestaoBanco } from 'src/app/interfaces/banco-questoes';
 import { isServicoIndisponivel } from 'src/app/service/http-error.util';
 import { NotificationService } from 'src/app/service/notification.service';
-import { BancoPagina, QuestionService } from 'src/app/service/question/question.service';
+import { TurmasService, Detalhe, Turma } from '../turmas/turmas.service';
+import { BancoPagina, Montagem, QuestionService } from 'src/app/service/question/question.service';
 
 type Origem = '' | QuestaoBanco['origem'];
 
@@ -42,6 +43,34 @@ export class QuestionComponent {
   readonly ocupada = signal(false);
   readonly aviso = signal('');
   readonly publicada = signal('');
+  readonly turmaPublicada = signal('');
+  private turmasApi = inject(TurmasService);
+  readonly turmas = signal<Turma[]>([]);
+  readonly destino = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('turma') ?? '');
+  readonly previa = signal<Detalhe | null>(null);
+  readonly erroTurma = signal('');
+
+  constructor() {
+    this.turmasApi.listar().subscribe({
+      next: lista => {
+        this.turmas.set(lista.filter(t => t.ativa));
+        if (this.destino()) this.escolher(this.destino());
+      },
+      error: () => this.erroTurma.set('Não foi possível carregar as turmas. Recarregue a página.'),
+    });
+  }
+
+  escolher(id: string) {
+    this.destino.set(id);
+    this.previa.set(null);
+    this.erroTurma.set('');
+    if (!id || id === 'todos') return;
+    this.turmasApi.detalhe(id).subscribe({
+      next: dados => { if (this.destino() === id) this.previa.set(dados); },
+      error: () => { if (this.destino() === id) this.erroTurma.set('Turma indisponível. Confira a seleção.'); }
+    });
+  }
+
   readonly colunas = computed(() => ['selecionar', ...this.displayedColumns]);
 
   selecionada(q: QuestaoBanco) {
@@ -102,14 +131,26 @@ export class QuestionComponent {
     }
     this.ocupada.set(true);
     this.aviso.set('');
-    this.service.publicarProva({
+    const destino = this.destino();
+    const alunos = this.previa()?.alunos ?? [];
+    if (!destino || (destino !== 'todos' && !alunos.length)) {
+      this.ocupada.set(false);
+      this.aviso.set('Escolha os destinatários da prova.');
+      return;
+    }
+    const pedido: Montagem = {
       titulo: campo('titulo'), disciplina: campo('disciplina'), dificuldade: campo('nivel') as Dificuldade,
       dataAbertura: campo('abertura') || null, dataEncerramento: campo('fim') || null,
       duracaoMinutos: Number(campo('duracao')) || null, gabaritoAoFinal: dados.has('modo'),
       embaralharAlternativas: dados.has('embaralhar'),
       questoes: this.selecionadas().map(({ id, origem }) => ({ id, origem })),
-    }).subscribe({
+    };
+    const publicar = destino === 'todos' ? this.service.publicarProva(pedido)
+      : this.turmasApi.aplicar(destino, pedido, alunos.map(a => a.id));
+    publicar.subscribe({
       next: prova => {
+        this.turmaPublicada.set(destino === 'todos' ? '' : destino);
+        this.escolher('');
         this.ocupada.set(false);
         this.publicada.set(prova.titulo);
         this.montando.set(false);
@@ -121,7 +162,7 @@ export class QuestionComponent {
       },
       error: erro => {
         this.ocupada.set(false);
-        this.aviso.set(erro.error?.message || 'Não foi possível publicar. Confira as datas e a seleção.');
+        this.aviso.set(erro.error?.message || erro.error?.mensagem || 'Não foi possível publicar. Confira as datas e a seleção.');
       },
     });
   }

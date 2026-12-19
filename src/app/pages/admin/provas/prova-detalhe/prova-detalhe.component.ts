@@ -98,6 +98,7 @@ export class ProvaDetalheComponent {
     switch (visibilidade) {
       case 'TODOS': return 'Todos';
       case 'AMIGOS': return 'Amigos';
+      case 'TURMA': return 'Turma';
       case 'GRUPO': return 'Grupo';
       default: return visibilidade;
     }

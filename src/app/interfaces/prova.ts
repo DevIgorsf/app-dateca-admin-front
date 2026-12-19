@@ -1,5 +1,5 @@
 export type ProvaStatus = 'Rascunho' | 'Agendado' | 'Ativo' | 'Encerrado';
-export type ProvaVisibilidade = 'TODOS' | 'AMIGOS' | 'GRUPO';
+export type ProvaVisibilidade = 'TODOS' | 'AMIGOS' | 'GRUPO' | 'TURMA';
 
 /** Itens de GET /prova/admin */
 export interface ProvaAdminResumo {

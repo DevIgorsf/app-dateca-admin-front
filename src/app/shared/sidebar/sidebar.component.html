@@ -55,6 +55,12 @@
         </span>
       </a>
     </li>
+    <li class="sidebar-item sidebar-item--green" [ngClass]="{ 'active': turmas.isActive }">
+      <a class="sidebar-link" routerLink="/admin/turmas" routerLinkActive #turmas="routerLinkActive" aria-label="Turmas">
+        <span class="sidebar-item__icon"><i class="bi bi-people-fill"></i></span>
+        @if (sidebarExpanded) { <span class="sidebar-item__title">Turmas</span> }
+      </a>
+    </li>
     <li class="sidebar-item sidebar-item--pink" [ngClass]="{ 'active': prova.isActive }">
       <a class="sidebar-link" [routerLink]="usuario()?.role === 'PROFESSOR' ? '/admin/montar-prova' : '/admin/prova'" routerLinkActive #prova="routerLinkActive">
         <span class="sidebar-item__icon">

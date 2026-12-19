@@ -1,5 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { EditorialComponent } from './editorial.component';
+import { TurmasService } from '../turmas/turmas.service';
 import { ExportarComponent } from 'src/app/shared/exportacao/exportar.component';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatPaginatorModule } from '@angular/material/paginator';
@@ -36,6 +37,7 @@ describe('QuestionComponent', () => {
   let fixture: ComponentFixture<QuestionComponent>;
   let component: QuestionComponent;
   let service: jasmine.SpyObj<QuestionService>;
+  let turmas: jasmine.SpyObj<TurmasService>;
   let toastr: jasmine.SpyObj<NotificationService>;
 
   beforeEach(async () => {
@@ -44,6 +46,8 @@ describe('QuestionComponent', () => {
       content: BANCO.slice(0, 10), totalElements: 12, number: 0, size: 10,
       materias: ['Algoritmos', 'Banco de dados', 'Redes'], totalQuestoes: 12,
     }));
+    turmas = jasmine.createSpyObj<TurmasService>('TurmasService', ['listar', 'detalhe', 'aplicar']);
+    turmas.listar.and.returnValue(of([]));
     toastr = jasmine.createSpyObj<NotificationService>('NotificationService', ['success', 'error']);
 
     await TestBed.configureTestingModule({
@@ -51,6 +55,7 @@ describe('QuestionComponent', () => {
       imports: [EditorialComponent, ExportarComponent, MatTableModule, MatSortModule, MatPaginatorModule, RouterLink],
       providers: [
         provideRouter([]), provideHttpClient(),
+        { provide: TurmasService, useValue: turmas },
         provideNoopAnimations(),
         { provide: QuestionService, useValue: service },
         { provide: NotificationService, useValue: toastr },
@@ -114,6 +119,8 @@ describe('QuestionComponent', () => {
     const form: HTMLFormElement = fixture.nativeElement.querySelector('.montagem form');
     form.querySelector<HTMLInputElement>('[name=titulo]')!.value = 'P1';
     form.querySelector<HTMLInputElement>('[name=disciplina]')!.value = 'Redes';
+    component.escolher('todos');
+    fixture.detectChanges();
     service.publicarProva.and.returnValue(of({ id: 'p1', titulo: 'P1', totalQuestoes: 2 }));
     component.publicar(form);
     expect(service.publicarProva).toHaveBeenCalledWith(jasmine.objectContaining({
@@ -122,6 +129,27 @@ describe('QuestionComponent', () => {
     }));
     expect(component.selecionadas()).toEqual([]);
     expect(component.publicada()).toBe('P1');
+  });
+
+  it('exige a prévia e envia apenas os destinatários da turma na publicação privada', () => {
+    component.montando.set(true);
+    component.alternar(BANCO[0]);
+    fixture.detectChanges();
+    const form: HTMLFormElement = fixture.nativeElement.querySelector('.montagem form');
+    form.querySelector<HTMLInputElement>('[name=titulo]')!.value = 'P1';
+    form.querySelector<HTMLInputElement>('[name=disciplina]')!.value = 'Redes';
+    component.publicar(form);
+    expect(turmas.aplicar).not.toHaveBeenCalled();
+    const turma = { id: 't1', nome: 'A', periodo: '2027', ativa: true, disciplina: 'Redes', convite: null, validade: null };
+    turmas.detalhe.and.returnValue(of({ turma, alunos: [{id: 'a1', nome: 'Ana'}], historico: [], aplicacoes: [] }));
+    turmas.aplicar.and.returnValue(of({ id: 'p1', titulo: 'P1', totalQuestoes: 1 }));
+    component.turmas.set([turma]);
+    component.escolher('t1');
+    fixture.detectChanges();
+    component.publicar(form);
+    expect(turmas.aplicar).toHaveBeenCalledWith('t1', jasmine.objectContaining({titulo: 'P1'}), ['a1']);
+    expect(service.publicarProva).not.toHaveBeenCalled();
+    expect(component.turmaPublicada()).toBe('t1');
   });
 
   it('lista as matérias sem repetir, em ordem alfabética', () => {

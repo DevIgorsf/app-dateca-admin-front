@@ -1,0 +1,86 @@
+import { Component, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { RouterLink, ActivatedRoute } from '@angular/router';
+import { FormsModule } from '@angular/forms';
+import { firstValueFrom } from 'rxjs';
+import { Aluno, Aplicacao, Detalhe, Turma, TurmasService } from './turmas.service';
+
+@Component({
+  selector: 'app-turmas',
+  imports: [FormsModule, RouterLink, DatePipe],
+  templateUrl: './turmas.component.html',
+  styleUrl: './turmas.component.scss'
+})
+export class TurmasComponent {
+  private service = inject(TurmasService);
+  turmas = signal<Turma[]>([]);
+  atual = signal<Detalhe | null>(null);
+  ocupado = signal(false);
+  aviso = signal('');
+  copiado = signal(false);
+  validade = '';
+  dados = { nome: '', periodo: '', disciplina: '' };
+  situacoes: Record<string, string> = { CONVOCADO: 'Convocado', INICIADO: 'Iniciado', ENTREGUE: 'Entregue',
+    AUTOMATICO: 'Enviado automaticamente', DISPENSADO: 'Dispensado', AUSENTE: 'Ausente' };
+  confirmar?: () => void;
+  pergunta = '';
+
+  constructor() {
+    this.carregar(inject(ActivatedRoute).snapshot.queryParamMap.get('turma'));
+  }
+
+  private async executar(acao: () => Promise<void>) {
+    if (this.ocupado()) return;
+    this.ocupado.set(true);
+    this.aviso.set('');
+    this.copiado.set(false);
+    try { await acao(); }
+    catch (e) {
+      const erro = e as { error?: { message?: string; mensagem?: string } };
+      this.aviso.set(erro.error?.message || erro.error?.mensagem || 'Não foi possível concluir. Atualize a turma e tente novamente.');
+    } finally { this.ocupado.set(false); }
+  }
+
+  private async atualizar(id?: string | null) {
+    const turmas = await firstValueFrom(this.service.listar());
+    this.turmas.set(turmas);
+    const alvo = id && turmas.some(t => t.id === id) ? id : turmas[0]?.id;
+    this.atual.set(alvo ? await firstValueFrom(this.service.detalhe(alvo)) : null);
+    this.validade = '';
+  }
+
+  carregar(id?: string | null) { return this.executar(() => this.atualizar(id)); }
+
+  criar(modal: HTMLDialogElement) {
+    return this.executar(async () => {
+      const nova = await firstValueFrom(this.service.criar(this.dados));
+      modal.close();
+      this.dados = { nome: '', periodo: '', disciplina: '' };
+      await this.atualizar(nova.id);
+    });
+  }
+
+  async copiar(codigo: string, campo: HTMLInputElement) {
+    try { await navigator.clipboard.writeText(codigo); this.copiado.set(true); }
+    catch { campo.select(); this.aviso.set('Código selecionado. Use a opção de copiar do navegador.'); }
+  }
+
+  alterar(caminho: string, metodo: 'POST' | 'DELETE' | 'PUT', body?: object) {
+    const id = this.atual()!.turma.id;
+    return this.executar(async () => {
+      await firstValueFrom(this.service.alterar(id, caminho, metodo, body));
+      await this.atualizar(id);
+    });
+  }
+
+  pedir(modal: HTMLDialogElement, pergunta: string, caminho: string, metodo: 'POST' | 'DELETE' | 'PUT', body?: object) {
+    this.pergunta = pergunta;
+    this.confirmar = () => { modal.close(); void this.alterar(caminho, metodo, body); };
+    modal.showModal();
+  }
+
+  novos(prova: Aplicacao, alunos: Aluno[]) {
+    const ids = new Set(prova.participantes.map(a => a.id));
+    return alunos.filter(a => !ids.has(a.id));
+  }
+}

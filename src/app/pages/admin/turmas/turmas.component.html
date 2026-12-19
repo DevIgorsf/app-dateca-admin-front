@@ -1,0 +1,104 @@
+<header class="linha">
+  <div><h1 class="app-page__title">Turmas</h1><p class="app-page__subtitle">Gerencie matrículas e acompanhe as entregas.</p></div>
+  <button class="btn btn-primary" [disabled]="ocupado()" (click)="nova.showModal()">+ Nova turma</button>
+</header>
+@if (aviso() && !nova.open) { <p class="alert alert-warning" role="alert">{{ aviso() }}</p> }
+@if (ocupado()) { <p role="status">Atualizando turmas…</p> }
+<fieldset class="grade" [disabled]="ocupado()">
+  <nav aria-label="Minhas turmas">
+    @for (t of turmas(); track t.id) {
+      <button [class.ativa]="t.id === atual()?.turma?.id" (click)="carregar(t.id)">
+        <strong>{{ t.nome }}</strong><small>{{ t.disciplina }} · {{ t.periodo }}{{ t.ativa ? '' : ' · Arquivada' }}</small>
+      </button>
+    } @empty {
+      @if (!ocupado()) { <p>Crie uma turma para convidar alunos e aplicar provas privadas.</p> }
+    }
+  </nav>
+  @if (atual(); as d) {
+    @let turma = d.turma;
+    <div>
+      <section class="app-surface">
+        <div class="linha">
+          <div><h2>{{ turma.nome }}</h2><small>{{ turma.disciplina }} · {{ turma.periodo }}</small></div>
+          <div class="acoes">
+            <button class="btn btn-sm btn-outline-secondary" (click)="carregar(turma.id)">Atualizar</button>
+            <button class="btn btn-sm btn-outline-secondary" (click)="pedir(confirmacao, turma.ativa ? 'Arquivar a turma e revogar o convite? As provas já distribuídas continuam disponíveis.' : 'Reativar esta turma?', '/arquivo?arquivada=' + turma.ativa, 'PUT')">{{ turma.ativa ? 'Arquivar' : 'Reativar' }}</button>
+          </div>
+        </div>
+        @if (turma.ativa) {
+          <h3>Convite de matrícula</h3>
+          @if (turma.convite; as codigo) {
+            <small>Válido até {{ turma.validade | date:'dd/MM/yyyy' }}. O aluno deve colar o código em Minhas turmas.</small>
+            <div class="acoes">
+              <input class="form-control codigo" #campo readonly aria-label="Código do convite" [value]="codigo">
+              <button class="btn btn-outline-primary" (click)="copiar(codigo,campo)">{{ copiado() ? 'Copiado' : 'Copiar código' }}</button>
+              <button class="btn btn-outline-danger" (click)="pedir(confirmacao,'Revogar o convite? Os alunos matriculados permanecem na turma.', '/convite','DELETE')">Revogar</button>
+            </div>
+          }
+          <div class="acoes">
+            <label>Validade do novo convite<input type="date" class="form-control" [(ngModel)]="validade"></label>
+            <button class="btn btn-primary" [disabled]="!validade" (click)="turma.convite ? pedir(confirmacao,'Substituir o código atual? O anterior deixará de funcionar.', '/convite','POST',{validade}) : alterar('/convite','POST',{validade})">{{ turma.convite ? 'Substituir código' : 'Gerar convite' }}</button>
+          </div>
+        }
+      </section>
+      <section class="app-surface">
+        <div class="linha">
+          <h2>Alunos ({{ d.alunos.length }})</h2>
+          @if (turma.ativa && d.alunos.length) {
+            <a class="btn btn-primary" routerLink="/admin/montar-prova" [queryParams]="{turma: turma.id}">Montar prova para a turma</a>
+          }
+        </div>
+        @for (a of d.alunos; track a.id) {
+          <div class="linha item"><span>{{ a.nome }} <small>· {{ a.id.slice(0,8) }}</small></span>
+            @if (turma.ativa) { <button class="btn btn-sm btn-outline-danger" (click)="pedir(confirmacao,'Remover ' + a.nome + ' da turma? As convocações anteriores serão mantidas.', '/alunos/' + a.id,'DELETE')">Remover</button> }
+          </div>
+        } @empty { <p>Aguardando matrículas.</p> }
+        <details><summary>Histórico de matrículas</summary>
+          @for (mov of d.historico; track $index) { <p>{{ mov.data | date:'dd/MM/yyyy HH:mm' }} · {{ mov.nome }} · {{ mov.entrada ? 'Entrada' : 'Saída' }}</p> }
+        </details>
+      </section>
+      <h2>Provas aplicadas</h2>
+      @for (p of d.aplicacoes; track p.id) {
+        <section class="app-surface">
+          <div class="linha"><h2>{{ p.titulo }}</h2><strong>{{ p.status }}</strong></div>
+          <small>Versão {{ p.versao }} · {{ (p.abertura | date:'dd/MM/yyyy') || 'Abertura imediata' }} · {{ p.encerramento ? 'Até ' + (p.encerramento | date:'dd/MM/yyyy') : 'Sem encerramento' }} · {{ p.minutos ? p.minutos + ' min' : 'Sem cronômetro' }} · Uma tentativa · {{ p.gabaritoAoFinal ? 'Correção ao encerrar' : 'Correção ao entregar' }}</small>
+          <p class="resumo"><strong>{{ p.entregas }} de {{ p.elegiveis }} entregas</strong> · {{ p.adesao === null ? 'Sem alunos elegíveis' : p.adesao + '% de adesão' }} · {{ p.ausentes }} ausências · {{ p.participantes.length - p.elegiveis }} dispensas</p>
+          <details><summary>Conferir participantes e dispensas</summary>
+            @for (a of p.participantes; track a.id) {
+              <div class="linha item">
+                <div>{{ a.nome }} · {{ a.id.slice(0,8) }}<small>Inclusão em {{ a.inclusao | date:'dd/MM/yyyy HH:mm' }} pelo usuário {{ a.responsavel }}</small></div>
+                <span>{{ situacoes[a.situacao] }}</span>
+                @if (turma.ativa && p.status !== 'Encerrado' && a.situacao === 'CONVOCADO') {
+                  <button class="btn btn-sm btn-outline-secondary" (click)="pedir(confirmacao,'Dispensar ' + a.nome + ' desta prova? O aluno perderá o acesso e sairá do cálculo de adesão.', '/aplicacoes/'+p.id+'/alunos/'+a.id,'DELETE')">Dispensar</button>
+                }
+              </div>
+            }
+            @if (turma.ativa && p.status !== 'Encerrado') {
+              @for (a of novos(p,d.alunos); track a.id) {
+                <div class="linha item">{{ a.nome }} · Matrícula posterior
+                  <button class="btn btn-sm btn-outline-primary" (click)="pedir(confirmacao,'Incluir ' + a.nome + ' nesta aplicação e enviar um aviso?', '/aplicacoes/'+p.id+'/alunos/'+a.id,'POST')">Incluir na prova</button>
+                </div>
+              }
+            }
+          </details>
+        </section>
+      } @empty { <p>Nenhuma prova aplicada nesta turma.</p> }
+    </div>
+  }
+</fieldset>
+<dialog #nova aria-label="Nova turma">
+  <h2>Nova turma</h2>
+  <form #form="ngForm" (ngSubmit)="criar(nova)">
+    <label>Nome da turma<input class="form-control" required name="nome" maxlength="120" [(ngModel)]="dados.nome" placeholder="Ex. Turma A"></label>
+    <label>Disciplina<input class="form-control" required name="disciplina" maxlength="120" [(ngModel)]="dados.disciplina"></label>
+    <label>Período<input class="form-control" required name="periodo" maxlength="60" [(ngModel)]="dados.periodo" placeholder="Ex. 2027.1"></label>
+    @if (aviso()) { <p role="alert">{{ aviso() }}</p> }
+    <div class="acoes"><button class="btn btn-outline-secondary" type="button" (click)="nova.close()">Cancelar</button>
+      <button class="btn btn-primary" [disabled]="ocupado() || form.invalid">Criar turma</button></div>
+  </form>
+</dialog>
+<dialog #confirmacao aria-label="Confirmar alteração">
+  <p>{{ pergunta }}</p>
+  <div class="acoes"><button class="btn btn-outline-secondary" (click)="confirmacao.close()">Cancelar</button>
+    <button class="btn btn-primary" (click)="confirmar?.()">Confirmar</button></div>
+</dialog>

@@ -27,6 +27,11 @@ const routes: Routes = [
     component: AdminComponent,
     children: [
       {
+        path: 'turmas',
+        title: 'DATECA | Turmas',
+        loadComponent: () => import('./turmas/turmas.component').then(m => m.TurmasComponent),
+      },
+      {
         path: 'dashboard',
         component: DashboardComponent,
       },

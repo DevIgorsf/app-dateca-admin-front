@@ -20,7 +20,9 @@
   </div>
   @if (publicada()) {
     <p class="alert alert-success" role="status">Prova “{{ publicada() }}” publicada.
-      <a routerLink="/admin/desempenho">Acompanhar desempenho</a>
+      @if (turmaPublicada()) {
+        <a routerLink="/admin/turmas" [queryParams]="{turma: turmaPublicada()}">Acompanhar entregas</a>
+      } @else { <a routerLink="/admin/desempenho">Acompanhar desempenho</a> }
     </p>
   }
 
@@ -100,8 +102,31 @@
         </div>
         <label><input type="checkbox" name="embaralhar" checked> Embaralhar alternativas por aluno</label>
         <label><input type="checkbox" name="modo" #modo (change)="adiar.set(modo.checked)"> Liberar nota e gabarito só após o encerramento</label>
-        <p>Visibilidade para todos os alunos. Sem data de abertura, a prova começa ao publicar.</p>
-        <button class="btn btn-primary" type="submit" [disabled]="!selecionadas().length || ocupada()">Publicar prova</button>
+        <label>Destinatários
+          <select class="form-select" required name="destino" (change)="escolher($any($event.target).value)">
+            <option value="" [selected]="!destino()">Escolha o público</option>
+            @for (turma of turmas(); track turma.id) {
+              <option [value]="turma.id" [selected]="destino() === turma.id">{{ turma.nome }} · {{ turma.disciplina }} · {{ turma.periodo }}</option>
+            }
+            <option value="todos" [selected]="destino() === 'todos'">Todos os alunos da plataforma</option>
+          </select>
+        </label>
+        <a class="ms-2" routerLink="/admin/turmas">Gerenciar turmas</a>
+        @if (erroTurma()) { <p role="alert">{{ erroTurma() }}</p> }
+        @if (destino() === 'todos') {
+          <p>Prova pública. Todos os alunos da plataforma poderão acessá-la.</p>
+        } @else if (previa(); as d) {
+          <p>Prova privada · {{ d.turma.nome }} · {{ d.alunos.length }} destinatário(s)
+            <button type="button" class="btn btn-sm btn-outline-primary" (click)="escolher(destino())">Atualizar prévia</button>
+          </p>
+          @if (d.alunos.length) {
+            <details open><summary>Conferir destinatários</summary>
+              @for (a of d.alunos; track a.id) { <div>{{ a.nome }} · {{ a.id.slice(0,8) }}</div> }
+            </details>
+          } @else { <p>A turma precisa de alunos matriculados para receber a prova.</p> }
+        }
+        <p>Uma tentativa por aluno. Sem data de abertura, a prova começa ao publicar.</p>
+        <button class="btn btn-primary" type="submit" [disabled]="!selecionadas().length || ocupada() || (destino() !== 'todos' && !previa()?.alunos?.length)">Publicar prova</button>
       </fieldset>
     </form>
     @if (aviso()) { <p class="text-danger mt-2" role="alert">{{ aviso() }}</p> }

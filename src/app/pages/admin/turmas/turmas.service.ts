@@ -1,0 +1,36 @@
+import { inject, Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { environment } from 'src/environments/environment';
+import type { Montagem } from 'src/app/service/question/question.service';
+
+export interface Turma {
+  id: string; nome: string; disciplina: string; periodo: string; ativa: boolean;
+  convite: string | null; validade: string | null;
+}
+export interface Aluno { id: string; nome: string }
+export interface Aplicacao {
+  id: string; titulo: string; status: string; abertura: string | null; encerramento: string | null;
+  minutos: number | null; gabaritoAoFinal: boolean; versao: number;
+  elegiveis: number; entregas: number; ausentes: number; adesao: number | null;
+  participantes: (Aluno & { situacao: string; inclusao: string; responsavel: number })[];
+}
+export interface Detalhe {
+  turma: Turma; alunos: Aluno[]; aplicacoes: Aplicacao[];
+  historico: { nome: string; entrada: boolean; data: string }[];
+}
+
+@Injectable({ providedIn: 'root' })
+export class TurmasService {
+  private http = inject(HttpClient);
+  private api = environment.ApiUrl + '/turmas';
+  listar() { return this.http.get<Turma[]>(this.api); }
+  detalhe(id: string) { return this.http.get<Detalhe>(this.api + '/' + id); }
+  criar(dados: Pick<Turma, 'nome' | 'disciplina' | 'periodo'>) { return this.http.post<Turma>(this.api, dados); }
+  alterar(id: string, caminho: string, metodo: 'POST' | 'DELETE' | 'PUT', body?: object) {
+    return this.http.request<void>(metodo, this.api + '/' + id + caminho, { body });
+  }
+  aplicar(id: string, prova: Montagem, destinatarios: string[]) {
+    return this.http.post<{id: string; titulo: string; totalQuestoes: number}>(
+      this.api + '/' + id + '/aplicacoes', { prova, destinatarios });
+  }
+}
