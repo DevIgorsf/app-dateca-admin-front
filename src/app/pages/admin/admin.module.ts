@@ -1,3 +1,4 @@
+import { EditorialComponent } from './question/editorial.component';
 import { ExportarComponent } from 'src/app/shared/exportacao/exportar.component';
 import { NgModule } from '@angular/core';
 import { AsyncPipe, CommonModule, NgFor } from '@angular/common';
@@ -60,7 +61,7 @@ import { provideAppCharts } from 'src/app/shared/charts/chart-theme';
     RankingComponent,
     ProfileComponent,
   ],
-  imports: [ExportarComponent,
+  imports: [EditorialComponent, ExportarComponent,
     ProvaRelatorioComponent,
     CommonModule,
     AdminRoutingModule,

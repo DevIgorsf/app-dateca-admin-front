@@ -1,3 +1,5 @@
+import { Candidato, editorialUrl } from '../../question/editorial.component';
+import { QuestionService } from 'src/app/service/question/question.service';
 import { Component, HostListener, OnDestroy, ViewChild, inject, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { NgTemplateOutlet } from '@angular/common';
@@ -332,6 +334,54 @@ export class EstacaoComponent implements OnDestroy {
     }
     this.changed();
   }
+  private banco = inject(QuestionService);
+  buscaBanco = '';
+  resultados = signal<Candidato[]>([]);
+  buscando = signal(false);
+  avisoBanco = signal('');
+
+  async pesquisar(comparar = false) {
+    this.buscando.set(true);
+    this.resultados.set([]);
+    this.avisoBanco.set('');
+    try {
+      const texto = [this.q.sharedText?.text, this.q.statement].filter(Boolean).join('\n\n');
+      const itens: Candidato[] = comparar
+        ? await firstValueFrom(this.http.post<Candidato[]>(editorialUrl + '/semelhantes', { texto, ignorar: this.provaId }))
+        : (await firstValueFrom(this.banco.getBanco({ page: 0, size: 20, sort: 'padrao,desc',
+            busca: this.buscaBanco.trim(), materia: '', origem: '', dificuldade: '' }))).content
+          .map(q => ({ ...q, titulo: q.tituloProva }));
+      this.resultados.set(itens);
+      if (!itens.length) this.avisoBanco.set(comparar ? 'Nenhum enunciado com pelo menos 65% de semelhança.' : 'Nenhuma questão encontrada.');
+    } catch { this.avisoBanco.set('Não foi possível consultar o banco. Tente novamente.'); }
+    finally { this.buscando.set(false); }
+  }
+
+  async reutilizar(item: Candidato, modal: HTMLDialogElement) {
+    if (!this.draft || this.busy()) return;
+    this.busy.set(true);
+    try {
+      if (!await this.save()) {
+        this.avisoBanco.set('Salve o rascunho antes de incluir outra questão.');
+        return;
+      }
+      const vazio = this.campoInicialVazio;
+      const url = editorialUrl + '/' + item.id + '/reutilizar/' + this.draft.importJobId;
+      const copia = await firstValueFrom(this.http.post<ExamDraftReviewView>(url, {},
+        { params: this.provaId ? { provaId: this.provaId } : {} }));
+      this.draft.questions = copia.questions;
+      if (vazio && copia.questions.length === 2) {
+        this.draft.questions.shift();
+        this.draft.questions[0].number = 1;
+      }
+      this.select(this.draft.questions.length - 1);
+      this.changed();
+      modal.close();
+      this.message.set(await this.save() ? 'Questão adicionada. Confira o conteúdo e o gabarito.' : 'Questão incluída. Salve as alterações pendentes.');
+    } catch { this.avisoBanco.set('Não foi possível confirmar a cópia. Confira o rascunho antes de tentar novamente.'); }
+    finally { this.busy.set(false); }
+  }
+
   private get campoInicialVazio() {
     const q = this.q;
     return this.draft!.questions.length === 1 && q.number === 1 && !q.statement.trim() &&

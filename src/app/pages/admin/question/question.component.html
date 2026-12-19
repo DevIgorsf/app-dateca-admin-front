@@ -27,7 +27,7 @@
   <div class="question__filtros" role="search" aria-label="Filtrar questões">
     <label class="question__busca">
       Buscar
-      <input class="form-control" type="search" placeholder="Enunciado ou título da prova"
+      <input class="form-control" type="search" placeholder="Enunciado, prova ou classificação"
         [value]="busca()" (input)="busca.set($any($event.target).value); tabela.primeiraPagina()">
     </label>
     <label>
@@ -107,6 +107,12 @@
     @if (aviso()) { <p class="text-danger mt-2" role="alert">{{ aviso() }}</p> }
   </section>
 
+  <app-editorial #editor [disciplinas]="materias()" [admin]="usuario()?.role === 'ADMIN'" (salvo)="tabela.recarregar()" />
+  <div class="d-flex flex-wrap gap-2 my-3">
+    <button class="btn btn-outline-primary" (click)="editor.abrir([])">Central de correções</button>
+    <button class="btn btn-outline-primary" [disabled]="!selecionadas().length || ocupada()" (click)="editor.abrir(selecionadas(), true)">Classificar seleção ({{ selecionadas().length }})</button>
+    @if (selecionadas().length && !montando()) { <button class="btn btn-link" (click)="selecionadas.set([])">Limpar seleção</button> }
+  </div>
   <p class="question__contagem" aria-live="polite">
     @if (tabela.carregando()) {
       Carregando questões...
@@ -142,7 +148,8 @@
 
     <ng-container matColumnDef="materia">
       <th mat-header-cell *matHeaderCellDef mat-sort-header> Matéria </th>
-      <td mat-cell *matCellDef="let element">{{ element.materia || '—' }}</td>
+      <td mat-cell *matCellDef="let element">{{ element.ficha?.disciplina || element.materia || '—' }}
+        <small class="question__nota">{{ element.ficha?.especialidade }}{{ element.ficha?.especialidade && element.ficha?.assunto ? ' › ' : '' }}{{ element.ficha?.assunto }}</small></td>
     </ng-container>
 
     <ng-container matColumnDef="enunciado">
@@ -175,6 +182,11 @@
       <th mat-header-cell *matHeaderCellDef mat-sort-header> Acerto </th>
       <td mat-cell *matCellDef="let element" class="question__acerto">
         {{ percentual(element.taxaAcerto) }}
+        @if (element.respostas >= 10 && element.taxaAcerto != null && (element.taxaAcerto <= 0.2 || element.taxaAcerto >= 0.95)) {
+          <small class="question__nota" title="Pelo menos 10 respostas e acerto até 20% ou a partir de 95%">⚠ Acerto atípico</small>
+        }
+        @if (element.pendencias) { <small class="question__nota">{{ element.pendencias }} relato(s) em aberto</small> }
+        @if (!element.ficha?.resolucao?.trim()) { <small class="question__nota">Sem resolução</small> }
         <small class="question__nota">
           {{ element.respostas }} {{ element.respostas === 1 ? 'resposta' : 'respostas' }}
         </small>
@@ -184,6 +196,7 @@
     <ng-container matColumnDef="acoes">
       <th mat-header-cell *matHeaderCellDef> Ações</th>
       <td mat-cell *matCellDef="let element">
+        <button class="btn btn-sm btn-outline-primary me-2" (click)="editor.abrir([element])">Analisar</button>
         @if (element.provaId) {
           @if (usuario()?.role === 'PROFESSOR') {
             <a routerLink="/admin/desempenho" [queryParams]="{ prova: element.provaId }">Ver relatório</a>

@@ -109,11 +109,34 @@
               <button [disabled]="!viewer?.pdf" (click)="abrirLote(lote, true)" aria-haspopup="dialog">Ler PDF inteiro</button>
               <button [disabled]="!viewer?.pdf" (click)="procurarFiguras(galeria)" aria-haspopup="dialog">Buscar figuras</button>
             }
+            <button aria-haspopup="dialog" (click)="bancoModal.showModal(); pesquisar()">Banco de questões</button>
             <button (click)="paste = ''">Colar questão</button>
             <button aria-label="Excluir questão" aria-haspopup="dialog" (click)="exclusao.showModal()">
               <mat-icon>delete_outline</mat-icon>
             </button>
           </div>
+          <dialog #bancoModal class="lote" aria-labelledby="titulo-banco" (cancel)="(busy() || buscando()) && $event.preventDefault()">
+            <h2 id="titulo-banco">Banco de questões</h2>
+            <p>Consulte até 20 resultados por busca. A cópia será adicionada ao final para revisão.</p>
+            <div class="rowx">
+              <input type="search" aria-label="Buscar no banco" placeholder="Enunciado, prova ou assunto" [(ngModel)]="buscaBanco"
+                     (keydown.enter)="!buscando() && pesquisar()">
+              <button [disabled]="buscando()" (click)="pesquisar()">Buscar</button>
+              <button [disabled]="buscando() || !q.statement.trim()" (click)="pesquisar(true)">Comparar enunciado atual</button>
+              <button class="push" [disabled]="buscando()" (click)="bancoModal.close()">Fechar</button>
+            </div>
+            @if (buscando()) { <p role="status">Buscando…</p> }
+            @if (avisoBanco()) { <p role="status">{{ avisoBanco() }}</p> }
+            @for (item of resultados(); track item.id) {
+              <hr>
+              <div class="rowx">
+                <strong>{{ item.titulo || 'Avulsa' }} · Nº {{ item.numero }}</strong>
+                @if (item.percentual) { <span>{{ item.percentual === 100 ? 'Texto idêntico' : item.percentual + '% semelhante' }}</span> }
+                <button class="push" (click)="reutilizar(item,bancoModal)">Adicionar cópia</button>
+              </div>
+              <p>{{ item.enunciado }}</p>
+            }
+          </dialog>
           <dialog #galeria class="galeria" aria-labelledby="figuras-titulo"
             (close)="limparFiguras()" (cancel)="busy() && $event.preventDefault()">
             <h2 id="figuras-titulo">Figuras do PDF</h2>
@@ -284,6 +307,7 @@
                 ></textarea>
               </label>
               <div class="rowx">
+                <button aria-haspopup="dialog" (click)="bancoModal.showModal(); pesquisar()">Banco de questões</button>
             <button (click)="paste = null">Cancelar</button
                 ><button class="primary" (click)="apply()">Substituir enunciado e alternativas</button>
               </div>

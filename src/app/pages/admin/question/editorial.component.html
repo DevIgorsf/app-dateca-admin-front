@@ -1,0 +1,66 @@
+<dialog #modal aria-labelledby="titulo-editorial" (cancel)="ocupada() && $event.preventDefault()">
+  <header>
+    <h2 id="titulo-editorial">{{ !lista.length ? 'Central de correções' : lote ? 'Classificar seleção' : 'Análise da questão' }}</h2>
+    <button type="button" class="btn btn-outline-secondary" [disabled]="ocupada()" (click)="modal.close()">Fechar</button>
+  </header>
+  @if (ocupada()) { <p role="status">Aguarde…</p> }
+  @if (aviso()) { <p role="alert">{{ aviso() }}</p> }
+  <fieldset [disabled]="ocupada()">
+    @if (lista.length) {
+      @if (lote) {
+        <p>Você vai substituir a classificação de {{ lista.length }} questão(ões). Campos vazios apagam os valores anteriores. Resoluções e referências serão mantidas.</p>
+        <details><summary>Ver seleção</summary>@for (q of lista; track q.id) { <p>{{ q.enunciado }}</p> }</details>
+      } @else {
+        <p>{{ lista[0].enunciado }}</p>
+        <h3>Comparação de enunciados</h3>
+        @for (s of similares(); track s.id) {
+          <details><summary>{{ s.percentual === 100 ? 'Texto idêntico' : s.percentual + '% semelhante' }} · {{ s.titulo || 'Avulsa' }} · Nº {{ s.numero }}</summary>
+            <p>{{ s.enunciado }}</p>
+          </details>
+        } @empty {
+          @if (!ocupada() && !aviso()) { <p>Nenhum outro enunciado com 65% ou mais de semelhança.</p> }
+        }
+      }
+      <h3>Classificação</h3>
+      <small>Disciplina › Especialidade › Assunto</small>
+      <div class="campos">
+        <datalist id="disciplinas-editoriais">
+          @for (nome of disciplinas(); track nome) { <option [value]="nome"></option> }
+        </datalist>
+        <label>Disciplina<input list="disciplinas-editoriais" class="form-control" maxlength="100" [(ngModel)]="ficha.disciplina"></label>
+        <label>Especialidade<input class="form-control" maxlength="100" [(ngModel)]="ficha.especialidade"></label>
+        <label>Assunto<input class="form-control" maxlength="100" [(ngModel)]="ficha.assunto"></label>
+      </div>
+      @if (!lote) {
+        <label>Comentário ou resolução<textarea class="form-control" rows="5" maxlength="10000" [(ngModel)]="ficha.resolucao"></textarea></label>
+        <label>Referências bibliográficas<textarea class="form-control" rows="2" maxlength="3000" [(ngModel)]="ficha.referencia"></textarea></label>
+        <small>O aluno verá esses textos junto com a correção.</small>
+      }
+      @if (ficha.especialidade.trim() && !ficha.disciplina.trim()) { <p>Informe a disciplina da especialidade.</p> }
+      <footer><button class="btn btn-primary" [disabled]="!!ficha.especialidade.trim() && !ficha.disciplina.trim()" (click)="salvar()">Salvar classificação{{ lote ? '' : ' e textos' }}</button></footer>
+    } @else {
+      <label>Situação<select class="form-select" [(ngModel)]="estado" (ngModelChange)="carregar()">
+        @for (e of estados; track e) { <option [value]="e">{{ nomes[$index] }}</option> }
+      </select></label>
+      @for (r of relatos(); track r.id) {
+        <article>
+          <strong>#{{ r.id }} · {{ r.titulo || 'Avulsa' }} · {{ r.motivo }}</strong>
+          <p>{{ r.descricao }}</p>
+          <details><summary>Conferir enunciado</summary><p>{{ r.enunciado }}</p></details>
+          @if (admin()) {
+            <a target="_blank" rel="noopener" [routerLink]="r.provaId ? ['/admin/prova',r.provaId] : ['/admin/questao/editar-questao',r.questao]">Abrir {{ r.provaId ? 'prova' : 'questão' }} em outra aba</a>
+            <label>Parecer<textarea class="form-control" maxlength="1200" [(ngModel)]="r.parecer"></textarea></label>
+            <small>Atualizar a situação não altera a questão.</small>
+            <footer>
+              @for (e of estados; track e) {
+                @if (e !== estado) {
+                  <button class="btn btn-outline-primary" [disabled]="!r.parecer?.trim()" (click)="decidir(r,e)">{{ ['Reabrir','Iniciar análise','Resolver','Descartar'][$index] }}</button>
+                }
+              }
+            </footer>
+          } @else { <p>{{ r.parecer }}</p> }
+        </article>
+      } @empty { @if (!ocupada() && !aviso()) { <p>Nenhum relato nesta situação.</p> } }
+    }
+  </fieldset>
+</dialog>

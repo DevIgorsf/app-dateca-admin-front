@@ -42,7 +42,7 @@ export class QuestionComponent {
   readonly ocupada = signal(false);
   readonly aviso = signal('');
   readonly publicada = signal('');
-  readonly colunas = computed(() => this.montando() ? ['selecionar', ...this.displayedColumns] : this.displayedColumns);
+  readonly colunas = computed(() => ['selecionar', ...this.displayedColumns]);
 
   selecionada(q: QuestaoBanco) {
     return this.selecionadas().some(item => item.id === q.id && item.origem === q.origem);

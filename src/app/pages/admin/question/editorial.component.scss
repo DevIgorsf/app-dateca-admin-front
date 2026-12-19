@@ -1,0 +1,11 @@
+dialog { width:min(95vw, 740px); max-height:88dvh; padding:24px; background:var(--app-bg,white); color:var(--app-text,#203049); border:none; border-radius:16px; overflow-wrap:anywhere }
+dialog::backdrop { background:#09172899 }
+header, footer, .campos { display:flex; align-items:center; gap:12px; flex-wrap:wrap }
+header { justify-content:space-between; margin-bottom:18px }
+footer { justify-content:flex-end; margin-top:18px }
+h2 { font-size:1.3rem; margin:0 }
+h3 { font-size:1rem; margin-top:20px }
+article, details { padding:12px 0; border-top:1px solid #8999b544 }
+label { display:block; margin:10px 0; flex:1 1 155px }
+p { white-space:pre-wrap; margin:10px 0 }
+summary { cursor:pointer }
