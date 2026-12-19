@@ -27,6 +27,12 @@ const routes: Routes = [
     component: AdminComponent,
     children: [
       {
+        path: 'taxonomia',
+        title: 'DATECA | Taxonomia',
+        canActivate: [adminOnly],
+        loadComponent: () => import('./taxonomia/taxonomia.component').then(m => m.TaxonomiaComponent),
+      },
+      {
         path: 'turmas',
         title: 'DATECA | Turmas',
         loadComponent: () => import('./turmas/turmas.component').then(m => m.TurmasComponent),

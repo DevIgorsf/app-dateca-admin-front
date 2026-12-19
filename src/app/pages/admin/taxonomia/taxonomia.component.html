@@ -1,0 +1,74 @@
+<div class="app-page">
+  <header>
+    <div>
+      <h1 class="app-page__title">Taxonomia</h1>
+      <p class="app-page__subtitle">Organize os nomes usados no banco, na prática e nos relatórios.</p>
+    </div>
+    <a routerLink="/admin/questao" class="btn btn-outline-primary">Banco de questões</a>
+  </header>
+  @if (erro()) { <p role="alert" class="alert alert-warning">{{ erro() }} <button class="btn btn-link" (click)="carregar()">Atualizar</button></p> }
+  <p role="status">{{ ocupado() ? 'Atualizando catálogo…' : aviso() }}</p>
+  <fieldset [disabled]="ocupado()">
+    <nav aria-label="Níveis da taxonomia">
+      @for (n of niveis; track n.id) {
+        <button class="btn" [class.btn-primary]="nivel() === n.id" [attr.aria-pressed]="nivel() === n.id" (click)="trocar(n.id)">{{ n.nome }}</button>
+      }
+      <small>Versão {{ catalogo().versao }}</small>
+    </nav>
+    <div class="grade">
+      <section class="app-surface">
+        <label>Buscar por nome ou sinônimo<input class="form-control" type="search" [ngModel]="busca()" (ngModelChange)="busca.set($event)"></label>
+        <div class="lista">
+          @for (t of visiveis(); track t.id) {
+            <button class="termo" [class.ativo]="t.id === selecionado()" (click)="selecionar(t.id)">
+              <span>{{ t.nome }}</span><small>#{{ t.id }}</small>
+            </button>
+          } @empty { <p>Nenhum termo encontrado neste nível.</p> }
+        </div>
+        <label>Novo termo<input class="form-control" maxlength="100" [(ngModel)]="novo"></label>
+        <button class="btn btn-outline-primary" [disabled]="!novo.trim()" (click)="carregar('',{nivel:nivel(),nome:novo},'Termo disponível no catálogo.')">Adicionar termo</button>
+      </section>
+      <section class="app-surface">
+        @if (atual(); as t) {
+          <small>Identificador #{{ t.id }}</small>
+          <h2>{{ t.nome }}</h2>
+          <p>Nomes aceitos no banco</p>
+          @for (n of t.nomes; track n) { <span class="nome">{{ n }}</span> }
+          @if (previa(); as p) {
+            <div class="previa">
+              <h3>Mesclar “{{ t.nome }}” em “{{ alvo()?.nome }}”?</h3>
+              <p>Fichas editoriais afetadas — <b>{{ p.fichas }}</b></p>
+              <p>Respostas reagrupadas na leitura atual — <b>{{ p.respostas }}</b></p>
+              <p>Todos os nomes passam a apontar para #{{ p.destino }}. Os textos originais, as notas e os rótulos históricos serão preservados.</p>
+              <div class="acoes">
+                <button class="btn btn-outline-secondary" (click)="previa.set(null)">Cancelar</button>
+                <button class="btn btn-primary" (click)="carregar('/mesclar',p,'Termos mesclados. O histórico foi preservado.')">Confirmar mesclagem</button>
+              </div>
+            </div>
+          } @else {
+            <label>Novo nome ou sinônimo<input class="form-control" maxlength="100" [(ngModel)]="nome"></label>
+            <div class="acoes">
+              <button class="btn btn-primary" [disabled]="!nome.trim()" (click)="carregar('/'+t.id+'/nomes',{nome,principal:false},'Sinônimo adicionado.')">Adicionar sinônimo</button>
+              <button class="btn btn-outline-secondary" [disabled]="!nome.trim()" (click)="carregar('/'+t.id+'/nomes',{nome,principal:true},'Nome atualizado. O anterior continua disponível na busca.')">Usar como principal</button>
+            </div>
+            <hr>
+            <h3>Mesclar termos</h3>
+            <label>Manter o termo
+              <select class="form-select" [ngModel]="destino()" (ngModelChange)="destino.set($event)">
+                <option [ngValue]="null">Selecione outro termo deste nível</option>
+                @for (d of termos(); track d.id) {
+                  @if (d.id !== t.id) { <option [ngValue]="d.id">{{ d.nome }} · #{{ d.id }}</option> }
+                }
+              </select>
+            </label>
+            <button class="btn btn-outline-primary" [disabled]="!destino()" (click)="simular()">Conferir impacto</button>
+          }
+        } @else {
+          <h2>Selecione um termo</h2>
+          <p>Adicione sinônimos para que nomes diferentes levem ao mesmo tópico. Para reunir dois cadastros existentes, confira o impacto antes de mesclar.</p>
+          <p>A classificação histórica de cada resposta permanece disponível.</p>
+        }
+      </section>
+    </div>
+  </fieldset>
+</div>

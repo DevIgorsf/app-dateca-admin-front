@@ -4,7 +4,7 @@
     <div>
       <h1 class="app-page__title">Questões</h1>
       <p class="app-page__subtitle">
-        Questões das provas cadastradas e questões avulsas. A dificuldade é recalculada pelos acertos dos alunos.
+        Questões das provas cadastradas e questões avulsas. As taxas das provas incluem entregas, quiz e simulados. Nas avulsas, contam as respostas diretas. Revisões do caderno ficam de fora.
       </p>
     </div>
     @if (tabela.pagina()?.totalElements && !tabela.carregando()) { <app-exportar [dados]="exportar" /> }
@@ -13,6 +13,7 @@
               (click)="montando.set(!montando()); publicada.set('')">
         <i class="bi bi-journal-plus me-2" aria-hidden="true"></i>{{ montando() ? 'Recolher montador' : 'Montar prova' }}
       </button>
+    @if (usuario()?.role === 'ADMIN') { <a class="btn btn-outline-primary" routerLink="/admin/taxonomia">Taxonomia</a> }
     <a class="btn btn-outline-primary" routerLink="/admin/questao/adicionar-questao">
       <i class="bi bi-plus-lg me-2"></i>Nova questão
     </a>

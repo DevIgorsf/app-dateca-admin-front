@@ -1,0 +1,16 @@
+header, nav, .acoes, .termo { display:flex; align-items:center; flex-wrap:wrap; gap:.7rem }
+header, .termo { justify-content:space-between }
+nav { margin-bottom:1rem }
+nav small { margin-left:auto }
+.grade { display:grid; grid-template-columns:minmax(260px,2fr) minmax(320px,3fr); gap:1rem; max-width:1120px }
+section { padding:1.25rem; min-width:0; overflow-wrap:anywhere }
+label { display:block; margin:.75rem 0 }
+input,select { margin-top:.35rem }
+.lista { max-height:42vh; overflow:auto }
+.termo { background:none; border:0; border-bottom:1px solid #8999b533; width:100%; text-align:left; padding:.7rem; color:inherit }
+.ativo,.termo:hover,.nome,.previa { background:#498ef81c; border-radius:8px }
+.nome { display:inline-block; margin:0 .35rem .35rem 0; padding:.3rem .65rem }
+.previa { padding:1rem; margin-top:1rem }
+h2 { font-size:1.35rem }
+h3 { font-size:1.1rem }
+@media(max-width:760px) { .grade { grid-template-columns:1fr } .lista { max-height:28vh } }

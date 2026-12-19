@@ -11,8 +11,9 @@ export class DesempenhoService {
   private readonly http = inject(HttpClient);
 
   /** Mesma consulta da evolução do aluno, filtrada pelas provas que o usuário pode ver. */
-  topicos(semanas: number, provaId: string | null): Observable<Evolucao> {
+  topicos(semanas: number, provaId: string | null, atual = false): Observable<Evolucao> {
     let params = new HttpParams().set('semanas', semanas);
+    if (atual) params = params.set('atual', true);
     if (provaId) params = params.set('provaId', provaId);
     return this.http.get<Evolucao>(`${API}/topicos`, { params });
   }

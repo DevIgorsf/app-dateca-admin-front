@@ -38,6 +38,7 @@
         <small>O aluno verá esses textos junto com a correção.</small>
       }
       @if (ficha.especialidade.trim() && !ficha.disciplina.trim()) { <p>Informe a disciplina da especialidade.</p> }
+      <small>Salvar aprova a classificação para novas respostas. A leitura atualizada usa o assunto, depois a especialidade e a disciplina. O histórico continua disponível.</small>
       <footer><button class="btn btn-primary" [disabled]="!!ficha.especialidade.trim() && !ficha.disciplina.trim()" (click)="salvar()">Salvar classificação{{ lote ? '' : ' e textos' }}</button></footer>
     } @else {
       <button class="btn btn-outline-primary" (click)="historicoAberto() ? carregar() : consultarHistorico()">

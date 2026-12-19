@@ -27,7 +27,20 @@
         }
       </select>
     </label>
+    <label class="evolucao__periodo">
+      <span>Classificação</span>
+      <select class="form-select" [value]="atual() ? 'atual' : 'historico'" [disabled]="carregando()"
+              (change)="atual.set($any($event.target).value === 'atual'); carregar()">
+        <option value="historico">Na data da resposta</option>
+        <option value="atual">Taxonomia atual</option>
+      </select>
+    </label>
   </div>
+  <p class="fontes">
+    @if (atual()) { As mesmas respostas estão agrupadas pelos nomes atuais. O histórico foi preservado. }
+    @else { Cada resposta mantém a classificação registrada na época. }
+    Provas, quiz e simulados entram no cálculo. Revisões do caderno ficam de fora.
+  </p>
 
   @if (provaId(); as id) {
     <section aria-label="Relatório da prova">
@@ -70,6 +83,12 @@
         </div>
       </section>
 
+      <label class="filtro-topico">Filtrar gráfico e tabela por tópico
+        <select class="form-select" [value]="filtroTopico()" (change)="filtroTopico.set($any($event.target).value)">
+          <option value="">Todos os tópicos</option>
+          @for (opcao of dados.topicos; track opcao.topico) { <option [value]="opcao.topico">{{ opcao.topico }}</option> }
+        </select>
+      </label>
       @if (grafico(); as config) {
         <section class="desempenho__grafico app-surface" aria-label="Taxa de acerto por tópico">
           <div [style.height.px]="alturaGrafico()">
@@ -91,7 +110,7 @@
             </tr>
           </thead>
           <tbody>
-            @for (topico of dados.topicos; track topico.topico) {
+            @for (topico of filtrados(); track topico.topico) {
               <tr>
                 <th scope="row">{{ topico.topico }}</th>
                 <td class="num">{{ topico.total }}</td>

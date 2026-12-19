@@ -32,7 +32,7 @@ const TENDENCIAS: Record<Tendencia, { icone: string; rotulo: string }> = {
   styleUrl: './desempenho-turma.component.scss',
 })
 export class DesempenhoTurmaComponent {
-  readonly exportar = () => planilha(this.evolucao()!, this.provaId());
+  readonly exportar = () => planilha({ ...this.evolucao()!, topicos: this.filtrados() }, this.provaId(), this.atual());
 
   private readonly service = inject(DesempenhoService);
   private readonly theme = inject(ThemeService);
@@ -40,18 +40,24 @@ export class DesempenhoTurmaComponent {
   readonly periodos = [4, 8, 12, 26, 52];
   readonly referencia = TAXA_REFERENCIA;
   readonly semanas = signal(12);
+  readonly atual = signal(false);
   readonly provaId = signal<string | null>(null);
   readonly provas = signal<ProvaFiltro[]>([]);
+  readonly filtroTopico = signal('');
+  readonly filtrados = computed(() => {
+    const lista = this.evolucao()?.topicos ?? [];
+    return this.filtroTopico() ? lista.filter(t => t.topico === this.filtroTopico()) : lista;
+  });
   readonly evolucao = signal<Evolucao | null>(null);
   readonly carregando = signal(true);
   readonly erro = signal(false);
 
   /** Lê o tema para redesenhar com as cores certas quando ele muda. */
   readonly grafico = computed(() => {
-    const topicos = this.evolucao()?.topicos ?? [];
+    const topicos = this.filtrados();
     return topicos.length ? graficoDaTurma(topicos, this.theme.theme()) : null;
   });
-  readonly alturaGrafico = computed(() => (this.evolucao()?.topicos.length ?? 0) * ALTURA_POR_TOPICO + 56);
+  readonly alturaGrafico = computed(() => this.filtrados().length * ALTURA_POR_TOPICO + 56);
 
   readonly porcentagem = porcentagem;
 
@@ -82,9 +88,10 @@ export class DesempenhoTurmaComponent {
   }
 
   carregar(): void {
+    this.filtroTopico.set('');
     this.carregando.set(true);
     this.erro.set(false);
-    this.service.topicos(this.semanas(), this.provaId()).subscribe({
+    this.service.topicos(this.semanas(), this.provaId(), this.atual()).subscribe({
       next: evolucao => {
         this.evolucao.set(evolucao);
         this.carregando.set(false);

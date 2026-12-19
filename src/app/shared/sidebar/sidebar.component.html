@@ -45,6 +45,14 @@
         </span>
       </a>
     </li>
+    @if (usuario()?.role === 'ADMIN') {
+      <li class="sidebar-item sidebar-item--green" [ngClass]="{ 'active': taxonomia.isActive }">
+        <a class="sidebar-link" routerLink="/admin/taxonomia" routerLinkActive #taxonomia="routerLinkActive" aria-label="Taxonomia">
+          <span class="sidebar-item__icon"><i class="bi bi-diagram-3"></i></span>
+          @if (sidebarExpanded) { <span class="sidebar-item__title">Taxonomia</span> }
+        </a>
+      </li>
+    }
     <li class="sidebar-item sidebar-item--amber" [ngClass]="{ 'active': question.isActive }">
       <a class="sidebar-link" routerLink="/admin/questao" routerLinkActive #question="routerLinkActive">
         <span class="sidebar-item__icon">

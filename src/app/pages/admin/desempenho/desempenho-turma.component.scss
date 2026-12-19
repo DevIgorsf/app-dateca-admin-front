@@ -94,3 +94,8 @@
     font-variant-numeric: tabular-nums;
   }
 }
+
+.fontes { font-size:.9rem; line-height:1.5; margin: .75rem 0 1rem }
+
+.filtro-topico { display:block; margin:1rem 0; font-size:.92rem }
+.filtro-topico select { display:block; width:min(100%,360px); border:1px solid #8999b577; padding:.55rem; border-radius:7px; margin-top:.3rem }

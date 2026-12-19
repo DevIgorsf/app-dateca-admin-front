@@ -53,8 +53,8 @@ export function relatorio(r: ProvaRelatorio): Planilha {
       r.mediaAcertos, r.medianaAcertos, r.menorAcerto, r.maiorAcerto, percentual(r.taxaAcertoGeral), r.submissoesDesatualizadas]) };
 }
 
-export function desempenho(e: Evolucao, id: string | null): Planilha {
-  return { nome: 'desempenho-' + (id || 'geral'), colunas: ['Tópico', 'Semana inicial', 'Semana final',
+export function desempenho(e: Evolucao, id: string | null, atual = false): Planilha {
+  return { nome: 'desempenho-' + (id || 'geral') + (atual ? '-atual' : '-historico'), colunas: ['Tópico', 'Semana inicial', 'Semana final',
     'Alunos', 'Respostas', 'Acertos', 'Acertos (%)', 'Tendência', 'Variação (p.p.)'],
     linhas: e.topicos.map(t => [t.topico, e.semanaInicial, e.semanaFinal, t.alunos, t.total, t.acertos,
       percentual(t.taxa), t.tendencia, percentual(t.variacao)]) };
