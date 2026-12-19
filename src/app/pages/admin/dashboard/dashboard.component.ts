@@ -1,3 +1,4 @@
+import { UserService } from 'src/app/service/auth/user.service';
 import { CourseService } from 'src/app/service/course/course.service';
 import { Component, OnInit, ChangeDetectionStrategy, effect, inject } from '@angular/core';
 import { ProfessorService } from 'src/app/service/professor/professor.service';
@@ -16,6 +17,7 @@ import { cssToken, themedChartOptions } from 'src/app/shared/charts/chart-theme'
     standalone: false
 })
 export class DashboardComponent implements OnInit {
+  readonly admin = inject(UserService).admin;
   course: string = '0';
   professor: string = '0';
   question: string = '0';
@@ -40,6 +42,7 @@ export class DashboardComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    if (!this.admin) return;
     this.courseService.getCourseData().subscribe(data => {
       this.course = String(data);
     })

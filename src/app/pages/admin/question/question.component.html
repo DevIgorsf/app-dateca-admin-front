@@ -204,6 +204,7 @@
             <a [routerLink]="['/admin/prova', element.provaId]">Ver prova</a>
           }
         } @else {
+          @if (element.editavel) {
           <div class="question__acoes">
             <a routerLink="/admin/questao/editar-questao/{{element.id}}" aria-label="Editar questão">
               <i class="bi bi-pencil-square text-success mx-2"></i>
@@ -212,6 +213,7 @@
               <i class="bi bi-trash-fill text-danger mx-2"></i>
             </button>
           </div>
+          }
         }
       </td>
     </ng-container>

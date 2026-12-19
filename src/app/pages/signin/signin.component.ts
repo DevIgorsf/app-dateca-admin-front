@@ -1,5 +1,6 @@
 import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { destinoImportacao } from 'src/app/service/auth/auth.guard';
+import { ActivatedRoute, Router } from '@angular/router';
 import { NotificationService } from 'src/app/service/notification.service';
 import { AuthService } from 'src/app/service/auth/auth.service';
 import { ThemeService } from 'src/app/service/theme/theme.service';
@@ -15,6 +16,7 @@ import { isServicoIndisponivel, SERVICO_INDISPONIVEL_MENSAGEM } from 'src/app/se
 })
 export class SigninComponent {
 
+  private readonly route = inject(ActivatedRoute);
   login = '';
   password = '';
 
@@ -37,7 +39,8 @@ export class SigninComponent {
   logIn() {
     this.authService.autenticar(this.login, this.password).subscribe(
       () => {
-        this.router.navigate(['admin/dashboard']);
+        const destino = this.route.snapshot.queryParamMap.get('destino');
+        void this.router.navigateByUrl(destinoImportacao(destino) ? destino : '/admin/dashboard');
       },
       (error) => {
         if (isServicoIndisponivel(error)) {

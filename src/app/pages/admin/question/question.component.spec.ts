@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { EditorialComponent } from './editorial.component';
 import { ExportarComponent } from 'src/app/shared/exportacao/exportar.component';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatPaginatorModule } from '@angular/material/paginator';
@@ -15,7 +17,7 @@ function questao(parcial: Partial<QuestaoBanco>): QuestaoBanco {
   return {
     id: '1', origem: 'AVULSA', numero: 1, provaId: null, tituloProva: null, enunciado: 'Enunciado',
     materia: 'Redes', dificuldadeDeclarada: 'Médio', dificuldadeCalibrada: null, dificuldadeEfetiva: 'Médio',
-    respostas: 0, acertos: 0, taxaAcerto: null, ...parcial,
+    respostas: 0, acertos: 0, taxaAcerto: null, editavel: parcial.origem !== 'PROVA', ...parcial,
   };
 }
 
@@ -46,9 +48,9 @@ describe('QuestionComponent', () => {
 
     await TestBed.configureTestingModule({
       declarations: [QuestionComponent],
-      imports: [ExportarComponent, MatTableModule, MatSortModule, MatPaginatorModule, RouterLink],
+      imports: [EditorialComponent, ExportarComponent, MatTableModule, MatSortModule, MatPaginatorModule, RouterLink],
       providers: [
-        provideRouter([]),
+        provideRouter([]), provideHttpClient(),
         provideNoopAnimations(),
         { provide: QuestionService, useValue: service },
         { provide: NotificationService, useValue: toastr },

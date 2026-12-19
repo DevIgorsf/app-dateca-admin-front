@@ -13,6 +13,7 @@
         </span>
       </a>
     </li>
+    @if (usuario()?.role === 'ADMIN') {
     <li class="sidebar-item sidebar-item--green" [ngClass]="{ 'active': professors.isActive }">
       <a class="sidebar-link" routerLink="/admin/professor" routerLinkActive #professors="routerLinkActive">
         <span class="sidebar-item__icon">
@@ -33,6 +34,7 @@
         </span>
       </a>
     </li>
+    }
     <li class="sidebar-item sidebar-item--blue" [ngClass]="{ 'active': course.isActive }">
       <a class="sidebar-link" routerLink="/admin/materia" routerLinkActive #course="routerLinkActive">
         <span class="sidebar-item__icon">

@@ -38,6 +38,7 @@ export class EditorialComponent {
   lista: QuestaoBanco[] = [];
   ficha = vazia();
   lote = false;
+  get somenteLeitura() { return this.lista.some(q => q.editavel === false); }
 
   async abrir(lista: QuestaoBanco[], lote = false) {
     this.lista = lista;

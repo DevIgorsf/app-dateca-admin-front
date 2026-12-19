@@ -36,6 +36,7 @@ const routes: Routes = [
       },
       {
         path: 'professor',
+        canActivate: [adminOnly],
         component: ProfessorsComponent,
       },
       {
@@ -50,6 +51,7 @@ const routes: Routes = [
       },
       {
         path: 'aluno',
+        canActivate: [adminOnly],
         component: StudentsComponent,
       },
       {

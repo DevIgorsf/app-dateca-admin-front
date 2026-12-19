@@ -18,6 +18,7 @@ export interface QuestaoBanco {
   respostas: number;
   acertos: number;
   /** Fração de 0 a 1; nula sem respostas. */
+  editavel?: boolean;
   pendencias?: number;
   ficha?: { disciplina: string; especialidade: string; assunto: string; resolucao: string; referencia: string };
   taxaAcerto: number | null;

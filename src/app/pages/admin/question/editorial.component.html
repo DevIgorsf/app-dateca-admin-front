@@ -5,7 +5,8 @@
   </header>
   @if (ocupada()) { <p role="status">Aguarde…</p> }
   @if (aviso()) { <p role="alert">{{ aviso() }}</p> }
-  <fieldset [disabled]="ocupada()">
+  @if (somenteLeitura) { <p>Somente leitura. A seleção contém uma questão de outro autor.</p> }
+  <fieldset [disabled]="ocupada() || somenteLeitura">
     @if (lista.length) {
       @if (lote) {
         <p>Você vai substituir a classificação de {{ lista.length }} questão(ões). Campos vazios apagam os valores anteriores. Resoluções e referências serão mantidas.</p>
