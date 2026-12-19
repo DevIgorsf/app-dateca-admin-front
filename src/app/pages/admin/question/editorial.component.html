@@ -40,6 +40,20 @@
       @if (ficha.especialidade.trim() && !ficha.disciplina.trim()) { <p>Informe a disciplina da especialidade.</p> }
       <footer><button class="btn btn-primary" [disabled]="!!ficha.especialidade.trim() && !ficha.disciplina.trim()" (click)="salvar()">Salvar classificação{{ lote ? '' : ' e textos' }}</button></footer>
     } @else {
+      <button class="btn btn-outline-primary" (click)="historicoAberto() ? carregar() : consultarHistorico()">
+        {{ historicoAberto() ? 'Voltar aos relatos' : 'Histórico de decisões' }}
+      </button>
+      @if (historicoAberto()) {
+        @for (h of historico(); track h.id) {
+          <article>
+            <strong>{{ h.titulo }} · Versão {{ h.versao }} · Questão {{ h.numero }} · {{ h.turma || 'Sem turma' }}</strong>
+            <p>{{ tipos[h.tipo] }} · {{ resumo(h) }}</p>
+            <p>Parecer interno — {{ h.parecer }}</p>
+            <p>Mensagem ao aluno — {{ h.comunicado }}</p>
+            <small>Relato #{{ h.relato }} · Aprovado por usuário {{ h.aprovador }} em {{ h.data | date:'dd/MM/yyyy HH:mm' }}</small>
+          </article>
+        } @empty { @if (!ocupada()) { <p>Nenhuma decisão publicada.</p> } }
+      } @else {
       <label>Situação<select class="form-select" [(ngModel)]="estado" (ngModelChange)="carregar()">
         @for (e of estados; track e) { <option [value]="e">{{ nomes[$index] }}</option> }
       </select></label>
@@ -48,7 +62,65 @@
           <strong>#{{ r.id }} · {{ r.titulo || 'Avulsa' }} · {{ r.motivo }}</strong>
           <p>{{ r.descricao }}</p>
           <details><summary>Conferir enunciado</summary><p>{{ r.enunciado }}</p></details>
-          @if (admin()) {
+          @if (r.provaId) {
+            <small>Versão {{ r.versao }} · {{ r.turma || 'Sem turma' }} · Gabarito atual da aplicação {{ r.alternativa || 'anulada' }}</small>
+            @for (opcao of r.opcoes; track $index) {
+              @if (opcao) { <p>{{ letras[$index] }}) {{ opcao }}</p> }
+            }
+            @if (estado === 'ABERTA' || estado === 'EM_ANALISE') {
+              @if (selecionado() !== r.id) {
+                <footer><button class="btn btn-primary" (click)="analisar(r)">Analisar relato</button></footer>
+              } @else if (previa(); as v) {
+                <section class="impacto">
+                  <h3>Conferir decisão · {{ tipos[v.proposta.tipo] }} {{ v.proposta.alternativa }}</h3>
+                  @if (v.proposta.enunciado) { <p>{{ v.proposta.enunciado }}</p> }
+                  <strong>{{ resumo(v) }}</strong>
+                  <p>{{ v.entregas - v.aumentos - v.reducoes }} sem mudança de nota. Cada acerto vale {{ v.pontosPorQuestao }} pontos.</p>
+                  @if (v.proposta.tipo === 'ANULAR') {
+                    <p>Todos recebem a pontuação da questão, mesmo com resposta em branco. A questão sai do banco de treino.</p>
+                  }
+                  @if (v.proposta.tipo === 'ANULAR' || v.proposta.tipo === 'GABARITO') {
+                    <p>O recálculo vale para esta aplicação. Novas entregas seguirão a decisão.</p>
+                  } @else if (v.proposta.tipo !== 'DESCARTAR') {
+                    <p>A correção será usada nas próximas cópias desta questão. As provas existentes permanecem iguais.</p>
+                  }
+                  <strong>Parecer interno</strong><p>{{ v.proposta.parecer }}</p>
+                  <strong>Mensagem ao aluno</strong><p>{{ v.proposta.comunicado }}</p>
+                  <footer>
+                    <button class="btn btn-outline-secondary" (click)="previa.set(null)">Voltar à análise</button>
+                    <button class="btn btn-primary" (click)="publicar(r,v)">Confirmar e publicar</button>
+                  </footer>
+                </section>
+              } @else {
+                <label>Decisão<select class="form-select" [(ngModel)]="proposta.tipo">
+                  <option value="">Selecione uma ação</option>
+                  @for (tipo of ['TEXTO','FUTURA','GABARITO','ANULAR','DESCARTAR']; track tipo) {
+                    <option [value]="tipo">{{ tipos[tipo] }}</option>
+                  }
+                </select></label>
+                @if (proposta.tipo === 'TEXTO') {
+                  <label>Novo enunciado<textarea rows="5" class="form-control" maxlength="10000" [(ngModel)]="proposta.enunciado"></textarea></label>
+                }
+                @if (proposta.tipo === 'GABARITO' || proposta.tipo === 'FUTURA') {
+                  <label>Novo gabarito<select class="form-select" [(ngModel)]="proposta.alternativa">
+                    <option [ngValue]="null">Escolha a alternativa</option>
+                    @for (opcao of r.opcoes; track $index) {
+                      @if (opcao) { <option [value]="letras[$index]">{{ letras[$index] }}</option> }
+                    }
+                  </select></label>
+                }
+                <label>Parecer interno<textarea class="form-control" maxlength="1200" [(ngModel)]="proposta.parecer"></textarea></label>
+                <label>Mensagem ao aluno<textarea class="form-control" maxlength="1200" [(ngModel)]="proposta.comunicado"></textarea></label>
+                <footer><button class="btn btn-primary" (click)="simular(r)"
+                  [disabled]="!proposta.tipo || !proposta.parecer.trim() || !proposta.comunicado.trim()">Simular impacto</button></footer>
+              }
+            } @else {
+              @if (r.tipo) { <p>{{ tipos[r.tipo] }} · {{ resumo(r) }}</p> }
+              <p>Parecer interno — {{ r.parecer }}</p>
+              <p>Mensagem ao aluno — {{ r.comunicado }}</p>
+              @if (r.publicadaEm) { <small>Aprovação por usuário {{ r.aprovador }} em {{ r.publicadaEm | date:'dd/MM/yyyy HH:mm' }}</small> }
+            }
+          } @else if (admin()) {
             <a target="_blank" rel="noopener" [routerLink]="r.provaId ? ['/admin/prova',r.provaId] : ['/admin/questao/editar-questao',r.questao]">Abrir {{ r.provaId ? 'prova' : 'questão' }} em outra aba</a>
             <label>Parecer<textarea class="form-control" maxlength="1200" [(ngModel)]="r.parecer"></textarea></label>
             <small>Atualizar a situação não altera a questão.</small>
@@ -62,6 +134,7 @@
           } @else { <p>{{ r.parecer }}</p> }
         </article>
       } @empty { @if (!ocupada() && !aviso()) { <p>Nenhum relato nesta situação.</p> } }
+      }
     }
   </fieldset>
 </dialog>
