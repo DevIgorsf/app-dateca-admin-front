@@ -182,7 +182,7 @@
       <th mat-header-cell *matHeaderCellDef mat-sort-header> Acerto </th>
       <td mat-cell *matCellDef="let element" class="question__acerto">
         {{ percentual(element.taxaAcerto) }}
-        @if (element.respostas >= 10 && element.taxaAcerto != null && (element.taxaAcerto <= 0.2 || element.taxaAcerto >= 0.95)) {
+        @if (element.respostas >= 10 && element.taxaAcerto !== null && element.taxaAcerto !== undefined && (element.taxaAcerto <= 0.2 || element.taxaAcerto >= 0.95)) {
           <small class="question__nota" title="Pelo menos 10 respostas e acerto até 20% ou a partir de 95%">⚠ Acerto atípico</small>
         }
         @if (element.pendencias) { <small class="question__nota">{{ element.pendencias }} relato(s) em aberto</small> }
