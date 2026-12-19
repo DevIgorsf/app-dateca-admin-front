@@ -31,11 +31,19 @@ export interface AlternativeDraftView {
 }
 
 export interface QuestionImageView {
+  alternativeLabel?: string | null;
   id: string;
   contentType: string;
 }
 
+export interface SharedText {
+  groupId: string;
+  text: string;
+}
+
 export interface QuestionDraftView {
+  topic?: string | null;
+  sharedText?: SharedText | null;
   id: string;
   number: number | null;
   statement: string;
@@ -58,11 +66,13 @@ export interface ExamDraftReviewView {
 }
 
 export interface UpdateAlternativeDraftCommand {
+  imageIds?: string[];
   label: string;
   text: string;
 }
 
 export interface UpdateQuestionDraftCommand {
+  sharedText?: SharedText | null;
   id?: string;
   number: number | null;
   statement: string;

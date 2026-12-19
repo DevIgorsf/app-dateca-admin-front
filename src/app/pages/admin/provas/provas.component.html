@@ -29,7 +29,7 @@
         <strong>{{ exame.title }}</strong>
         <span>{{ exame.institution }} {{ exame.year }} · {{ exame.questionCount }} questões</span>
         @if (atividade(exame.id); as prova) {
-          <a [routerLink]="['/admin/prova', prova.id]">Ver atividade</a>
+          <a [routerLink]="['/admin/prova', prova.id]">Ver versão {{ prova.versao }}{{ prova.proximaVersaoId ? ' · Histórico' : '' }}</a>
         } @else { <span>Somente no acervo</span> }
         <button class="btn btn-outline-primary" (click)="conferir(exame, previa)">Conferir exame</button>
       </div>
@@ -70,6 +70,7 @@
       <option value="">Todas as situações</option>
       @for (opcao of ['Rascunho', 'Agendado', 'Ativo', 'Encerrado']; track opcao) { <option>{{ opcao }}</option> }
     </select>
+    <label><input type="checkbox" [(ngModel)]="incluirAnteriores" (ngModelChange)="filtrar()" /> Mostrar versões anteriores</label>
     @if (dataSource && dataSource.filteredData.length) { <app-exportar [dados]="exportar" /> }
     <div class="provas__search">
       <i class="bi bi-search"></i>
@@ -88,6 +89,7 @@
       <th mat-header-cell *matHeaderCellDef mat-sort-header> Título </th>
       <td mat-cell *matCellDef="let element">
         <a class="provas__titulo" [routerLink]="[element.id]">{{ element.titulo }}</a>
+        @if (element.importada) { <small> · V{{ element.versao }}</small> }
       </td>
     </ng-container>
 
@@ -104,7 +106,7 @@
     <ng-container matColumnDef="status">
       <th mat-header-cell *matHeaderCellDef mat-sort-header> Status </th>
       <td mat-cell *matCellDef="let element">
-        <span class="status-badge" [ngClass]="statusClass(element.status)">{{ element.status }}</span>
+        <span class="status-badge" [ngClass]="element.proximaVersaoId ? '' : statusClass(element.status)">{{ element.proximaVersaoId ? "Histórico" : element.status }}</span>
       </td>
     </ng-container>
 
@@ -139,7 +141,7 @@
         <a [routerLink]="[element.id]" aria-label="Visualizar prova" title="Visualizar">
           <i class="bi bi-eye-fill text-primary mx-2"></i>
         </a>
-        @if (element.importada && !element.participantes && !element.emAndamento) {
+        @if (element.importada && !element.proximaVersaoId) {
           <a [routerLink]="[element.id, 'editar']" title="Editar prova e adicionar questões" aria-label="Editar prova">
             <i class="bi bi-pencil-square text-primary mx-2"></i>
           </a>

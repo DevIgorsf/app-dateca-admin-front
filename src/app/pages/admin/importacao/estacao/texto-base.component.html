@@ -1,0 +1,55 @@
+@if (atual.sharedText; as base) {
+  <details open>
+    <summary>Texto-base · Questões {{ vinculadas }}</summary>
+    <p>{{ base.text }}</p>
+  </details>
+}
+<dialog #dialog aria-labelledby="base-titulo">
+  <h2 id="base-titulo">Texto-base compartilhado</h2>
+  @if (dialog.open) {
+    @if (!atual.sharedText && grupos.length) {
+      <label>Origem
+        <select [ngModel]="grupo" (ngModelChange)="escolher($event)">
+          <option value="">Novo texto-base</option>
+          @for (base of grupos; track base.groupId) {
+            <option [value]="base.groupId">{{ $index + 1 }} · {{ base.text.slice(0, 70) }}</option>
+          }
+        </select>
+      </label>
+    }
+    <label>Texto comum
+      <textarea rows="6" maxlength="12000" [(ngModel)]="texto" (ngModelChange)="removerInicio = false"
+        placeholder="Digite ou cole o caso clínico, trecho ou instrução comum."></textarea>
+    </label>
+    <small>Para preencher este campo, selecione o texto no PDF ou no enunciado antes de abrir esta janela.</small>
+    <h3>Questões vinculadas ({{ selecionadas.size }})</h3>
+    <div class="lista">
+      @for (q of questoes; track q) {
+        <label>
+          <input #vinculo type="checkbox" [checked]="selecionadas.has(q)"
+            [disabled]="!!q.sharedText && q.sharedText.groupId !== grupo"
+            (change)="vinculo.checked ? selecionadas.add(q) : selecionadas.delete(q)" />
+          <strong>Questão {{ q.number }}</strong>
+          <span>{{ q.sharedText && q.sharedText.groupId !== grupo ? 'Já vinculada a outro texto' : q.statement || 'Sem enunciado' }}</span>
+        </label>
+      }
+    </div>
+    @if (repetidas.length) {
+      <label class="opcao"><input type="checkbox" [(ngModel)]="removerInicio" />
+        Remover o texto idêntico do início dos enunciados ({{ repetidas.length }})</label>
+    }
+    @if (grupo) {
+      <p>As alterações valem para todas as questões marcadas. Desmarcar uma questão remove o vínculo e preserva a pergunta.</p>
+    }
+    @if (!selecionadas.size && atual.sharedText) {
+      <p role="alert">O texto-base será removido de todas as questões deste grupo.</p>
+    }
+    <footer>
+      <button (click)="dialog.close()">Cancelar</button>
+      <button class="aplicar" (click)="aplicar()"
+        [disabled]="selecionadas.size ? !texto.trim() || texto.length > 12000 : !atual.sharedText">
+        {{ selecionadas.size ? 'Aplicar texto-base' : 'Remover texto-base' }}
+      </button>
+    </footer>
+  }
+</dialog>

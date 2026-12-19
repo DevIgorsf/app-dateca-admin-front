@@ -1,0 +1,23 @@
+details { margin: 12px 0; padding: 12px; background: #f2f6fb; border-left: 4px solid #246fc1; }
+summary { cursor: pointer; font-weight: 600; }
+details p { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 14rem; overflow: auto; margin: 8px 0 0; }
+dialog { padding: 22px; margin: auto; border: none; border-radius: 14px; width: min(720px, 94vw); max-height: 92vh; color: #192a41; background: white; }
+dialog::backdrop { background: #101b2d99; }
+h2 { font: 600 19px/1.4 Roboto, Arial; }
+h3 { margin-top: 16px; font: 600 15px/1.4 Roboto, Arial; }
+label { display: block; }
+select, textarea, button { font: inherit; color: inherit; padding: 8px 12px; background: white; border: 1px solid #bbcadf; border-radius: 6px; }
+textarea, select { display: block; width: 100%; margin: 6px 0; resize: vertical; box-sizing: border-box; }
+small, p { color: #485e78; }
+.lista { max-height: 24vh; overflow: auto; }
+.lista label { display: flex; align-items: center; gap: 10px; padding: 8px; border-bottom: 1px solid #dae3ee; cursor: pointer; }
+.lista strong { white-space: nowrap; }
+.lista span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lista label:has(:checked) { background: #ecf5ff; }
+.lista label:has(:disabled) { color: #69788b; cursor: default; }
+.opcao, p, footer { margin-top: 14px; }
+footer { display: flex; gap: 10px; justify-content: flex-end; }
+button { cursor: pointer; color: #155194; }
+.aplicar { background: #0969dc; color: white; }
+button:disabled { opacity: .5; cursor: default; }
+[role=alert] { color: #ad2419; }

@@ -24,15 +24,28 @@
         <h1 class="app-page__title">{{ prova.titulo }}</h1>
         <p class="app-page__subtitle">{{ prova.disciplina }}</p>
       </div>
-      <span class="status-badge" [ngClass]="statusClass(prova.status)">{{ prova.status }}</span>
-      @if (prova.importada && !prova.participantes && !prova.emAndamento) {
+      @if (!prova.proximaVersaoId) {
+        <span class="status-badge" [ngClass]="statusClass(prova.status)">{{ prova.status }}</span>
+      }
+      @if (prova.importada && !prova.proximaVersaoId) {
         <a class="btn btn-primary" [routerLink]="['/admin/prova', prova.id, 'editar']">
           <i class="bi bi-pencil-square"></i> Editar prova
         </a>
       }
     </div>
-    @if (prova.importada && (prova.participantes || prova.emAndamento)) {
-      <p>A edição está bloqueada porque pelo menos um aluno iniciou a prova.</p>
+    @if (prova.importada) {
+      <nav class="versoes" aria-label="Versões da prova">
+        <strong>Versão {{ prova.versao }} · {{ prova.proximaVersaoId ? 'Histórico' : 'Atual' }}</strong>
+        @if (prova.versaoAnteriorId) {
+          <a [routerLink]="['/admin/prova', prova.versaoAnteriorId]">‹ Versão {{ prova.versao - 1 }}</a>
+        }
+        @if (prova.proximaVersaoId) {
+          <a [routerLink]="['/admin/prova', prova.proximaVersaoId]">Versão {{ prova.versao + 1 }} ›</a>
+        }
+      </nav>
+      @if (prova.proximaVersaoId) {
+        <p>Esta versão só aceita a conclusão de tentativas já iniciadas. Os resultados e o ranking abaixo pertencem a ela.</p>
+      }
     }
 
     <div class="app-surface prova-detalhe__info">

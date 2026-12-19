@@ -5,6 +5,9 @@ export type ProvaVisibilidade = 'TODOS' | 'AMIGOS' | 'GRUPO';
 export interface ProvaAdminResumo {
   examId?: string;
   importada?: boolean;
+  versao: number;
+  versaoAnteriorId: string | null;
+  proximaVersaoId: string | null;
   emAndamento?: number;
   id: string;
   titulo: string;
@@ -48,6 +51,9 @@ export interface ProvaRankingItem {
 /** Retorno de GET /prova/admin/:id */
 export interface ProvaAdminDetalhe {
   importada?: boolean;
+  versao: number;
+  versaoAnteriorId: string | null;
+  proximaVersaoId: string | null;
   emAndamento?: number;
   id: string;
   titulo: string;

@@ -1,0 +1,82 @@
+<dialog #janela aria-labelledby="org-titulo">
+  <h2 id="org-titulo">Organizar questões</h2>
+  @if (janela.open) {
+    <nav>
+      @for (nome of ['Organizar', 'Localizar e substituir', 'Atalhos']; track nome) {
+        <button [class.ativa]="aba === nome" (click)="aba = nome; confirmar = false; procurar()">{{ nome }}</button>
+      }
+    </nav>
+    @if (aba === 'Organizar') {
+      <div class="linha">
+        <label>Iniciar em <input type="number" min="1" max="9999" [(ngModel)]="inicio" /></label>
+        <button (click)="renumerar()" [disabled]="!inicio || inicio % 1 !== 0 || inicio < 1 || inicio + lista.length > 10000">Renumerar todas</button>
+        <small>Arraste pelo símbolo ⠿ ou use as setas para mover.</small>
+      </div>
+      <div class="linha">
+        <label><input type="checkbox" [checked]="marcadas.size === lista.length"
+          [indeterminate]="marcadas.size > 0 && marcadas.size < lista.length" #todas
+          (change)="marcadas.clear(); confirmar = false; selecionarTodas(todas.checked)" /> Todas ({{ marcadas.size }}/{{ lista.length }})</label>
+        <button [disabled]="!marcadas.size" (click)="editar('revisar')">Revisar depois</button>
+        <button [disabled]="!marcadas.size" (click)="editar('liberar')">Retirar marca de revisão</button>
+        <button class="perigo" [disabled]="!marcadas.size" (click)="confirmar = true">Excluir selecionadas</button>
+      </div>
+      @if (confirmar) {
+        <div class="linha alerta" role="alert">Excluir {{ marcadas.size }} questão(ões) e suas imagens do rascunho?
+          <button (click)="confirmar = false">Manter</button>
+          <button class="perigo" (click)="editar('excluir')">Confirmar exclusão</button>
+        </div>
+      } @else {
+        <div class="linha">
+          <input type="text" aria-label="Classificação" placeholder="Classificação das selecionadas" maxlength="255" [(ngModel)]="tema" />
+          <button [disabled]="!tema.trim() || !marcadas.size" (click)="editar('tema')">Aplicar classificação</button>
+        </div>
+      }
+      <div class="lista">
+        @for (q of lista; track q; let i = $index) {
+          <div class="item" [class.alvo]="destino === i" [class.marcada]="marcadas.has(q)"
+            (dragover)="arrastada >= 0 && $event.preventDefault(); destino = i"
+            (drop)="$event.preventDefault(); mover(arrastada, i)">
+            <span class="mover" draggable="true" (dragstart)="arrastada = i; $event.dataTransfer?.setData('text/plain', '' + i)"
+              (dragend)="arrastada = -1; destino = -1">⠿</span>
+            <label><input type="checkbox" #item [checked]="marcadas.has(q)" (change)="marcar(q, item.checked)" />
+              <b>{{ q.number }}</b> {{ q.needsReview ? '⚑' : '' }} {{ q.statement || 'Sem enunciado' }}
+              @if (q.topic) { <small> · {{ q.topic }}</small> }
+            </label>
+            <span>{{ q.annulled ? 'X' : q.correctAlternativeLabel || '—' }}</span>
+            <button [disabled]="$first" [attr.aria-label]="'Subir questão ' + q.number" (click)="mover(i, i-1)">↑</button>
+            <button [disabled]="$last" [attr.aria-label]="'Descer questão ' + q.number" (click)="mover(i, i+1)">↓</button>
+          </div>
+        } @empty { <p>Ao aplicar, o editor abrirá uma questão em branco.</p> }
+      </div>
+    } @else if (aba === 'Localizar e substituir') {
+      <p>{{ marcadas.size ? 'Apenas nas selecionadas (' + marcadas.size + ')' : 'Em toda a prova' }}. Um texto-base só muda se todas as questões vinculadas estiverem incluídas.</p>
+      <div class="linha">
+        <input type="text" placeholder="Localizar" aria-label="Localizar" [(ngModel)]="busca" (ngModelChange)="procurar()" />
+        <input type="text" placeholder="Substituir por" aria-label="Substituir por" [(ngModel)]="troca" (ngModelChange)="procurar()" />
+        <label><input type="checkbox" [(ngModel)]="exata" (ngModelChange)="procurar()" /> Diferenciar maiúsculas</label>
+      </div>
+      <p>Deixe a substituição em branco para remover o trecho.</p>
+      <div class="lista">
+        @for (r of resultados; track $index) {
+          <article><b>Questão {{ r.numero }} · {{ r.nome }}</b>
+            <p>Antes · {{ r.antes }}</p><p>Depois · {{ r.depois || 'Campo vazio' }}</p>
+          </article>
+        } @empty { @if (busca) { <p>Nenhum campo a alterar.</p> } }
+      </div>
+      @if (invalida) { <p role="alert">O texto-base deve ter de 1 a 12.000 caracteres.</p> }
+      <button [disabled]="!resultados.length || invalida" (click)="substituir()">Substituir em {{ resultados.length }} campo(s)</button>
+    } @else {
+      <p><kbd>Ctrl + S</kbd> Salvar rascunho</p>
+      <p><kbd>Alt + ↑</kbd> Questão anterior</p>
+      <p><kbd>Alt + ↓</kbd> Próxima questão</p>
+      <p><kbd>Alt + N</kbd> Adicionar questão</p>
+      <p><kbd>Alt + R</kbd> Revisar prova</p>
+      <p>Os atalhos ficam disponíveis com as janelas fechadas.</p>
+    }
+    <footer>
+      <small role="status">{{ aviso || 'As mudanças só serão salvas ao aplicar.' }}</small>
+      <button (click)="janela.close()">Cancelar</button>
+      <button class="ativa" [disabled]="!alterada || confirmar" (click)="janela.close(); aplicar.emit(lista)">Aplicar ao rascunho</button>
+    </footer>
+  }
+</dialog>

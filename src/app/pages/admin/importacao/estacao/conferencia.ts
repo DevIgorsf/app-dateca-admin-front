@@ -3,7 +3,7 @@ import type { QuestionImageView, UpdateQuestionDraftCommand } from 'src/app/inte
 export type QuestaoRevisao = UpdateQuestionDraftCommand & {
   needsReview: boolean;
   images: QuestionImageView[];
-  topic?: string;
+  topic?: string | null;
 };
 
 function normalizar(texto: string) {
@@ -14,13 +14,14 @@ export function conferir(questoes: QuestaoRevisao[]) {
   const numeros = new Map<number, number>();
   const iguais = new Map<string, number[]>();
   const textos = questoes.map(q => normalizar(q.statement));
+  const chaves = questoes.map((q, i) => normalizar(q.sharedText?.text ?? '') + '\n' + textos[i]);
   questoes.forEach((q, i) => {
     if (q.number && Number.isInteger(q.number) && q.number > 0)
       numeros.set(q.number, (numeros.get(q.number) ?? 0) + 1);
     if (textos[i]) {
-      const grupo = iguais.get(textos[i]) ?? [];
+      const grupo = iguais.get(chaves[i]) ?? [];
       grupo.push(i);
-      iguais.set(textos[i], grupo);
+      iguais.set(chaves[i], grupo);
     }
   });
 
@@ -50,7 +51,7 @@ export function conferir(questoes: QuestaoRevisao[]) {
     }
     if (q.needsReview) erros.push('Marcada para revisar');
     if (!textos[indice]) erros.push('Sem enunciado');
-    const grupo = iguais.get(textos[indice]);
+    const grupo = iguais.get(chaves[indice]);
     if (grupo && grupo.length > 1) {
       const outro = grupo[0] === indice ? grupo[1] : grupo[0];
       avisos.push('Mesmo enunciado da questão ' + (questoes[outro].number ?? 'sem número'));
@@ -60,14 +61,15 @@ export function conferir(questoes: QuestaoRevisao[]) {
       erros.push('Confira a sequência das alternativas');
     else if (padrao && alternativas.length < padrao)
       avisos.push('Confira se falta uma alternativa. A maioria das questões tem ' + padrao);
-    const vazias = q.alternatives.filter((_, i) => !alternativas[i]).map(a => a.label);
+    const vazias = q.alternatives.filter((a, i) => !alternativas[i] && !q.images.some(img => img.alternativeLabel === a.label)).map(a => a.label);
     if (vazias.length) erros.push('Alternativas vazias (' + vazias.join(', ') + ')');
     const preenchidas = alternativas.filter(Boolean);
     if (new Set(preenchidas).size !== preenchidas.length) avisos.push('Alternativas com texto repetido');
     if (!q.annulled && !q.alternatives.some(a => a.label === q.correctAlternativeLabel))
       erros.push('Sem gabarito válido');
 
-    const partes = [q.statement, ...q.alternatives.map(a => a.text)];
+    if (q.sharedText && !q.sharedText.text.trim()) erros.push('Texto-base vazio');
+    const partes = [q.sharedText?.text ?? '', q.statement, ...q.alternatives.map(a => a.text)];
     if (!q.images.length && partes.some(s =>
       /\b(?:figura|imagem|gráfico|tabela|ilustração|radiografia|fotografia|traçado|eletrocardiograma)\s+(?:a seguir|abaixo|acima|anex[oa]|apresentad[oa]|mostrad[oa]|\d+)|\b(?:observe|analise|veja|conforme)\s+(?:a|o)\s+(?:figura|imagem|gráfico|tabela|ilustração|radiografia|traçado)\b/iu.test(s)))
       avisos.push('Possível referência a figura sem anexo');

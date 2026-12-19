@@ -1,3 +1,4 @@
+import { colunas } from './leitura-pdf';
 import {
   AfterViewInit,
   Component,
@@ -210,17 +211,25 @@ export class DocumentoComponent implements AfterViewInit, OnDestroy {
       this.observer.observe(host);
       host.parentElement!.parentElement!.scrollTo(0, 0);
       this.notice.set(
-        layer.textContent?.trim() ? '' : 'Página sem texto selecionável. Use o recorte ou digite o conteúdo.',
+        layer.textContent?.trim() ? '' : 'Página sem texto selecionável. Use “Ler PDF inteiro” com OCR ou recorte uma imagem.',
       );
     } catch {
       if (version === this.version) this.notice.set('Falha ao ler esta página.');
     }
   }
 
-  async textoPagina(numero: number) {
+  async textoPagina(numero: number, duas = false) {
     if (!this.pdf) throw new Error('PDF indisponível');
     const pagina = await this.pdf.getPage(numero);
     const { items } = await pagina.getTextContent();
+    if (duas) {
+      const viewport = pagina.getViewport({ scale: 1 });
+      return colunas(items.flatMap(item => {
+        if (!('str' in item)) return [];
+        const [x, y] = viewport.convertToViewportPoint(item.transform[4], item.transform[5]);
+        return [{ x, y, texto: item.str, largura: item.width }];
+      }), viewport.width);
+    }
     return items.map(item => 'str' in item ? item.str + (item.hasEOL ? '\n' : '') : '').join('');
   }
 

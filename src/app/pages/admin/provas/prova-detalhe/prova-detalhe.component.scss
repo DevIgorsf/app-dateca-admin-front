@@ -1,3 +1,12 @@
+.versoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin: 0 0 1rem;
+  a { color: var(--app-brand); }
+}
+
 .prova-detalhe {
   &__voltar {
     display: inline-flex;

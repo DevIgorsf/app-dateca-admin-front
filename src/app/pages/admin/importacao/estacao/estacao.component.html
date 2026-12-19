@@ -29,7 +29,7 @@
           @if (file) {
             <button (click)="picker.value = ''; file = undefined">Remover PDF</button>
           } @else {
-            <small>Sem arquivo, você pode cadastrar as questões manualmente.</small>
+            <small>Para importar Word ou Excel, cadastre manualmente e abra “Importar questões”.</small>
           }
           <button class="primary push" [disabled]="!title.trim()" (click)="open()">
             {{ file ? 'Cadastrar com PDF' : 'Cadastrar manualmente' }}
@@ -52,12 +52,14 @@
       <button (click)="close()">{{ provaId ? '‹ Voltar à prova' : '‹ Provas' }}</button>
       <h1>{{ draft.title }}</h1>
       <small class="push" role="status">{{ busy() ? 'Aguarde…' : status() }}</small>
+      <button [disabled]="busy()" aria-haspopup="dialog" (click)="organizar(organizador)">Organizar questões</button>
+      <app-organizar #organizador (aplicar)="aplicarOrganizacao($event)" />
       <button (click)="add()">+ Adicionar questão</button>
       <button (click)="save()">{{ provaId ? 'Salvar rascunho' : 'Salvar' }}</button>
       <button class="primary" (click)="tab = 2">Revisar prova</button>
     </div>
     @if (provaId) {
-      <p class="notice">Você está editando uma prova publicada. Para mostrar as alterações aos alunos, selecione <strong>Revisar prova</strong> e depois <strong>Atualizar prova</strong>.</p>
+      <p class="notice">Rascunho da versão {{ versao + 1 }}. A versão {{ versao }} continua disponível até você publicar a revisão.</p>
     }
     <nav class="rowx">
       @for (t of tabs; track t) {
@@ -165,6 +167,9 @@
               <div class="rowx send">
                 <label>Da página <input class="num" type="number" min="1" [(ngModel)]="primeira" [disabled]="!!progresso()" /></label>
                 <label>até <input class="num" type="number" min="1" [(ngModel)]="ultima" [disabled]="!!progresso()" /></label>
+                <label><input type="checkbox" [disabled]="!!progresso()" [(ngModel)]="duasColunas" /> Duas colunas</label>
+                <label><input type="checkbox" [disabled]="!!progresso()" [(ngModel)]="removerMargens" /> Limpar margens repetidas</label>
+                <label><input type="checkbox" [disabled]="!!progresso()" [(ngModel)]="ocr" /> OCR em páginas sem texto</label>
                 <button [disabled]="!!progresso()" (click)="lerPaginas()">Ler intervalo</button>
                 <label><input type="checkbox" [(ngModel)]="ordenarLote" /> Ordenar o rascunho por número</label>
                 <span role="status">{{ progresso() || erroLeitura() }}</span>
@@ -174,9 +179,30 @@
                   <small>{{ leitura.conflito ? 'Gabaritos divergentes.' : 'Sem gabarito legível.' }} Preencha na aba Gabarito.</small>
                 }
               </div>
+              <small>Após mudar as opções, clique em “Ler intervalo” para gerar uma nova prévia. O OCR é local e pode demorar.</small>
+              @if (margens.length) {
+                <details><summary>Margens removidas ({{ margens.length }})</summary>
+                  @for (margem of margens; track margem) { <p>{{ margem }}</p> }
+                </details>
+              }
+              @if (paginasOcr.length) {
+                <p class="aviso">OCR nas páginas {{ paginasOcr.join(', ') }}. Este lote será marcado para revisão.</p>
+              }
               @if (leitura.vazias.length) {
                 <p class="aviso">Confira as páginas sem texto selecionável ({{ leitura.vazias.join(', ') }}).</p>
               }
+            }
+            @if (!intervalo) {
+              <div class="rowx send">
+                <input #documentoLote hidden type="file" accept=".docx,.xlsx,.txt" (change)="importarArquivo(documentoLote)" />
+                <button [disabled]="!!progresso()" (click)="documentoLote.click()">Abrir Word, Excel ou TXT</button>
+                <button (click)="modeloExcel()">Baixar modelo Excel</button>
+                <span role="status">{{ progresso() || erroLeitura() }}</span>
+                @if (leitura.respostas.size) {
+                  <label><input type="checkbox" [(ngModel)]="usarRespostas" /> Aplicar gabarito do arquivo</label>
+                }
+              </div>
+              <small>Word (.docx) e TXT com numeração escrita e alternativas em linhas separadas. Excel (.xlsx) com cabeçalhos Número, Enunciado, A, B, C, D, E e Gabarito. C a E e Gabarito são opcionais. Imagens devem ser anexadas à parte.</small>
             }
             <div class="lote-paineis">
               <label>Texto {{ paginaLote ? 'da página ' + paginaLote : 'das questões' }}
@@ -216,7 +242,7 @@
             </div>
             <div class="rowx">
               <button (click)="lote.close()">Cancelar</button>
-              <button class="primary" [disabled]="!selecionadas.length" (click)="adicionarLote(lote)">
+              <button class="primary" [disabled]="!!progresso() || !selecionadas.length" (click)="adicionarLote(lote)">
                 Adicionar {{ selecionadas.length }} {{ selecionadas.length === 1 ? 'questão' : 'questões' }}
               </button>
             </div>
@@ -258,22 +284,44 @@
                 ></textarea>
               </label>
               <div class="rowx">
-                <button (click)="paste = null">Cancelar</button
+            <button (click)="paste = null">Cancelar</button
                 ><button class="primary" (click)="apply()">Substituir enunciado e alternativas</button>
               </div>
             </div>
           }
           <div class="rowx">
-            <label for="statement">Enunciado</label
-            ><button class="push" (click)="clean()">Limpar texto</button>
+            <label for="statement">Enunciado</label>
+            <button class="push" aria-haspopup="dialog" (mousedown)="$event.preventDefault()"
+              (click)="base.abrir(viewer?.selected(), enunciado)">
+              {{ q.sharedText ? 'Editar texto-base' : '+ Texto-base' }}
+            </button>
+            <button (click)="clean()">Limpar texto</button>
           </div>
-          <textarea id="statement" rows="5" [(ngModel)]="q.statement" (ngModelChange)="changed()"></textarea>
-          @for (img of q.images; track img.id) {
-            @if (images()[img.id]) {
-              <img [src]="images()[img.id]" alt="Figura da questão" />
+          <app-texto-base #base [atual]="q" [questoes]="draft.questions" (alterado)="changed()" />
+          <textarea #enunciado id="statement" rows="5" [(ngModel)]="q.statement" (ngModelChange)="changed()"></textarea>
+          <ng-template #figurasEditor let-letra>
+            @for (img of q.images; track img.id) {
+              @if ((img.alternativeLabel ?? null) === letra) {
+                <div class="figura">
+                  @if (images()[img.id]; as url) {
+                    <img [src]="url" [alt]="letra ? 'Figura da alternativa ' + letra : 'Figura do enunciado'" />
+                  }
+                  <div class="rowx">
+                    <label>Exibir em
+                      <select [ngModel]="img.alternativeLabel ?? null" (ngModelChange)="img.alternativeLabel = $event; changed()">
+                        <option [ngValue]="null">Enunciado</option>
+                        @for (op of q.alternatives; track op.label) {
+                          <option [ngValue]="op.label">Alternativa {{ op.label }}</option>
+                        }
+                      </select>
+                    </label>
+                    <button (click)="q.images.splice($index, 1); changed()">Remover figura</button>
+                  </div>
+                </div>
+              }
             }
-            <button (click)="q.images.splice($index, 1); changed()">Remover figura {{ $index + 1 }}</button>
-          }
+          </ng-template>
+          <ng-container *ngTemplateOutlet="figurasEditor; context: { $implicit: null }" />
           <input type="file" hidden accept="image/png" #png (change)="upload(png)" />
           <button (click)="png.click()">+ Imagem PNG</button>
           <div class="rowx space">
@@ -294,7 +342,11 @@
                 [(ngModel)]="alt.text"
                 (ngModelChange)="changed()"
               ></textarea>
+              <input type="file" hidden accept="image/png" #arquivoAlt (change)="upload(arquivoAlt, alt.label)" />
+              <button [disabled]="busy()" (click)="arquivoAlt.click()" [attr.aria-label]="'Anexar PNG à alternativa ' + alt.label"
+                title="Anexar imagem PNG"><mat-icon>add_photo_alternate</mat-icon></button>
             </div>
+            <ng-container *ngTemplateOutlet="figurasEditor; context: { $implicit: alt.label }" />
           }
           <div class="rowx">
             <button
@@ -340,6 +392,10 @@
       @if (tab === 1) {
         <section class="keys" [class.beside]="pdf">
           <h2>Gabarito em lote</h2>
+          <input #arquivoChave type="file" hidden accept=".pdf,.xlsx,.docx,.txt" (change)="importarArquivo(arquivoChave, true)" />
+          <button [disabled]="lendoChave()" (click)="arquivoChave.click()">{{ lendoChave() ? 'Lendo…' : 'Abrir arquivo de gabarito' }}</button>
+          <button (click)="modeloExcel(true)">Modelo de gabarito Excel</button>
+          <p>PDF com texto, Word ou TXT com pares como 1 A, 2 B, 3 X. Para Excel, use Número e Gabarito.</p>
           @if (pdf) {
             <button (mousedown)="$event.preventDefault()" (click)="batch = viewer?.selected() || batch">
               Usar seleção do PDF
@@ -348,11 +404,11 @@
           <label
             >Use X para anuladas<textarea
               rows="3"
-              [(ngModel)]="batch"
+              [disabled]="lendoChave()" [(ngModel)]="batch"
               placeholder="01 C   02 B   03 X"
             ></textarea>
           </label>
-          <button class="primary" (click)="applyKey()">Aplicar respostas</button>
+          <button class="primary" [disabled]="lendoChave()" (click)="applyKey()">Aplicar respostas</button>
           @for (question of draft.questions; track question) {
             <div class="rowx item">
               <button (click)="select($index)">Questão {{ question.number }}</button>
@@ -377,31 +433,79 @@
     </div>
     @if (tab === 2) {
       <main class="home">
+        @if (comparacao; as diff) {
+          <section class="comparacao" aria-labelledby="titulo-comparacao">
+            <h2 id="titulo-comparacao">Versão {{ versao }} → Rascunho da versão {{ versao + 1 }}</h2>
+            @if (diff.semMudancas) {
+              <p>O rascunho está igual à versão publicada.</p>
+            } @else {
+              <div class="contagem">
+                <span>Adicionadas <b>{{ diff.adicionadas }}</b></span>
+                <span>Alteradas <b>{{ diff.alteradas }}</b></span>
+                <span>Removidas <b>{{ diff.removidas }}</b></span>
+                @if (diff.gabaritos) { <strong>Gabaritos alterados ({{ diff.gabaritos }})</strong> }
+              </div>
+              <ng-template #campos let-lista>
+                @for (campo of lista; track campo.nome) {
+                  <div class="campo-diff" [class.gabarito]="campo.nome === 'Gabarito'">
+                    <b>{{ campo.nome }}</b>
+                    <div><small>Publicado</small>{{ campo.antes || '—' }}</div>
+                    <div><small>Rascunho</small>{{ campo.depois || '—' }}</div>
+                  </div>
+                }
+              </ng-template>
+              <div class="lista-diff">
+                @if (diff.dados.length) {
+                  <details>
+                    <summary>Dados da prova ({{ diff.dados.length }})</summary>
+                    <ng-container *ngTemplateOutlet="campos; context: { $implicit: diff.dados }" />
+                    <button (click)="tab = 3">Editar dados da prova</button>
+                  </details>
+                }
+                @for (item of diff.itens; track $index) {
+                  <details>
+                    <summary>
+                      Questão {{ item.numero ?? '—' }} · {{ item.tipo }}
+                      @if (item.gabarito) { <strong> · Gabarito alterado</strong> }
+                      <span>{{ item.resumo || 'Sem enunciado' }}</span>
+                    </summary>
+                    @if (item.campos.length) {
+                      <ng-container *ngTemplateOutlet="campos; context: { $implicit: item.campos }" />
+                    } @else { <p>{{ item.resumo }}</p> }
+                    @if (item.indice !== undefined) {
+                      <button (click)="abrirPendencia(item.indice)">Editar questão {{ item.numero }}</button>
+                    }
+                  </details>
+                }
+              </div>
+            }
+          </section>
+        }
         <app-conferencia [titulo]="draft.title || 'Prova sem título'" [relatorio]="relatorio"
           [imagens]="images()" (editar)="abrirPendencia($event)" (carregar)="carregarPrevia()" />
         @if (!draft.title?.trim()) { <p role="alert">Preencha o título em Dados da prova.</p> }
         @if (students && allAnnulled) { <p role="alert">Inclua uma questão não anulada para os alunos.</p> }
         <div class="rowx space">
           @if (provaId) {
-            <span>O link e a visibilidade da prova serão mantidos.</span>
+            <span>A versão {{ versao + 1 }} terá um novo link e ranking próprio.</span>
           } @else {
             <label><input type="checkbox" [(ngModel)]="students" /> Disponibilizar também para todos os alunos com correção e ranking</label>
           }
           <button
             class="primary push"
             [disabled]="
-              !draft.title?.trim() || completed !== draft.questions.length || (students && allAnnulled)
+              busy() || comparacao?.semMudancas || !draft.title?.trim() || completed !== draft.questions.length || (students && allAnnulled)
             "
             aria-haspopup="dialog"
             (click)="publicacao.showModal()"
           >
-            {{ provaId ? 'Atualizar prova' : 'Publicar prova' }}
+            {{ provaId ? 'Publicar nova versão' : 'Publicar prova' }}
           </button>
         </div>
         <dialog #publicacao class="publish" aria-labelledby="publicar-titulo" aria-describedby="publicar-aviso">
           <h2 id="publicar-titulo">
             <mat-icon aria-hidden="true">{{ students ? 'campaign' : 'publish' }}</mat-icon>
-            {{ provaId ? 'Atualizar a prova publicada?' : students ? 'Publicar para todos os alunos?' : 'Publicar prova?' }}
+            {{ provaId ? 'Publicar a versão ' + (versao + 1) + '?' : students ? 'Publicar para todos os alunos?' : 'Publicar prova?' }}
           </h2>
           <div id="publicar-aviso">
             @if (relatorio.avisos) { <p>Há avisos em {{ relatorio.avisos }} {{ relatorio.avisos === 1 ? 'questão' : 'questões' }}. Confira antes de publicar.</p> }
@@ -409,7 +513,13 @@
               {{ draft.questions.length === 1 ? 'questão' : 'questões' }}</p>
             @if (students) {
               @if (provaId) {
-                <p>Os alunos verão as questões atualizadas no mesmo link. Se alguém já tiver iniciado uma tentativa, a atualização será bloqueada.</p>
+                @if (comparacao; as diff) {
+                  <p>Questões adicionadas ({{ diff.adicionadas }}), alteradas ({{ diff.alteradas }}) e removidas ({{ diff.removidas }}).</p>
+                  @if (diff.gabaritos) { <p><strong>Gabaritos alterados ({{ diff.gabaritos }})</strong></p> }
+                  @if (diff.dados.length) { <p>Dados da prova alterados ({{ diff.dados.length }}).</p> }
+                }
+                <p>A nova versão terá outro link e um ranking próprio. A visibilidade será mantida.</p>
+                <p>Quem já começou a versão {{ versao }} poderá concluí-la. As respostas, notas e o ranking anteriores serão preservados. Novas tentativas usarão a versão {{ versao + 1 }}.</p>
               } @else {
                 <p>Todos os alunos poderão responder à prova, com correção automática e ranking.</p>
               }
@@ -424,7 +534,7 @@
           <div class="rowx">
             <button type="button" (click)="publicacao.close()">Cancelar</button>
             <button type="button" class="primary" (click)="publicacao.close(); close(true)">
-              {{ provaId ? 'Atualizar prova' : students ? 'Publicar para todos' : 'Confirmar publicação' }}
+              {{ provaId ? 'Publicar nova versão' : students ? 'Publicar para todos' : 'Confirmar publicação' }}
             </button>
           </div>
         </dialog>

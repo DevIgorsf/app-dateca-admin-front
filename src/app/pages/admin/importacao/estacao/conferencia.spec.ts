@@ -25,6 +25,22 @@ describe('Central de conferência', () => {
     expect(r.itens[0].avisos.length).toBe(2);
   });
 
+  it('distingue perguntas iguais por texto-base e sinaliza repetições no mesmo caso', () => {
+    const a = { ...questao(1, 'Qual a conduta?'), sharedText: { groupId: 'a', text: 'Caso um' } };
+    const b = { ...questao(2, 'Qual a conduta?'), sharedText: { groupId: 'b', text: 'Caso dois' } };
+    expect(conferir([a, b]).avisos).toBe(0);
+    expect(conferir([a, { ...b, sharedText: a.sharedText }]).avisos).toBe(2);
+  });
+
+  it('aceita alternativa sem texto somente quando a figura pertence àquela letra', () => {
+    const q = questao(1);
+    q.alternatives[0].text = '';
+    q.images.push({ id: 'fig', contentType: 'image/png', alternativeLabel: 'B' });
+    expect(conferir([q]).erros).toBe(1);
+    q.images[0].alternativeLabel = 'A';
+    expect(conferir([q]).erros).toBe(0);
+  });
+
   it('não interpreta o fim de palavras acentuadas como uma preposição isolada', () => {
     const q = questao(1, 'Serviço de saúde');
     q.alternatives[0].text = 'N-acetilcisteína';

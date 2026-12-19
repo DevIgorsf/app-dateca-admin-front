@@ -22,6 +22,8 @@ dialog::backdrop { background: #101b2d99; }
 dialog header { position: sticky; top: 0; background: white; border-bottom: 1px solid #dce4ee; padding: 14px 0; }
 fieldset { min-width: 0; border: 1px solid #dce4ee; border-radius: 9px; margin: 20px 0 0; padding: 15px; }
 legend { float: none; width: auto; font-size: 16px; font-weight: 600; padding: 0 5px; }
-.enunciado, label span { white-space: pre-wrap; overflow-wrap: anywhere; }
+.enunciado, label span { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 label { display: flex; align-items: baseline; gap: 10px; border: 1px solid #dce4ee; border-radius: 7px; margin-top: 8px; padding: 12px; cursor: pointer; }
 img { display: block; max-width: 100%; margin: 12px auto; }
+.texto-base { margin-top: 16px; padding: 16px; border-left: 4px solid #246fc1; background: #f2f6fb; }
+.texto-base p { margin: 6px 0 0; }

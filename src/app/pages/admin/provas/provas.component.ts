@@ -50,6 +50,7 @@ export class ProvasComponent implements OnInit, OnDestroy {
   paginas = 0;
   busca = '';
   status = '';
+  incluirAnteriores = false;
   readonly exportar = () => planilha(this.dataSource.filteredData);
 
   provas: ProvaAdminResumo[] = [];
@@ -76,7 +77,8 @@ export class ProvasComponent implements OnInit, OnDestroy {
     this.provasSubscription = this.service.provas$.subscribe(provas => {
       this.provas = provas;
       this.dataSource = new MatTableDataSource<ProvaAdminResumo>(provas);
-      this.dataSource.filterPredicate = prova => (!this.status || prova.status === this.status) &&
+      this.dataSource.filterPredicate = prova => (this.incluirAnteriores || !prova.proximaVersaoId) &&
+        (!this.status || prova.status === this.status) &&
         [prova.titulo, prova.disciplina, prova.criadorNome].some(campo => campo?.toLowerCase().includes(this.busca));
       this.filtrar();
       this.dataSource.sort = this.sort;
@@ -147,7 +149,7 @@ export class ProvasComponent implements OnInit, OnDestroy {
   }
 
   filtrar() {
-    this.dataSource.filter = this.busca + this.status;
+    this.dataSource.filter = JSON.stringify([this.busca, this.status, this.incluirAnteriores]);
     this.dataSource.paginator?.firstPage();
   }
 

@@ -29,6 +29,7 @@
       <div>
         <p class="trecho">{{ item.q.statement || 'Sem enunciado' }}</p>
         <small>{{ item.q.annulled ? 'Anulada' : item.q.correctAlternativeLabel ? 'Resposta ' + item.q.correctAlternativeLabel : 'Sem resposta' }}
+          @if (item.q.sharedText) { · Texto-base }
           @if (item.q.sourcePageNumber) { · Página {{ item.q.sourcePageNumber }} }
           @if (item.q.images.length) { · {{ item.q.images.length }} anexo(s) }
         </small>
@@ -51,18 +52,33 @@
   </header>
   @if (previa.open) {
     @for (item of relatorio.ativas; track item.indice; let i = $index) {
+      @if (item.q.sharedText; as base) {
+        @if (!i || relatorio.ativas[i - 1].q.sharedText?.groupId !== base.groupId) {
+          <section class="texto-base"><strong>Texto-base</strong><p class="enunciado">{{ base.text }}</p></section>
+        }
+      }
       <fieldset>
         <legend>Questão {{ i + 1 }}</legend>
         <p class="enunciado">{{ item.q.statement }}</p>
         @for (img of item.q.images; track img.id) {
-          @if (imagens[img.id]; as url) {
-            <img [src]="url" [alt]="'Figura ' + ($index + 1) + ' da questão ' + (i + 1)" />
-          } @else { <p>Figura ainda indisponível. <button (click)="carregar.emit()">Recarregar imagens</button></p> }
+          @if (!img.alternativeLabel) {
+            @if (imagens[img.id]; as url) {
+              <img [src]="url" [alt]="'Figura ' + ($index + 1) + ' da questão ' + (i + 1)" />
+            } @else { <p>Figura ainda indisponível. <button (click)="carregar.emit()">Recarregar imagens</button></p> }
+          }
         }
         @for (alt of item.q.alternatives; track $index) {
           <label [class.marcada]="escolhas.get(i) === alt.label">
             <input type="radio" [name]="'previa-' + i" [checked]="escolhas.get(i) === alt.label" (change)="escolhas.set(i, alt.label)" />
-            <b>{{ alt.label }}</b> <span>{{ alt.text }}</span>
+            <b>{{ alt.label }}</b> <span>{{ alt.text }}
+              @for (img of item.q.images; track img.id) {
+                @if (img.alternativeLabel === alt.label) {
+                  @if (imagens[img.id]; as url) {
+                    <img [src]="url" [alt]="'Figura da alternativa ' + alt.label" />
+                  } @else { <button (click)="carregar.emit()">Recarregar imagem</button> }
+                }
+              }
+            </span>
           </label>
         }
       </fieldset>
