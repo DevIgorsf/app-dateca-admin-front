@@ -1,5 +1,6 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy, signal } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Professor } from 'src/app/interfaces/professor';
 import { ProfessorService } from 'src/app/service/professor/professor.service';
@@ -17,12 +18,14 @@ export class CreateProfessorComponent {
   phone: string = '';
   email: string = '';
   validado: boolean = false;
+  readonly enviando = signal(false);
+  readonly erro = signal('');
 
   formulario: FormGroup = this.fomBuilder.group({
     registrationNumber: ['', Validators.required],
     name: ['', Validators.required],
     phone: ['', Validators.required],
-    email: ['', Validators.required],
+    email: ['', [Validators.required, Validators.email]],
   });
 
   constructor(
@@ -33,10 +36,19 @@ export class CreateProfessorComponent {
 
 
   async createProfessor() : Promise<void> {
-    if(this.formulario.valid) {
+    if (!this.formulario.valid || this.enviando()) return;
+    this.enviando.set(true);
+    this.erro.set('');
+    try {
       const newProfessor: Professor = this.formulario.value;
-      await this.service.create(newProfessor)
-      this.router.navigate(['/admin/professor']);
+      await this.service.create(newProfessor);
+      await this.router.navigate(['/admin/professor']);
+    } catch (erro) {
+      this.erro.set(erro instanceof HttpErrorResponse && erro.status === 502
+        ? 'O convite não foi enviado e a conta não foi criada. Verifique o serviço de e-mail.'
+        : 'Não foi possível cadastrar. Confira a matrícula e o e-mail antes de tentar novamente.');
+    } finally {
+      this.enviando.set(false);
     }
   }
 

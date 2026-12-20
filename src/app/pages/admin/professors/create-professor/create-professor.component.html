@@ -73,12 +73,14 @@
                 >
                 @if (!validado) {
                   <app-message
-                    mensagem="Email obrigatório"
+                    mensagem="Informe um e-mail válido"
                   ></app-message>
                 }
               </div>
             </div>
 
+            <p role="alert">{{ erro() }}</p>
+            <p>O professor receberá um convite por e-mail para definir a senha em até 24 horas.</p>
             <div class="d-flex justify-content-end m-5">
               <button
                 (click)="cancelar()"
@@ -91,8 +93,8 @@
                 (click)="createProfessor()"
                 class="button-adicionar  me-5"
                 [ngClass]="habilitarBotao()"
-                [disabled]="!formulario.valid">
-                Salvar
+                [disabled]="!formulario.valid || enviando()">
+                {{ enviando() ? "Enviando convite…" : "Salvar" }}
               </button>
             </div>
           </form>

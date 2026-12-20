@@ -14,6 +14,11 @@ const routes: Routes = [
     loadComponent: () => import('./pages/landing/landing.component').then(m => m.LandingComponent)
   },
   {
+    path: 'recuperar-senha',
+    title: 'DATECA | Definir senha',
+    loadComponent: () => import('./pages/signin/definir-senha.component').then(m => m.DefinirSenhaComponent),
+  },
+  {
     path: 'login',
     title: 'Dateca Professor',
     component: SigninComponent,
