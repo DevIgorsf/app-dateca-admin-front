@@ -1,0 +1,15 @@
+header, .filtros, .meta { display:flex; flex-wrap:wrap; gap:1rem; align-items:end }
+header, .meta { justify-content:space-between }
+.meta, p { margin:1rem 0; font-size:.9rem }
+.grade { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:1rem }
+section { min-width:0; padding:1.2rem; border:1px solid #8295af44; background:#8197bc0a; border-radius:12px }
+section + section:not(.grade section) { margin-top:1rem }
+h2 { font-size:1.14rem; margin:0 0 .8rem }
+small,.sonda { display:block; margin-top:.65rem }
+.sonda { padding-top:.75rem; border-top:1px solid #8295af44; font-size:.9rem }
+.aviso { color:var(--bs-warning-text-emphasis,#d58c24); font-weight:600 }
+.rolagem { overflow:auto; max-height:50vh }
+table { width:100%; white-space:nowrap; font-variant-numeric:tabular-nums }
+th,td { text-align:right; padding:.65rem; border-bottom:1px solid #8295af33 }
+th:first-child,td:first-child { text-align:left }
+code { color:inherit }

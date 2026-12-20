@@ -46,6 +46,12 @@
       </a>
     </li>
     @if (usuario()?.role === 'ADMIN') {
+      <li class="sidebar-item sidebar-item--green" [ngClass]="{ 'active': operacao.isActive }">
+        <a class="sidebar-link" routerLink="/admin/operacao" routerLinkActive #operacao="routerLinkActive" aria-label="Operação">
+          <span class="sidebar-item__icon"><i class="bi bi-activity"></i></span>
+          @if (sidebarExpanded) { <span class="sidebar-item__title">Operação</span> }
+        </a>
+      </li>
       <li class="sidebar-item sidebar-item--green" [ngClass]="{ 'active': taxonomia.isActive }">
         <a class="sidebar-link" routerLink="/admin/taxonomia" routerLinkActive #taxonomia="routerLinkActive" aria-label="Taxonomia">
           <span class="sidebar-item__icon"><i class="bi bi-diagram-3"></i></span>

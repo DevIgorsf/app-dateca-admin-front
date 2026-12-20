@@ -1,0 +1,85 @@
+<div class="app-page">
+  <header>
+    <div>
+      <h1 class="app-page__title">Operação</h1>
+      <p class="app-page__subtitle">Saúde dos serviços e jornadas de uso</p>
+    </div>
+    <div class="filtros">
+      <label>Aplicação
+        <select #app class="form-select" (change)="carregar(app.value, minutos)">
+          <option value="">Todas</option>
+          @for (id of ['PROFESSOR','ALUNO','API','COBRANCA']; track id) {
+            <option [value]="id">{{ nomes[id] }}</option>
+          }
+        </select>
+      </label>
+      <label>Período
+        <select #periodo class="form-select" [value]="minutos" (change)="carregar(this.app, periodo.value)">
+          <option value="15">Últimos 15 minutos</option><option value="60">Última hora</option>
+          <option value="360">Últimas 6 horas</option><option value="1440">Últimas 24 horas</option>
+        </select>
+      </label>
+      <button class="btn btn-primary" (click)="carregar(app.value, periodo.value)">Atualizar</button>
+    </div>
+  </header>
+  @if (dados(); as p) {
+    <div class="meta">
+      <span>Ambiente <strong>{{ p.ambiente }}</strong> · Última coleta {{ p.coleta | date:'dd/MM HH:mm:ss' }} · Atualização a cada minuto</span>
+      @if (p.grafana) { <a [href]="p.grafana" target="_blank" rel="noopener noreferrer">Abrir Grafana ↗</a> }
+    </div>
+    <div class="grade">
+      @for (a of p.aplicacoes; track a.app) {
+        <section>
+          <h2>{{ nomes[a.app] }}</h2>
+          @if (a.ultima) {
+            <strong [class.aviso]="falhas(a.linhas)">{{ falhas(a.linhas) === 1 ? '1 falha técnica' : falhas(a.linhas) + ' falhas técnicas' }}</strong>
+            <small>v{{ a.versao }} · Último evento {{ a.ultima | date:'dd/MM HH:mm:ss' }}</small>
+            @if (a.parcial) { <small class="aviso">Limite atingido. Histórico parcial.</small> }
+          } @else { <strong class="aviso">Sem telemetria</strong> }
+          @if (a.app === 'API') {
+            <small>Importações em aberto · {{ p.fila ?? 'Sem telemetria' }}</small>
+            <small>Verificação de provas vencidas · {{ (p.ultimaTarefa | date:'dd/MM HH:mm:ss') || 'Sem telemetria' }}</small>
+          }
+          @if (sonda(p,a.app); as s) {
+            <div class="sonda" [class.aviso]="s.falhasSeguidas">
+              {{ s.falhasSeguidas >= 2 ? 'Alerta · ' : '' }}Verificação às {{ s.data | date:'HH:mm' }} ·
+              {{ s.falhasSeguidas ? (s.falhasSeguidas === 1 ? '1 falha' : s.falhasSeguidas + ' falhas seguidas') : 'Concluída com sucesso' }}
+              @if (s.falhasSeguidas) { <small>{{ s.responsavel }} · {{ s.procedimento }}</small> }
+            </div>
+          } @else if (a.app !== 'COBRANCA') { <small class="aviso">Sem verificação recente</small> }
+        </section>
+      }
+    </div>
+    <p>Histórico desta instância desde {{ p.desde | date:'dd/MM HH:mm' }}. Verificações a cada 5 minutos. O p95 indica o tempo em que 95% das medições terminaram.</p>
+    @for (a of p.aplicacoes; track a.app) {
+      @if (a.linhas.length) {
+        <section>
+          <h2>{{ nomes[a.app] }} · {{ a.app === 'API' ? 'Rotas' : 'Eventos do navegador' }}</h2>
+          <div class="rolagem"><table>
+            <thead><tr><th>Evento</th>@if (a.app !== 'API') { <th>Inícios</th> }<th>Sucessos</th><th>Falhas</th><th>Rejeições</th><th>Abandonos</th><th>p95</th></tr></thead>
+            <tbody>
+              @for (l of a.linhas; track l.nome) {
+                <tr><td>{{ nomes[l.nome] || l.nome }}</td>@if (a.app !== 'API') { <td>{{ l.inicios }}</td> }
+                <td>{{ l.sucessos }}</td><td [class.aviso]="l.falhas">{{ l.falhas }}</td><td>{{ l.rejeicoes }}</td>
+                <td>{{ l.abandonos }}</td><td>{{ l.p95 === null ? '—' : l.p95 + ' ms' }}</td></tr>
+              }
+            </tbody>
+          </table></div>
+        </section>
+      }
+    }
+    @if (p.recentes.length) {
+      <section>
+        <h2>Ocorrências recentes</h2>
+        <div class="rolagem"><table>
+          <thead><tr><th>Data</th><th>Aplicação</th><th>Evento</th><th>Estado</th><th>Operação</th><th>Requisição</th></tr></thead>
+          <tbody>@for (r of p.recentes; track $index) {
+            <tr><td>{{ r.data | date:'dd/MM HH:mm:ss' }}</td><td>{{ nomes[r.app] }}</td><td>{{ nomes[r.nome] || r.nome }}</td>
+            <td>{{ nomes[r.estado] }}</td><td><code>{{ r.operacao }}</code></td><td><code>{{ r.requisicao }}</code></td></tr>
+          }</tbody>
+        </table></div>
+      </section>
+    }
+  } @else if (erro()) { <p role="alert" class="alert alert-warning">Não foi possível consultar a operação. Clique em Atualizar para tentar novamente.</p> }
+  @else { <p role="status">Consultando serviços…</p> }
+</div>
