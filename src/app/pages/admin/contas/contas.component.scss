@@ -1,0 +1,21 @@
+fieldset, nav { display:flex; flex-wrap:wrap; gap:.75rem; align-items:end }
+.filtros { margin:1.5rem 0 1rem }
+.filtros label:first-child { flex:1 1 19rem }
+label { display:block }
+input,select,textarea { margin-top:.3rem }
+.grade { display:grid; grid-template-columns:minmax(320px,2fr) minmax(340px,3fr); gap:1.2rem; align-items:start }
+section,dialog { padding:1.25rem; border:1px solid #8999b544; border-radius:14px; overflow-wrap:anywhere; min-width:0 }
+h2 { font-size:1.25rem; margin-bottom:1rem }
+h3 { font-size:1rem; font-weight:600; margin:1.5rem 0 .75rem }
+.linha,article { padding:.9rem .5rem; border:0; border-bottom:1px solid #8999b533; text-align:left }
+.linha { width:100%; display:flex; justify-content:space-between; align-items:center; gap:.75rem; background:transparent; color:inherit }
+.linha:hover,.ativa { background:#498ef81c; border-radius:8px }
+.restrita { color:var(--app-danger, #df515c); font-weight:600 }
+small { display:block; margin-top:.35rem; opacity:.85 }
+nav { justify-content:space-between; align-items:center; margin-top:1rem }
+dialog { width:min(30rem,95vw); background:var(--app-surface); color:var(--app-text) }
+dialog::backdrop { background:#08172b99 }
+.acoes { display:flex; flex-wrap:wrap; gap:.6rem }
+dialog .acoes { justify-content:flex-end }
+@media(max-width:850px) { .grade { grid-template-columns:1fr } }
+.cabecalho { display:flex; align-items:baseline; flex-wrap:wrap; justify-content:space-between; gap:.5rem }

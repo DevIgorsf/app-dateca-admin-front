@@ -52,6 +52,12 @@
           @if (sidebarExpanded) { <span class="sidebar-item__title">Operação</span> }
         </a>
       </li>
+      <li class="sidebar-item sidebar-item--green" [ngClass]="{ 'active': contas.isActive }">
+        <a class="sidebar-link" routerLink="/admin/contas" routerLinkActive #contas="routerLinkActive" aria-label="Contas e suporte">
+          <span class="sidebar-item__icon"><i class="bi bi-person-lock"></i></span>
+          @if (sidebarExpanded) { <span class="sidebar-item__title">Contas e suporte</span> }
+        </a>
+      </li>
       <li class="sidebar-item sidebar-item--green" [ngClass]="{ 'active': taxonomia.isActive }">
         <a class="sidebar-link" routerLink="/admin/taxonomia" routerLinkActive #taxonomia="routerLinkActive" aria-label="Taxonomia">
           <span class="sidebar-item__icon"><i class="bi bi-diagram-3"></i></span>

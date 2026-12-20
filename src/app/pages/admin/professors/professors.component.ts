@@ -18,8 +18,4 @@ export class ProfessorsComponent {
   readonly admin = inject(UserService).admin;
   readonly displayedColumns = ['registrationNumber', 'name', 'email', ...(this.admin ? ['acoes'] : [])];
   readonly tabela = new TabelaPaginada<Professor>(pedido => this.service.listar(pedido));
-
-  deleteProfessor(id: number) {
-    this.tabela.excluir(this.service.deleteProfessor(id));
-  }
 }

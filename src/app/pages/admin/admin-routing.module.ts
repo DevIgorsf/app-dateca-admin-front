@@ -27,6 +27,12 @@ const routes: Routes = [
     component: AdminComponent,
     children: [
       {
+        path: 'contas',
+        title: 'DATECA | Contas e suporte',
+        canActivate: [adminOnly],
+        loadComponent: () => import('./contas/contas.component').then(m => m.ContasComponent),
+      },
+      {
         path: 'operacao',
         title: 'DATECA | Operação',
         canActivate: [adminOnly],

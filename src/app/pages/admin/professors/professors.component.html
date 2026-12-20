@@ -43,7 +43,9 @@
         <a routerLink="editar-professor/{{element.id}}">
           <i class="bi bi-pencil-square text-success mx-2"></i>
         </a>
-        <button type="button" class="btn btn-link" aria-label="Excluir" (click)="deleteProfessor(element.id)"><i class="bi bi-trash-fill text-danger mx-2"></i></button>
+        <a routerLink="/admin/contas" [state]="{ matricula: element.registrationNumber }" aria-label="Gerenciar acesso" title="Gerenciar acesso">
+          <i class="bi bi-person-lock mx-2"></i>
+        </a>
       </td>
     </ng-container>
 
