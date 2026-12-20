@@ -1,6 +1,7 @@
 import { NgModule } from "@angular/core";
 import { BrowserModule } from "@angular/platform-browser";
-import { provideHttpClient, withInterceptorsFromDi, withXhr } from "@angular/common/http";
+import { monitoramento, telemetria } from './service/telemetria';
+import { provideHttpClient, withInterceptors, withInterceptorsFromDi, withXhr } from "@angular/common/http";
 import { AppRoutingModule } from "./app-routing.module";
 import { AuthModule } from "./service/auth/auth.module";
 import { MessageModule } from "./shared/message/message.module";
@@ -21,5 +22,5 @@ import { FormsModule, ReactiveFormsModule } from "@angular/forms";
         FormsModule,
         ReactiveFormsModule,
         MessageModule,
-        AuthModule], providers: [provideHttpClient(withXhr(), withInterceptorsFromDi())] })
+        AuthModule], providers: [...monitoramento, provideHttpClient(withXhr(), withInterceptors([telemetria]), withInterceptorsFromDi())] })
 export class AppModule { }
