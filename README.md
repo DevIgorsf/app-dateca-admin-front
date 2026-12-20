@@ -1,5 +1,13 @@
 # DATECA · Painel administrativo
 
+## Arquitetura
+
+A referência comum está em `app-dateca-backend/docs/arquitetura/README.md`. Consulte as [convenções Angular](https://github.com/DevIgorsf/app-dateca-backend/blob/develop/docs/arquitetura/convencoes.md#angular) e o [roadmap AR7](https://github.com/DevIgorsf/app-dateca-backend/blob/develop/docs/roadmap/arquitetura.md).
+
+Os primeiros fluxos são a gestão de contas e a importação de provas. Em novas extrações, agrupe por funcionalidade em `src/app/features`, separe o cliente HTTP da apresentação e preserve as rotas existentes. A API valida permissões e vínculos.
+
+## Ambiente local
+
 Use Node.js 24.16 e npm. Inicie a API conforme o README de app-dateca-backend. O ambiente de desenvolvimento usa http://localhost:8080.
 
 ~~~bash
