@@ -1,21 +1,16 @@
-import { HttpClient, HttpEvent } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable, interval } from 'rxjs';
-import { switchMap, takeWhile } from 'rxjs/operators';
+import { Observable } from 'rxjs';
 import { environment } from 'src/environments/environment';
 import {
   ExamDraftReviewView,
-  ImportJobStatusView,
   PublishResult,
   ResumoRascunho,
-  TERMINAL_STATUSES,
   UpdateExamDraftCommand,
-  UploadImportResult,
 } from '../domain/importacao';
 import { formularioDaFigura, OrigemRascunho } from './origem-rascunho';
 
 const API = environment.ApiUrl;
-const POLL_INTERVAL_MS = 2000;
 
 @Injectable({ providedIn: 'root' })
 export class ImportacaoCliente {
@@ -45,31 +40,6 @@ export class ImportacaoCliente {
     };
   }
 
-  upload(file: File): Observable<HttpEvent<UploadImportResult>> {
-    const formData = new FormData();
-    formData.append('file', file);
-    return this.http.post<UploadImportResult>(`${API}/importacao/provas`, formData, {
-      reportProgress: true,
-      observe: 'events',
-    });
-  }
-
-  getStatus(jobId: string): Observable<ImportJobStatusView> {
-    return this.http.get<ImportJobStatusView>(`${API}/importacao/provas/${jobId}`);
-  }
-
-  /**
-   * Faz polling do status até um estado terminal (AGUARDANDO_REVISAO, PUBLICADO, ERRO ou
-   * CANCELADO). Os componentes só dependem deste Observable — trocar para push via WebSocket
-   * no futuro é reimplementar só este método, sem tocar em quem o consome.
-   */
-  pollStatus(jobId: string): Observable<ImportJobStatusView> {
-    return interval(POLL_INTERVAL_MS).pipe(
-      switchMap(() => this.getStatus(jobId)),
-      takeWhile((status) => !TERMINAL_STATUSES.includes(status.status), true),
-    );
-  }
-
   getDraft(jobId: string): Observable<ExamDraftReviewView> {
     return this.http.get<ExamDraftReviewView>(`${API}/importacao/provas/${jobId}/rascunho`);
   }
@@ -80,10 +50,6 @@ export class ImportacaoCliente {
 
   publish(jobId: string, paraAlunos = false): Observable<PublishResult> {
     return this.http.post<PublishResult>(`${API}/importacao/provas/${jobId}/publicar`, { paraAlunos });
-  }
-
-  cancel(jobId: string): Observable<void> {
-    return this.http.delete<void>(`${API}/importacao/provas/${jobId}`);
   }
 
   /**

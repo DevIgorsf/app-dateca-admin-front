@@ -117,6 +117,7 @@
         </span>
       </a>
     </li>
+    @if (usuario()?.role === 'ADMIN') {
     <li class="sidebar-item sidebar-item--teal" [ngClass]="{ 'active': importacao.isActive }">
       <a class="sidebar-link" routerLink="/admin/importacao" routerLinkActive #importacao="routerLinkActive">
         <span class="sidebar-item__icon">
@@ -127,5 +128,6 @@
         </span>
       </a>
     </li>
+    }
   </ul>
 </nav>

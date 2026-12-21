@@ -1,29 +1,3 @@
-export type ImportStatus =
-  | 'PENDENTE'
-  | 'EXTRAINDO_TEXTO'
-  | 'EXTRAINDO_IA'
-  | 'AGUARDANDO_REVISAO'
-  | 'PUBLICADO'
-  | 'ERRO'
-  | 'CANCELADO';
-
-export const TERMINAL_STATUSES: ImportStatus[] = ['AGUARDANDO_REVISAO', 'PUBLICADO', 'ERRO', 'CANCELADO'];
-
-export interface UploadImportResult {
-  importJobId: string;
-  status: ImportStatus;
-}
-
-export interface ImportJobStatusView {
-  id: string;
-  status: ImportStatus;
-  currentStep: string | null;
-  errorMessage: string | null;
-  publishedExamId: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
-
 export interface AlternativeDraftView {
   id: string;
   label: string;

@@ -23,6 +23,7 @@ interface Detalhe extends Exame {
   questions: { number: number; statement: string; correctAlternativeLabel: string | null;
     alternatives: { label: string; text: string }[]; images: unknown[] }[];
 }
+const PROFESSORES = 'Rascunhos de professores';
 type Rascunho = { id: string; title: string; pdf: boolean; count: number };
 
 @Component({
@@ -36,8 +37,9 @@ export class ProvasComponent implements OnInit, OnDestroy {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   readonly destaque = inject(ActivatedRoute).snapshot.queryParamMap.get('acervo');
-  aba = this.destaque ? 'Acervo' : 'Atividades';
-  readonly abas = ['Atividades', 'Meus rascunhos', 'Acervo'];
+  aba = this.destaque ? 'Acervo' : inject(ActivatedRoute).snapshot.queryParamMap.get('aba') === 'professores' ? PROFESSORES : 'Atividades';
+  readonly professores = PROFESSORES;
+  readonly abas = ['Atividades', 'Meus rascunhos', PROFESSORES, 'Acervo'];
   readonly acervo = signal<Exame[]>([]);
   readonly rascunhos = signal<Rascunho[]>([]);
   private consulta = 0;
@@ -95,7 +97,7 @@ export class ProvasComponent implements OnInit, OnDestroy {
     if (this.carregando()) return;
     this.aba = aba;
     this.aviso.set('');
-    if (aba === 'Atividades') return;
+    if (aba === 'Atividades' || aba === PROFESSORES) return;
     this.carregando.set(true);
     try {
       if (aba === 'Acervo') {

@@ -1,0 +1,11 @@
+article { display:flex; flex-wrap:wrap; align-items:center; gap:1rem; padding:.85rem 0; border-bottom:1px solid var(--app-border-strong) }
+article > div { flex:1 1 16rem; min-width:0; overflow-wrap:anywhere }
+small { display:block; margin-top:.25rem; color:var(--app-text-muted) }
+h2 { font-size:1.25rem; margin-bottom:1rem }
+label { display:block; margin-bottom:1rem }
+.opcao { display:flex; gap:.7rem; align-items:flex-start }
+.opcao input { margin-top:.3rem; flex:none }
+textarea { margin-top:.3rem }
+.acoes { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:.6rem }
+dialog { width:min(34rem,95vw); margin:auto; padding:1.25rem; border:1px solid var(--app-border-strong); border-radius:14px; background:var(--app-surface); color:var(--app-text); overflow-wrap:anywhere }
+dialog::backdrop { background:#08172b99 }

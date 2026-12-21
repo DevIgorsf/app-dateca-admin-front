@@ -25,27 +25,6 @@ describe('ImportacaoCliente', () => {
     expect(service).toBeTruthy();
   });
 
-  it('upload envia o arquivo como multipart/form-data via POST', () => {
-    const file = new File(['conteudo'], 'prova.pdf', { type: 'application/pdf' });
-
-    service.upload(file).subscribe();
-
-    const req = httpMock.expectOne(`${API}/importacao/provas`);
-    expect(req.request.method).toBe('POST');
-    expect(req.request.body instanceof FormData).toBeTrue();
-    req.flush({ importJobId: 'abc', status: 'PENDENTE' });
-  });
-
-  it('getStatus faz GET no endpoint de status', () => {
-    service.getStatus('job-1').subscribe();
-    const req = httpMock.expectOne(`${API}/importacao/provas/job-1`);
-    expect(req.request.method).toBe('GET');
-    req.flush({
-      id: 'job-1', status: 'PENDENTE', currentStep: null, errorMessage: null,
-      publishedExamId: null, createdAt: '', updatedAt: '',
-    });
-  });
-
   it('getDraft faz GET no endpoint de rascunho', () => {
     service.getDraft('job-1').subscribe();
     const req = httpMock.expectOne(`${API}/importacao/provas/job-1/rascunho`);
@@ -72,13 +51,6 @@ describe('ImportacaoCliente', () => {
     const req = httpMock.expectOne(`${API}/importacao/provas/job-1/publicar`);
     expect(req.request.method).toBe('POST');
     req.flush({ examId: 'exam-1' });
-  });
-
-  it('cancel faz DELETE no job', () => {
-    service.cancel('job-1').subscribe();
-    const req = httpMock.expectOne(`${API}/importacao/provas/job-1`);
-    expect(req.request.method).toBe('DELETE');
-    req.flush(null);
   });
 
   it('getDraftImageBlob busca a imagem como blob', () => {

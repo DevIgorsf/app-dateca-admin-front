@@ -1,3 +1,4 @@
+import { RascunhosProfessoresComponent } from '../../features/importacao/presentation/professores/rascunhos-professores.component';
 import { EditorialComponent } from './question/editorial.component';
 import { ExportarComponent } from 'src/app/shared/exportacao/exportar.component';
 import { NgModule } from '@angular/core';
@@ -63,7 +64,7 @@ import { SegmentoDaProvaComponent } from 'src/app/features/segmentos/presentatio
     ProfileComponent,
   ],
   imports: [EditorialComponent, ExportarComponent,
-    ProvaRelatorioComponent, SegmentoDaProvaComponent,
+    ProvaRelatorioComponent, SegmentoDaProvaComponent, RascunhosProfessoresComponent,
     CommonModule,
     AdminRoutingModule,
     FormsModule,

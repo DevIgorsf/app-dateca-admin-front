@@ -18,7 +18,7 @@ const id = '12345678-abcd-abcd-abcd-123456789abc';
 const doAdmin = ['contas', 'operacao', 'segmentos', 'taxonomia', 'professor', 'professor/adicionar-professor',
   'professor/editar-professor/1', 'aluno', 'prova', 'prova/' + id, 'prova/' + id + '/editar',
   'materia/adicionar-materia', 'materia/editar-materia/1'];
-const dosDois = ['importacao', 'importacao/' + id + '/revisao', 'turmas', 'questao', 'montar-prova', 'materia', 'perfil'];
+const dosDois = ['importacao', 'turmas', 'questao', 'montar-prova', 'materia', 'perfil'];
 
 describe('Rotas do painel com as guardas e o interceptor reais', () => {
   let router: Router;
@@ -64,6 +64,15 @@ describe('Rotas do painel com as guardas e o interceptor reais', () => {
       expect(await navegar('ADMIN', '/admin/' + rota)).toBe('/admin/' + rota);
     });
   }
+
+  it('o professor encontra o aviso, não a estação, e o link antigo da revisão abre o rascunho', async () => {
+    expect(await navegar('PROFESSOR', '/admin/importacao/' + id + '/revisao')).toBe('/admin/importacao?rascunho=' + id);
+    await passo();
+    http.expectOne(environment.ApiUrl + '/importacao/meus-rascunhos').flush([]);
+    expect(http.match(r => r.url.startsWith(environment.ApiUrl + '/importacao/provas'))).toEqual([]);
+    TestBed.resetTestingModule();
+    expect(await navegar('ADMIN', '/admin/importacao/' + id + '/revisao')).toBe('/admin/importacao?rascunho=' + id);
+  });
 
   it('aluno e visitante não entram no painel', async () => {
     expect(await navegar('STUDENT', '/admin/contas')).toBe('/');

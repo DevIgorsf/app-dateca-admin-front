@@ -38,8 +38,8 @@ describe('EstacaoComponent', () => {
   const passo = () => new Promise(r => setTimeout(r));
   const mostrar = async () => { await passo(); fixture.detectChanges(); };
 
-  async function criar(perfil: 'ADMIN' | 'PROFESSOR', prova?: string, consulta = {}) {
-    entrarComo(perfil);
+  async function criar(prova?: string, consulta = {}) {
+    entrarComo('ADMIN');
     TestBed.configureTestingModule({
       imports: [EstacaoComponent],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), {
@@ -53,23 +53,23 @@ describe('EstacaoComponent', () => {
     fixture = TestBed.createComponent(EstacaoComponent);
     estacao = fixture.componentInstance;
   }
-  async function continuar(perfil: 'ADMIN' | 'PROFESSOR', segmentos = [medicina, direito], segmentoId: number | null = 1) {
-    await criar(perfil, undefined, { rascunho: 'j1' });
+  async function continuar(segmentos = [medicina, direito], segmentoId: number | null = 1) {
+    await criar(undefined, { rascunho: 'j1' });
     http.expectOne(api).flush([resumo]);
     await passo();
     http.expectOne(api + '/j1/rascunho').flush({ ...rascunho(), segmentoId });
     await passo();
-    if (perfil === 'ADMIN') http.expectOne(environment.ApiUrl + '/segmentos').flush(segmentos);
+    http.expectOne(environment.ApiUrl + '/segmentos').flush(segmentos);
     await mostrar();
   }
   async function editarProva() {
-    await criar('ADMIN', 'p1');
+    await criar('p1');
     http.expectOne(edicao).flush({ draft: rascunho(), pdf: false, versao: 2, publicada: rascunho() });
     await mostrar();
   }
 
   it('retoma o rascunho indicado e salva a edição com as imagens vinculadas', async () => {
-    await continuar('PROFESSOR');
+    await continuar();
     expect(estacao.draft?.title).toBe('Redes');
     estacao.q.images.push({ id: 'i1', contentType: 'image/png', alternativeLabel: 'B' });
     estacao.q.statement = 'Novo';
@@ -88,7 +88,7 @@ describe('EstacaoComponent', () => {
   });
 
   it('salva sozinho após a pausa e reenvia o que mudou durante o salvamento', async () => {
-    await continuar('PROFESSOR');
+    await continuar();
     jasmine.clock().install();
     try {
       estacao.q.statement = 'Primeira';
@@ -111,7 +111,7 @@ describe('EstacaoComponent', () => {
   });
 
   it('preserva a edição quando o salvamento falha e confirma antes de sair', async () => {
-    await continuar('PROFESSOR');
+    await continuar();
     estacao.q.statement = 'Não perder';
     estacao.changed();
     const salvo = estacao.save();
@@ -127,7 +127,7 @@ describe('EstacaoComponent', () => {
   });
 
   it('não envia rascunho sem título', async () => {
-    await continuar('PROFESSOR');
+    await continuar();
     estacao.draft!.title = ' ';
     estacao.changed();
     expect(await estacao.save()).toBeFalse();
@@ -135,7 +135,7 @@ describe('EstacaoComponent', () => {
   });
 
   it('cadastra com título e arquivo e informa a falta de permissão', async () => {
-    await criar('PROFESSOR');
+    await criar();
     http.expectOne(api).flush([]);
     await passo();
     estacao.title = ' Nova ';
@@ -151,25 +151,28 @@ describe('EstacaoComponent', () => {
     expect(estacao.busy()).toBeFalse();
   });
 
-  it('PROFESSOR publica e volta aos rascunhos, sem ir à central de provas', async () => {
-    await continuar('PROFESSOR');
-    expect(estacao.admin).toBeFalse();
-    const fim = estacao.close(true);
-    await passo();
-    const pedido = http.expectOne(api + '/j1/publicar');
-    expect(pedido.request.body).toEqual({ paraAlunos: false });
-    pedido.flush({ examId: 'e1', provaId: null });
-    await passo();
+  it('abre e corrige o rascunho de um professor sem oferecer a publicação', async () => {
+    await criar(undefined, { rascunho: 'j1' });
     http.expectOne(api).flush([]);
-    await fim;
-    fixture.detectChanges();
-    expect(navegar).not.toHaveBeenCalled();
-    expect(estacao.message()).toBe('Exame salvo no acervo.');
-    expect(fixture.nativeElement.querySelector('a[href="/admin/prova"]')).toBeNull();
+    await passo();
+    http.expectOne(api + '/j1/rascunho').flush(rascunho());
+    await passo();
+    // Fora da própria lista, só a API sabe se há PDF.
+    http.expectOne(api + '/j1/original').flush(new Blob(), { status: 404, statusText: 'Not Found' });
+    await mostrar();
+    const tela: HTMLElement = fixture.nativeElement;
+    expect(estacao.draft?.title).toBe('Redes');
+    expect(tela.textContent).toContain('Rascunho de um professor');
+    estacao.tab = 2;
+    fixture.changeDetectorRef.markForCheck();
+    await mostrar();
+    expect([...tela.querySelectorAll('button')].some(b => b.textContent?.trim() === 'Publicar prova')).toBeFalse();
+    await estacao.close();
+    expect(navegar).toHaveBeenCalledOnceWith(['/admin/prova'], { queryParams: { aba: 'professores' } });
   });
 
   it('ADMIN publica para os alunos e segue para a prova', async () => {
-    await continuar('ADMIN');
+    await continuar();
     estacao.students = true;
     const fim = estacao.close(true);
     await passo();
@@ -181,7 +184,7 @@ describe('EstacaoComponent', () => {
   });
 
   it('ADMIN só publica depois de escolher entre os segmentos', async () => {
-    await continuar('ADMIN', [medicina, direito, { id: 3, nome: 'Antigo', situacao: 'INATIVO' }], null);
+    await continuar([medicina, direito, { id: 3, nome: 'Antigo', situacao: 'INATIVO' }], null);
     const tela: HTMLElement = fixture.nativeElement;
     const botao = (texto: string) => [...tela.querySelectorAll('button')].find(b => b.textContent?.trim() === texto)!;
     const publicar = () => botao('Publicar prova');
@@ -208,7 +211,7 @@ describe('EstacaoComponent', () => {
   });
 
   it('ADMIN já recebe o único segmento disponível', async () => {
-    await continuar('ADMIN', [medicina], null);
+    await continuar([medicina], null);
     expect(estacao.draft?.segmentoId).toBe(1);
     const salvo = estacao.save();
     http.expectOne({ method: 'PUT', url: api + '/j1/rascunho' }).flush(rascunho());
@@ -216,7 +219,7 @@ describe('EstacaoComponent', () => {
   });
 
   it('mantém o rascunho quando a API recusa a publicação', async () => {
-    await continuar('PROFESSOR');
+    await continuar();
     const fim = estacao.close(true);
     await passo();
     http.expectOne(api + '/j1/publicar').flush({ message: 'Rascunho de outro autor.' }, { status: 403, statusText: 'Forbidden' });
@@ -267,11 +270,12 @@ describe('EstacaoComponent', () => {
   });
 
   it('copia do banco e substitui a questão inicial vazia', async () => {
-    await criar('PROFESSOR', undefined, { rascunho: 'j1' });
+    await criar(undefined, { rascunho: 'j1' });
     http.expectOne(api).flush([resumo]);
     await passo();
     http.expectOne(api + '/j1/rascunho').flush({ ...rascunho(), questions: [] });
     await passo();
+    http.expectOne(environment.ApiUrl + '/segmentos').flush([medicina, direito]);
     const modal = document.createElement('dialog');
     const fim = estacao.reutilizar({ id: 'b1', titulo: null, provaId: null, numero: 4, enunciado: 'x' }, modal);
     const vazia = rascunho().questions[0];
@@ -289,7 +293,7 @@ describe('EstacaoComponent', () => {
   });
 
   it('não salva depois de sair da tela', async () => {
-    await continuar('PROFESSOR');
+    await continuar();
     jasmine.clock().install();
     try {
       estacao.changed();

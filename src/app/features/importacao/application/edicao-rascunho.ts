@@ -76,11 +76,15 @@ export class EdicaoRascunho implements OnDestroy {
     }, erro => erroAoAbrir(erro, false));
   }
 
-  retomar(item: ResumoRascunho) {
+  /** Sem `pdf`, o rascunho não está na lista de quem abre, e só a API sabe se há arquivo original. */
+  retomar(item: { id: string; pdf?: boolean }) {
     return this.abrir(async () => {
       const draft = await firstValueFrom(this.importacao.getDraft(item.id));
-      this.origem = this.importacao.origem(item.id);
-      this.pdf = item.pdf ? await firstValueFrom(this.origem.original()) : undefined;
+      const origem = this.origem = this.importacao.origem(item.id);
+      this.pdf = item.pdf === false ? undefined : await firstValueFrom(origem.original()).catch(erro => {
+        if (item.pdf === undefined && erro instanceof HttpErrorResponse && erro.status === 404) return undefined;
+        throw erro;
+      });
       return draft;
     }, erro => erroAoAbrir(erro, true));
   }

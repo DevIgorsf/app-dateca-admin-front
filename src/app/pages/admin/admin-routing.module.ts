@@ -143,14 +143,21 @@ const routes: Routes = [
       },
       {
         path: 'importacao',
+        canMatch: [() => inject(UserService).admin],
         canDeactivate: [(editor: {leave: () => Promise<boolean>}) => editor.leave()],
         loadComponent: () =>
           import('../../features/importacao/presentation/estacao/estacao.component').then((m) => m.EstacaoComponent),
       },
       {
-        path: 'importacao/:jobId/revisao',
+        path: 'importacao',
+        title: 'DATECA | Importação',
         loadComponent: () =>
-          import('../../features/importacao/presentation/revisao/importacao-revisao.component').then((m) => m.ImportacaoRevisaoComponent),
+          import('../../features/importacao/presentation/professores/importacao-encerrada.component').then((m) => m.ImportacaoEncerradaComponent),
+      },
+      {
+        // Endereço antigo da revisão, ainda presente em links salvos.
+        path: 'importacao/:jobId/revisao',
+        redirectTo: ({ params }) => inject(Router).createUrlTree(['/admin/importacao'], { queryParams: { rascunho: params['jobId'] } }),
       },
     ]
   },

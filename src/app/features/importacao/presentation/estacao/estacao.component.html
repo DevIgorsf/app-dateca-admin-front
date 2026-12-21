@@ -9,7 +9,7 @@
     </main>
   } @else if (!draft) {
     <main class="home">
-      @if (admin) { <a routerLink="/admin/prova">‹ Central de provas</a> }
+      <a routerLink="/admin/prova">‹ Central de provas</a>
       <h1>Importação de provas</h1>
       <section class="panel">
         <h2>Nova prova</h2>
@@ -58,6 +58,9 @@
       <button (click)="save()">{{ provaId ? 'Salvar rascunho' : 'Salvar' }}</button>
       <button class="primary" (click)="tab = 2">Revisar prova</button>
     </div>
+    @if (deProfessor) {
+      <p class="notice">Rascunho de um professor. Salve as correções aqui e decida o destino na Central de provas.</p>
+    }
     @if (provaId) {
       <p class="notice">Rascunho da versão {{ versao + 1 }}. A versão {{ versao }} continua disponível até você publicar a revisão.</p>
     }
@@ -510,6 +513,9 @@
         @if (!draft.title?.trim()) { <p role="alert">Preencha o título em Dados da prova.</p> }
         @if (escolheSegmento && !segmento) { <p role="alert">Escolha o segmento em Dados da prova.</p> }
         @if (students && allAnnulled) { <p role="alert">Inclua uma questão não anulada para os alunos.</p> }
+        @if (deProfessor) {
+          <p>Volte para Provas quando terminar. O destino é escolhido em Rascunhos de professores.</p>
+        } @else {
         <div class="rowx space">
           @if (provaId) {
             <span>A versão {{ versao + 1 }} terá um novo link e ranking próprio.</span>
@@ -527,6 +533,7 @@
             {{ provaId ? 'Publicar nova versão' : 'Publicar prova' }}
           </button>
         </div>
+        }
         <dialog #publicacao class="publish" aria-labelledby="publicar-titulo" aria-describedby="publicar-aviso">
           <h2 id="publicar-titulo">
             <mat-icon aria-hidden="true">{{ students ? 'campaign' : 'publish' }}</mat-icon>

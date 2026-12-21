@@ -22,6 +22,8 @@
         <a class="btn btn-outline-primary" routerLink="/admin/importacao" [queryParams]="{rascunho: item.id}">Continuar edição</a>
       </div>
     } @empty { <p>Você ainda não tem rascunhos de importação.</p> }
+  } @else if (aba === professores) {
+    <app-rascunhos-professores />
   } @else if (aba === 'Acervo') {
     <p>Exames importados ficam no acervo mesmo quando não há uma atividade disponível para os alunos.</p>
     @for (exame of acervo(); track exame.id) {

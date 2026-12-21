@@ -3,12 +3,11 @@ import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
-import { UserService } from 'src/app/service/auth/user.service';
 import { NotificationService } from 'src/app/service/notification.service';
 import type { Candidato } from 'src/app/interfaces/banco-questoes';
 import { EdicaoRascunho, mensagemDaApi } from '../../application/edicao-rascunho';
 import type { QuestaoRevisao as Question } from '../../domain/conferencia';
-import type { ResumoRascunho } from '../../domain/importacao';
+import type { } from '../../domain/importacao';
 import { baixar, xlsx } from 'src/app/shared/exportacao/planilha';
 import { lerArquivo } from '../../infrastructure/arquivos';
 import { limparMargens, LeitorOcr } from '../../infrastructure/leitura-pdf';
@@ -38,7 +37,6 @@ export class EstacaoComponent implements OnDestroy {
   private edicao = inject(EdicaoRascunho);
   private router = inject(Router);
   private notifications = inject(NotificationService);
-  readonly admin = inject(UserService).admin;
   private readonly retomar = inject(ActivatedRoute).snapshot.queryParamMap.get('rascunho');
   readonly provaId = inject(ActivatedRoute).snapshot.paramMap.get('id');
   @ViewChild(DocumentoComponent) viewer?: DocumentoComponent;
@@ -81,7 +79,9 @@ export class EstacaoComponent implements OnDestroy {
   readonly segmentos = this.edicao.segmentos;
   readonly falhaSegmentos = this.edicao.falhaSegmentos;
   /** Na edição de uma prova, o segmento vem da versão atual e muda na página da prova. */
-  readonly escolheSegmento = this.admin && !this.provaId;
+  get escolheSegmento() { return !this.provaId && !this.deProfessor; }
+  /** A administração corrige o rascunho de um professor aqui e decide o destino na Central de provas. */
+  deProfessor = false;
   get segmento() { return this.segmentos().find(s => s.id === this.draft?.segmentoId); }
   get relatorio() { return this.edicao.relatorio; }
   readonly figuras = signal<Sugestao[]>([]);
@@ -109,8 +109,10 @@ export class EstacaoComponent implements OnDestroy {
 
   private async iniciar() {
     await this.edicao.listar();
+    if (!this.retomar) return;
     const item = this.drafts().find(d => d.id === this.retomar);
-    if (item) await this.open(item);
+    this.deProfessor = !item;
+    await this.open(item ?? { id: this.retomar });
   }
 
   choose(input: HTMLInputElement) {
@@ -118,7 +120,7 @@ export class EstacaoComponent implements OnDestroy {
     if (this.file && !this.title.trim()) this.title = this.file.name.replace(/\.pdf$/i, '');
   }
 
-  async open(item?: ResumoRascunho) {
+  async open(item?: { id: string; pdf?: boolean }) {
     const aberta = await (this.provaId ? this.edicao.editarProva(this.provaId)
       : item ? this.edicao.retomar(item) : this.edicao.criar(this.title, this.file));
     if (!aberta) return;
@@ -624,14 +626,19 @@ export class EstacaoComponent implements OnDestroy {
       this.limparLeitura();
       this.limparFiguras();
       this.edicao.fechar();
-      if (publicado && this.admin) {
+      if (publicado) {
         this.busy.set(false);
         this.notifications.success(publicado.provaId ? 'Prova disponibilizada aos alunos.' : 'Exame salvo no acervo.');
         await this.router.navigate(publicado.provaId ? ['/admin/prova', publicado.provaId] : ['/admin/prova'],
           { queryParams: publicado.provaId ? {} : { acervo: publicado.examId } });
         return;
       }
-      this.message.set(publicado ? (publicado.provaId ? 'Prova disponível para os alunos.' : 'Exame salvo no acervo.') : '');
+      if (this.deProfessor) {
+        this.busy.set(false);
+        await this.router.navigate(['/admin/prova'], { queryParams: { aba: 'professores' } });
+        return;
+      }
+      this.message.set('');
       await this.edicao.listar();
     } catch (e) {
       this.message.set(mensagemDaApi(e) || 'Falha ao publicar. Seu rascunho foi mantido.');

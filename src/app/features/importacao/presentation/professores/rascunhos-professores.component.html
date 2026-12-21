@@ -1,0 +1,52 @@
+<p>Rascunhos que professores deixaram antes de a importação ser só da administração. Nada é publicado sem a sua decisão.</p>
+<p role="status">{{ rascunhos.ocupado() ? 'Atualizando…' : aviso() }}</p>
+@if (rascunhos.erro() && !modal.open) {
+  <p role="alert">{{ rascunhos.erro() }} <button type="button" class="btn btn-link" (click)="rascunhos.erro.set(''); rascunhos.carregarPendentes()">Tentar novamente</button></p>
+}
+@for (r of rascunhos.pendentes(); track r.id) {
+  <article>
+    <div>
+      <strong>{{ r.titulo }}</strong>
+      <small>{{ r.autor ? (r.papel === 'STUDENT' ? 'Aluno ' : 'Professor ') + r.autor : 'Conta excluída' }} · {{ r.questoes }} {{ r.questoes === 1 ? 'questão' : 'questões' }} · {{ r.pdf ? 'PDF' : 'Manual' }} · {{ r.criadoEm | date: 'dd/MM/yyyy' }}</small>
+      @if (r.impedimento) { <small>Falta corrigir: {{ r.impedimento }}</small> }
+    </div>
+    <a class="btn btn-outline-primary" routerLink="/admin/importacao" [queryParams]="{ rascunho: r.id }">Abrir e corrigir</a>
+    <button type="button" class="btn btn-primary" [disabled]="rascunhos.ocupado()" (click)="abrir(r, modal)">Decidir destino</button>
+  </article>
+} @empty {
+  @if (!rascunhos.ocupado() && !rascunhos.erro()) { <p>Nenhum rascunho de professor aguarda decisão.</p> }
+}
+<dialog #modal aria-labelledby="titulo-destino" (cancel)="rascunhos.ocupado() && $event.preventDefault()">
+  @if (escolhido(); as r) {
+    <h2 id="titulo-destino">Destino de {{ r.titulo }}</h2>
+    <form (ngSubmit)="confirmar(r, modal)">
+      <fieldset [disabled]="rascunhos.ocupado()">
+        @for (d of destinos; track d.valor) {
+          <label class="opcao">
+            <input type="radio" name="destino" [value]="d.valor" [(ngModel)]="decisao.destino" />
+            <span><strong>{{ d.nome }}</strong><small>{{ d.efeito }}</small></span>
+          </label>
+        }
+        @if (decisao.destino === 'DEVOLVER' && r.papel !== 'PROFESSOR') {
+          <p>Só é possível devolver a uma conta de professor.</p>
+        } @else if (decisao.destino === 'DEVOLVER' && r.impedimento) {
+          <p>Abra o rascunho e corrija antes de devolver: {{ r.impedimento }}</p>
+        }
+        @if (decisao.destino === 'OFICIAL') {
+          <label class="opcao">
+            <input type="checkbox" name="autorizado" [(ngModel)]="decisao.autorizado" />
+            <span>O autor autorizou o uso deste material no banco oficial</span>
+          </label>
+        }
+        <label>Observação para o autor (opcional)
+          <textarea class="form-control" name="observacao" rows="2" maxlength="300" [(ngModel)]="decisao.observacao"></textarea>
+        </label>
+        @if (rascunhos.erro()) { <p role="alert">{{ rascunhos.erro() }}</p> }
+        <div class="acoes">
+          <button type="button" class="btn btn-outline-secondary" (click)="modal.close()">Cancelar</button>
+          <button class="btn btn-primary" [disabled]="!podeDecidir(r, decisao)">Confirmar</button>
+        </div>
+      </fieldset>
+    </form>
+  }
+</dialog>
