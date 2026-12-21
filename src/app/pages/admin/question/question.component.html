@@ -4,7 +4,12 @@
     <div>
       <h1 class="app-page__title">Questões</h1>
       <p class="app-page__subtitle">
-        Questões das provas cadastradas e questões avulsas. As taxas das provas incluem entregas, quiz e simulados. Nas avulsas, contam as respostas diretas. Revisões do caderno ficam de fora.
+        @if (admin()) {
+          O banco oficial reúne as provas que a administração importou e atende toda a plataforma. As demais questões pertencem a quem as criou.
+        } @else {
+          Use o banco oficial e as suas questões para montar provas. Só você e a administração veem as suas.
+        }
+        As taxas das provas incluem entregas, quiz e simulados. Nas avulsas, contam as respostas diretas. Revisões do caderno ficam de fora.
       </p>
     </div>
     @if (tabela.pagina()?.totalElements && !tabela.carregando()) { <app-exportar [dados]="exportar" /> }
@@ -13,7 +18,7 @@
               (click)="montando.set(!montando()); publicada.set('')">
         <i class="bi bi-journal-plus me-2" aria-hidden="true"></i>{{ montando() ? 'Recolher montador' : 'Montar prova' }}
       </button>
-    @if (usuario()?.role === 'ADMIN') { <a class="btn btn-outline-primary" routerLink="/admin/taxonomia">Taxonomia</a> }
+    @if (admin()) { <a class="btn btn-outline-primary" routerLink="/admin/taxonomia">Taxonomia</a> }
     <a class="btn btn-outline-primary" routerLink="/admin/questao/adicionar-questao">
       <i class="bi bi-plus-lg me-2"></i>Nova questão
     </a>
@@ -49,6 +54,14 @@
         @for (d of dificuldades; track d) {
           <option [value]="d">{{ d }}</option>
         }
+      </select>
+    </label>
+    <label>
+      Banco
+      <select class="form-select" [value]="acervo()" (change)="acervo.set($any($event.target).value); tabela.primeiraPagina()">
+        <option value="">Todos</option>
+        <option value="OFICIAL">Banco oficial</option>
+        <option value="PROPRIA">{{ admin() ? 'Questões dos usuários' : 'Minhas questões' }}</option>
       </select>
     </label>
     <label>
@@ -133,7 +146,7 @@
     @if (aviso()) { <p class="text-danger mt-2" role="alert">{{ aviso() }}</p> }
   </section>
 
-  <app-editorial #editor [disciplinas]="materias()" [admin]="usuario()?.role === 'ADMIN'" (salvo)="tabela.recarregar()" />
+  <app-editorial #editor [disciplinas]="materias()" [admin]="admin()" (salvo)="tabela.recarregar()" />
   <div class="d-flex flex-wrap gap-2 my-3">
     <button class="btn btn-outline-primary" (click)="editor.abrir([])">Central de correções</button>
     <button class="btn btn-outline-primary" [disabled]="!selecionadas().length || ocupada()" (click)="editor.abrir(selecionadas(), true)">Classificar seleção ({{ selecionadas().length }})</button>
@@ -169,7 +182,8 @@
 
     <ng-container matColumnDef="tituloProva">
       <th mat-header-cell *matHeaderCellDef mat-sort-header> Prova </th>
-      <td mat-cell *matCellDef="let element">{{ element.tituloProva || 'Avulsa' }}</td>
+      <td mat-cell *matCellDef="let element">{{ element.tituloProva || 'Avulsa' }}
+        @if (element.oficial) { <small class="question__nota">Banco oficial</small> }</td>
     </ng-container>
 
     <ng-container matColumnDef="materia">
@@ -224,10 +238,10 @@
       <td mat-cell *matCellDef="let element">
         <button class="btn btn-sm btn-outline-primary me-2" (click)="editor.abrir([element])">Analisar</button>
         @if (element.provaId) {
-          @if (usuario()?.role === 'PROFESSOR') {
-            <a routerLink="/admin/desempenho" [queryParams]="{ prova: element.provaId }">Ver relatório</a>
-          } @else {
+          @if (admin()) {
             <a [routerLink]="['/admin/prova', element.provaId]">Ver prova</a>
+          } @else if (element.editavel) {
+            <a routerLink="/admin/desempenho" [queryParams]="{ prova: element.provaId }">Ver relatório</a>
           }
         } @else {
           @if (element.editavel) {

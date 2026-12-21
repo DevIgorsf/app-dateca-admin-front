@@ -8,9 +8,10 @@ import { MatSortModule } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter, RouterLink } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { BehaviorSubject, of, throwError } from 'rxjs';
 import { QuestaoBanco } from 'src/app/interfaces/banco-questoes';
 import { NotificationService } from 'src/app/service/notification.service';
+import { UserService } from 'src/app/service/auth/user.service';
 import { QuestionService } from 'src/app/service/question/question.service';
 import { QuestionComponent } from './question.component';
 
@@ -39,6 +40,7 @@ describe('QuestionComponent', () => {
   let service: jasmine.SpyObj<QuestionService>;
   let turmas: jasmine.SpyObj<TurmasService>;
   let toastr: jasmine.SpyObj<NotificationService>;
+  let usuario: BehaviorSubject<{ role: string }>;
 
   beforeEach(async () => {
     service = jasmine.createSpyObj<QuestionService>('QuestionService', ['getBanco', 'excluir', 'publicarProva']);
@@ -46,6 +48,7 @@ describe('QuestionComponent', () => {
       content: BANCO.slice(0, 10), totalElements: 12, number: 0, size: 10,
       materias: ['Algoritmos', 'Banco de dados', 'Redes'], totalQuestoes: 12,
     }));
+    usuario = new BehaviorSubject({ role: 'ADMIN' });
     turmas = jasmine.createSpyObj<TurmasService>('TurmasService', ['listar', 'detalhe', 'aplicar']);
     turmas.listar.and.returnValue(of([]));
     toastr = jasmine.createSpyObj<NotificationService>('NotificationService', ['success', 'error']);
@@ -56,6 +59,7 @@ describe('QuestionComponent', () => {
       providers: [
         provideRouter([]), provideHttpClient(),
         { provide: TurmasService, useValue: turmas },
+        { provide: UserService, useValue: { retornaUsuario: () => usuario } },
         provideNoopAnimations(),
         { provide: QuestionService, useValue: service },
         { provide: NotificationService, useValue: toastr },
@@ -77,6 +81,29 @@ describe('QuestionComponent', () => {
     expect(tabela().querySelectorAll('.bi-trash-fill').length).toBe(2);
   });
 
+  it('identifica o banco oficial e só abre o relatório das provas do próprio professor', () => {
+    usuario.next({ role: 'PROFESSOR' });
+    service.getBanco.and.returnValue(of({
+      content: [
+        questao({ id: 'o', origem: 'PROVA', provaId: 'oficial', oficial: true }),
+        questao({ id: 'm', origem: 'PROVA', provaId: 'minha', editavel: true }),
+      ], totalElements: 2, number: 0, size: 10, materias: [], totalQuestoes: 2,
+    }));
+    const banco = Array.from<HTMLSelectElement>(fixture.nativeElement.querySelectorAll('.question__filtros select'))
+      .find(s => s.textContent?.includes('Banco oficial'))!;
+    banco.value = 'OFICIAL';
+    banco.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(service.getBanco.calls.mostRecent().args[0].acervo).toBe('OFICIAL');
+    fixture.detectChanges();
+    expect(banco.textContent).toContain('Minhas questões');
+    const linhas = tabela().querySelectorAll('tbody tr');
+    expect(linhas[0].textContent).toContain('Banco oficial');
+    expect(linhas[0].querySelector('a')).toBeNull();
+    expect(linhas[1].textContent).not.toContain('Banco oficial');
+    expect(linhas[1].querySelector('a')?.getAttribute('href')).toBe('/admin/desempenho?prova=minha');
+  });
+
   it('mostra a dificuldade calibrada com a declarada ao lado', () => {
     expect(tabela().textContent).toContain('declarada: Difícil');
     expect(tabela().textContent).toContain('90%');
@@ -90,13 +117,14 @@ describe('QuestionComponent', () => {
     component.materia.set('Algoritmos');
     component.dificuldade.set('Fácil');
     component.origem.set('AVULSA');
+    component.acervo.set('PROPRIA');
     const busca = fixture.nativeElement.querySelector('input[type=search]');
     busca.value = 'funcao';
     busca.dispatchEvent(new Event('input'));
     fixture.detectChanges();
     expect(service.getBanco.calls.mostRecent().args[0]).toEqual({
       page: 0, size: 10, sort: 'padrao,desc', materia: 'Algoritmos',
-      dificuldade: 'Fácil', origem: 'AVULSA', busca: 'funcao',
+      dificuldade: 'Fácil', origem: 'AVULSA', acervo: 'PROPRIA', busca: 'funcao',
     });
     component.limparFiltros();
     component.tabela.ordenar({ active: 'taxaAcerto', direction: 'desc' });

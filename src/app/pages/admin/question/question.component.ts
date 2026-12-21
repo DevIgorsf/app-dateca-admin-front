@@ -12,6 +12,7 @@ import { TurmasService, Detalhe, Turma } from '../turmas/turmas.service';
 import { BancoPagina, Montagem, QuestionService } from 'src/app/service/question/question.service';
 
 type Origem = '' | QuestaoBanco['origem'];
+type Acervo = '' | 'OFICIAL' | 'PROPRIA';
 
 @Component({
     selector: 'app-question',
@@ -23,6 +24,7 @@ export class QuestionComponent {
   readonly exportar = async () => planilha(await this.tabela.todas());
 
   readonly usuario = toSignal(inject(UserService).retornaUsuario());
+  readonly admin = computed(() => this.usuario()?.role === 'ADMIN');
   private readonly service = inject(QuestionService);
   private readonly toastr = inject(NotificationService);
 
@@ -35,6 +37,7 @@ export class QuestionComponent {
   readonly materia = signal('');
   readonly dificuldade = signal<'' | Dificuldade>('');
   readonly origem = signal<Origem>('');
+  readonly acervo = signal<Acervo>('');
 
   readonly inicio = signal('');
   readonly adiar = signal(false);
@@ -105,7 +108,7 @@ export class QuestionComponent {
     this.ocupada.set(true);
     this.aviso.set('');
     this.service.getBanco({ page: 0, size, sort: 'sorteio,asc', busca: this.busca().trim(),
-      materia: this.materia(), dificuldade: this.dificuldade(), origem: this.origem() }).subscribe({
+      materia: this.materia(), dificuldade: this.dificuldade(), origem: this.origem(), acervo: this.acervo() }).subscribe({
       next: pagina => {
         this.ocupada.set(false);
         if (pagina.content.length < size) {
@@ -169,12 +172,12 @@ export class QuestionComponent {
 
   readonly tabela = new TabelaPaginada<QuestaoBanco, BancoPagina>(pedido => this.service.getBanco({
     ...pedido, busca: this.busca().trim(), materia: this.materia(),
-    dificuldade: this.dificuldade(), origem: this.origem(),
+    dificuldade: this.dificuldade(), origem: this.origem(), acervo: this.acervo(),
   }), 'padrao,desc', 10);
   readonly materias = computed(() => this.tabela.pagina()?.materias ?? []);
   readonly totalQuestoes = computed(() => this.tabela.pagina()?.totalQuestoes ?? 0);
   readonly filtrosAtivos = computed(() =>
-    !!(this.busca().trim() || this.materia() || this.dificuldade() || this.origem()));
+    !!(this.busca().trim() || this.materia() || this.dificuldade() || this.origem() || this.acervo()));
 
   limparFiltros(): void {
     this.tabela.primeiraPagina();
@@ -182,6 +185,7 @@ export class QuestionComponent {
     this.materia.set('');
     this.dificuldade.set('');
     this.origem.set('');
+    this.acervo.set('');
   }
 
   percentual(taxa: number | null): string {

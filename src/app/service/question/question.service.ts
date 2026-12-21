@@ -88,7 +88,7 @@ export class QuestionService {
     return this.http.post<{ id: string; titulo: string; totalQuestoes: number }>(`${API}/prova/montar`, pedido);
   }
 
-  getBanco(params: Pedido & { busca: string; origem: string; materia: string; dificuldade: string }) {
+  getBanco(params: Pedido & { busca: string; origem: string; materia: string; dificuldade: string; acervo: string }) {
     return this.http.get<BancoPagina>(`${API}/questao/banco`, { params });
   }
 

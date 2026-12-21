@@ -14,7 +14,7 @@ export class BancoQuestoesCliente {
   private readonly questoes = inject(QuestionService);
 
   buscar(busca: string) {
-    return this.questoes.getBanco({ page: 0, size: 20, sort: 'padrao,desc', busca, materia: '', origem: '', dificuldade: '' })
+    return this.questoes.getBanco({ page: 0, size: 20, sort: 'padrao,desc', busca, materia: '', origem: '', dificuldade: '', acervo: '' })
       .pipe(map(pagina => pagina.content.map((q): Candidato => ({ ...q, titulo: q.tituloProva }))));
   }
 

@@ -17,10 +17,12 @@ export interface QuestaoBanco {
   dificuldadeEfetiva: Dificuldade | null;
   respostas: number;
   acertos: number;
-  /** Fração de 0 a 1; nula sem respostas. */
   editavel?: boolean;
+  /** Do banco mantido pela administração, usado por todos. */
+  oficial?: boolean;
   pendencias?: number;
   ficha?: { disciplina: string; especialidade: string; assunto: string; resolucao: string; referencia: string };
+  /** Fração de 0 a 1; nula sem respostas. */
   taxaAcerto: number | null;
 }
 

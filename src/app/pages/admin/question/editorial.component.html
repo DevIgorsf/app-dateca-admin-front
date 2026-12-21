@@ -5,7 +5,7 @@
   </header>
   @if (ocupada()) { <p role="status">Aguarde…</p> }
   @if (aviso()) { <p role="alert">{{ aviso() }}</p> }
-  @if (somenteLeitura) { <p>Somente leitura. A seleção contém uma questão de outro autor.</p> }
+  @if (somenteLeitura) { <p>Somente leitura. {{ lista.length > 1 ? 'A seleção contém questões' : 'Esta questão é' }} do banco oficial ou de outro autor.</p> }
   <fieldset [disabled]="ocupada() || somenteLeitura">
     @if (lista.length) {
       @if (lote) {
