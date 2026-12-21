@@ -39,6 +39,12 @@ const routes: Routes = [
         loadComponent: () => import('./operacao/operacao.component').then(m => m.OperacaoComponent),
       },
       {
+        path: 'segmentos',
+        title: 'DATECA | Segmentos',
+        canActivate: [adminOnly],
+        loadComponent: () => import('../../features/segmentos/presentation/segmentos.component').then(m => m.SegmentosComponent),
+      },
+      {
         path: 'taxonomia',
         title: 'DATECA | Taxonomia',
         canActivate: [adminOnly],

@@ -1,0 +1,77 @@
+<div class="app-page">
+  <div class="cabecalho">
+    <div>
+      <h1 class="app-page__title">Segmentos</h1>
+      <p class="app-page__subtitle">Organize o banco de questões por área. Cada usuário verá apenas os segmentos que contratar.</p>
+    </div>
+    <button class="btn btn-primary" [disabled]="segmentos.ocupado()" (click)="segmentos.abrir(null)">Novo segmento</button>
+  </div>
+  @if (segmentos.erro()) {
+    <p role="alert" class="alert alert-warning">{{ segmentos.erro() }}
+      <button class="btn btn-link" (click)="segmentos.atualizar()">Atualizar</button></p>
+  }
+  <p role="status">{{ segmentos.ocupado() ? 'Atualizando…' : segmentos.aviso() }}</p>
+  <div class="grade">
+    <section>
+      <h2>Cadastrados</h2>
+      @for (s of segmentos.lista(); track s.id) {
+        <button type="button" class="linha" [class.ativa]="segmentos.selecionado()?.id === s.id" [disabled]="segmentos.ocupado()"
+          [attr.aria-pressed]="segmentos.selecionado()?.id === s.id" (click)="segmentos.abrir(s)">
+          <span><strong>{{ s.nome }}</strong><small>{{ s.provas }} {{ s.provas === 1 ? 'prova' : 'provas' }} · {{ s.questoes }} {{ s.questoes === 1 ? 'questão' : 'questões' }}</small></span>
+          <span class="situacao" [class.situacao--ativo]="s.situacao === 'ATIVO'">{{ nomes[s.situacao] }}</span>
+        </button>
+      } @empty {
+        @if (!segmentos.ocupado()) { <p>Nenhum segmento cadastrado.</p> }
+      }
+    </section>
+    <section>
+      @let atual = segmentos.selecionado();
+      <h2>{{ atual ? atual.nome : 'Novo segmento' }}</h2>
+      <form (ngSubmit)="segmentos.salvar(dados)">
+        <fieldset [disabled]="segmentos.ocupado()">
+          <label>Nome
+            <input class="form-control" name="nome" required maxlength="100" [(ngModel)]="dados.nome" />
+          </label>
+          <label>Descrição
+            <textarea class="form-control" name="descricao" rows="2" maxlength="300" [(ngModel)]="dados.descricao"></textarea>
+          </label>
+          <label>Ordem de exibição
+            <input class="form-control" type="number" name="ordem" min="0" max="9999" [(ngModel)]="dados.ordem" />
+          </label>
+          @if (atual) {
+            <label>Situação
+              <select class="form-select" name="situacao" [(ngModel)]="dados.situacao">
+                @for (s of situacoesPossiveis(atual.situacao); track s) { <option [value]="s">{{ nomes[s] }}</option> }
+              </select>
+            </label>
+          }
+          <p>{{ efeitos[dados.situacao] }}</p>
+          <div class="acoes">
+            <button class="btn btn-primary" [disabled]="!dadosValidos(dados)">{{ atual ? 'Salvar' : 'Criar rascunho' }}</button>
+            @if (atual && !atual.provas) {
+              <button type="button" class="btn btn-outline-danger" (click)="modal.showModal()">Excluir</button>
+            }
+          </div>
+        </fieldset>
+      </form>
+      @if (atual) {
+        <h3>Histórico</h3>
+        @for (e of segmentos.historico(); track $index) {
+          <article>
+            <strong>{{ nomes[e.acao] }}</strong> · {{ e.data | date: 'dd/MM/yyyy HH:mm' }} · ADMIN #{{ e.autor }}
+            @if (e.anterior) { <small>Antes: {{ e.anterior }}</small> }
+            <small>Depois: {{ e.posterior }}</small>
+          </article>
+        } @empty { <p>Nenhuma alteração registrada.</p> }
+      }
+    </section>
+  </div>
+  <dialog #modal aria-labelledby="titulo-excluir">
+    <h2 id="titulo-excluir">Excluir {{ segmentos.selecionado()?.nome }}?</h2>
+    <p>A exclusão não pode ser desfeita. Só é possível excluir um segmento sem conteúdo.</p>
+    <div class="acoes">
+      <button class="btn btn-outline-secondary" (click)="modal.close()">Cancelar</button>
+      <button class="btn btn-danger" (click)="excluir(modal)">Excluir segmento</button>
+    </div>
+  </dialog>
+</div>

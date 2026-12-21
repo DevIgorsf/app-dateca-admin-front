@@ -15,7 +15,7 @@ import { NotificationService } from 'src/app/service/notification.service';
 import { entrarComo, sairDaSessao } from 'src/app/testes/sessao';
 
 const id = '12345678-abcd-abcd-abcd-123456789abc';
-const doAdmin = ['contas', 'operacao', 'taxonomia', 'professor', 'professor/adicionar-professor',
+const doAdmin = ['contas', 'operacao', 'segmentos', 'taxonomia', 'professor', 'professor/adicionar-professor',
   'professor/editar-professor/1', 'aluno', 'prova', 'prova/' + id, 'prova/' + id + '/editar',
   'materia/adicionar-materia', 'materia/editar-materia/1'];
 const dosDois = ['importacao', 'importacao/' + id + '/revisao', 'turmas', 'questao', 'montar-prova', 'materia', 'perfil'];
