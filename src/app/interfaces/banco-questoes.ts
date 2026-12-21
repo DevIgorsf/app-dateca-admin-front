@@ -23,3 +23,8 @@ export interface QuestaoBanco {
   ficha?: { disciplina: string; especialidade: string; assunto: string; resolucao: string; referencia: string };
   taxaAcerto: number | null;
 }
+
+/** Questão do banco na busca e na comparação de enunciados. */
+export interface Candidato {
+  id: string; titulo: string | null; provaId: string | null; numero: number; enunciado: string; percentual?: number;
+}

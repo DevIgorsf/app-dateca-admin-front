@@ -5,7 +5,7 @@ import { LoginGuard } from './service/auth/login.guard';
 import { RouterModule, Routes } from '@angular/router';
 
 
-const routes: Routes = [
+export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',

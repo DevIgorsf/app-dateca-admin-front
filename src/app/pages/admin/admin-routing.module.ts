@@ -30,7 +30,7 @@ const routes: Routes = [
         path: 'contas',
         title: 'DATECA | Contas e suporte',
         canActivate: [adminOnly],
-        loadComponent: () => import('./contas/contas.component').then(m => m.ContasComponent),
+        loadComponent: () => import('../../features/contas/presentation/contas.component').then(m => m.ContasComponent),
       },
       {
         path: 'operacao',
@@ -87,7 +87,7 @@ const routes: Routes = [
         canActivate: [adminOnly],
         canDeactivate: [(editor: {leave: () => Promise<boolean>}) => editor.leave()],
         loadComponent: () =>
-          import('./importacao/estacao/estacao.component').then((m) => m.EstacaoComponent),
+          import('../../features/importacao/presentation/estacao/estacao.component').then((m) => m.EstacaoComponent),
       },
       {
         path: 'prova/:id',
@@ -139,12 +139,12 @@ const routes: Routes = [
         path: 'importacao',
         canDeactivate: [(editor: {leave: () => Promise<boolean>}) => editor.leave()],
         loadComponent: () =>
-          import('./importacao/estacao/estacao.component').then((m) => m.EstacaoComponent),
+          import('../../features/importacao/presentation/estacao/estacao.component').then((m) => m.EstacaoComponent),
       },
       {
         path: 'importacao/:jobId/revisao',
         loadComponent: () =>
-          import('./importacao/revisao/importacao-revisao.component').then((m) => m.ImportacaoRevisaoComponent),
+          import('../../features/importacao/presentation/revisao/importacao-revisao.component').then((m) => m.ImportacaoRevisaoComponent),
       },
     ]
   },

@@ -1,0 +1,261 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import { environment } from 'src/environments/environment';
+import { entrarComo, sairDaSessao } from 'src/app/testes/sessao';
+import { EstacaoComponent } from './estacao.component';
+
+const api = environment.ApiUrl + '/importacao/provas';
+const edicao = environment.ApiUrl + '/prova/admin/p1/edicao';
+const rascunho = () => ({
+  importJobId: 'j1', title: 'Redes', institution: null, year: 2026, edition: null, subjectArea: null,
+  questions: [{
+    id: 'q1', number: 1, statement: 'Enunciado', annulled: false, correctAlternativeLabel: 'A',
+    sourcePageNumber: null, needsReview: false, images: [] as { id: string; contentType: string }[],
+    alternatives: [{ id: 'a', label: 'A', text: 'um' }, { id: 'b', label: 'B', text: 'dois' }],
+  }],
+});
+const resumo = { id: 'j1', title: 'Redes', pdf: false, count: 1 };
+
+describe('EstacaoComponent', () => {
+  let fixture: ComponentFixture<EstacaoComponent>;
+  let estacao: EstacaoComponent;
+  let http: HttpTestingController;
+  let navegar: jasmine.Spy;
+
+  afterEach(() => {
+    fixture.destroy();
+    http.verify();
+    sairDaSessao();
+    sessionStorage.removeItem('dateca-pos-j1');
+  });
+
+  /** Deixa correr as promessas entre uma resposta e a próxima requisição. */
+  const passo = () => new Promise(r => setTimeout(r));
+  const mostrar = async () => { await passo(); fixture.detectChanges(); };
+
+  async function criar(perfil: 'ADMIN' | 'PROFESSOR', prova?: string, consulta = {}) {
+    entrarComo(perfil);
+    TestBed.configureTestingModule({
+      imports: [EstacaoComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), {
+        provide: ActivatedRoute, useValue: { snapshot: {
+          paramMap: convertToParamMap(prova ? { id: prova } : {}), queryParamMap: convertToParamMap(consulta),
+        } },
+      }],
+    });
+    http = TestBed.inject(HttpTestingController);
+    navegar = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    fixture = TestBed.createComponent(EstacaoComponent);
+    estacao = fixture.componentInstance;
+  }
+  async function continuar(perfil: 'ADMIN' | 'PROFESSOR') {
+    await criar(perfil, undefined, { rascunho: 'j1' });
+    http.expectOne(api).flush([resumo]);
+    await passo();
+    http.expectOne(api + '/j1/rascunho').flush(rascunho());
+    await mostrar();
+  }
+  async function editarProva() {
+    await criar('ADMIN', 'p1');
+    http.expectOne(edicao).flush({ draft: rascunho(), pdf: false, versao: 2, publicada: rascunho() });
+    await mostrar();
+  }
+
+  it('retoma o rascunho indicado e salva a edição com as imagens vinculadas', async () => {
+    await continuar('PROFESSOR');
+    expect(estacao.draft?.title).toBe('Redes');
+    estacao.q.images.push({ id: 'i1', contentType: 'image/png', alternativeLabel: 'B' });
+    estacao.q.statement = 'Novo';
+    estacao.changed();
+    expect(estacao.status()).toBe('Alterações pendentes');
+    const salvo = estacao.save();
+    expect(estacao.status()).toBe('Salvando…');
+    const pedido = http.expectOne({ method: 'PUT', url: api + '/j1/rascunho' });
+    const [q] = pedido.request.body.questions;
+    expect(q.statement).toBe('Novo');
+    expect(q.imageIds).toEqual(['i1']);
+    expect(q.alternatives.map((a: { imageIds: string[] }) => a.imageIds)).toEqual([[], ['i1']]);
+    pedido.flush(rascunho());
+    expect(await salvo).toBeTrue();
+    expect(estacao.status()).toBe('Salvo');
+  });
+
+  it('salva sozinho após a pausa e reenvia o que mudou durante o salvamento', async () => {
+    await continuar('PROFESSOR');
+    jasmine.clock().install();
+    try {
+      estacao.q.statement = 'Primeira';
+      estacao.changed();
+      jasmine.clock().tick(999);
+      http.expectNone({ method: 'PUT', url: api + '/j1/rascunho' });
+      jasmine.clock().tick(1);
+    } finally { jasmine.clock().uninstall(); }
+    const primeiro = http.expectOne({ method: 'PUT', url: api + '/j1/rascunho' });
+    estacao.q.statement = 'Segunda';
+    estacao.changed();
+    const salvo = estacao.save();
+    http.expectNone({ method: 'PUT', url: api + '/j1/rascunho' });
+    primeiro.flush(rascunho());
+    await passo();
+    const segundo = http.expectOne({ method: 'PUT', url: api + '/j1/rascunho' });
+    expect(segundo.request.body.questions[0].statement).toBe('Segunda');
+    segundo.flush(rascunho());
+    expect(await salvo).toBeTrue();
+  });
+
+  it('preserva a edição quando o salvamento falha e confirma antes de sair', async () => {
+    await continuar('PROFESSOR');
+    estacao.q.statement = 'Não perder';
+    estacao.changed();
+    const salvo = estacao.save();
+    http.expectOne({ method: 'PUT', url: api + '/j1/rascunho' }).error(new ProgressEvent('error'));
+    expect(await salvo).toBeFalse();
+    expect(estacao.status()).toBe('Falha ao salvar. Tente novamente.');
+    expect(estacao.q.statement).toBe('Não perder');
+    const confirmar = spyOn(window, 'confirm').and.returnValue(false);
+    const saida = estacao.leave();
+    http.expectOne({ method: 'PUT', url: api + '/j1/rascunho' }).error(new ProgressEvent('error'));
+    expect(await saida).toBeFalse();
+    expect(confirmar).toHaveBeenCalledTimes(1);
+  });
+
+  it('não envia rascunho sem título', async () => {
+    await continuar('PROFESSOR');
+    estacao.draft!.title = ' ';
+    estacao.changed();
+    expect(await estacao.save()).toBeFalse();
+    expect(estacao.status()).toBe('Preencha o título e os números para salvar');
+  });
+
+  it('cadastra com título e arquivo e informa a falta de permissão', async () => {
+    await criar('PROFESSOR');
+    http.expectOne(api).flush([]);
+    await passo();
+    estacao.title = ' Nova ';
+    estacao.file = new File(['%PDF'], 'nova.pdf', { type: 'application/pdf' });
+    void estacao.open();
+    const pedido = http.expectOne(api + '/rascunhos');
+    expect((pedido.request.body as FormData).get('title')).toBe('Nova');
+    expect((pedido.request.body as FormData).get('file')).toBeTruthy();
+    pedido.flush(null, { status: 403, statusText: 'Forbidden' });
+    await passo();
+    expect(estacao.message()).toBe('Verifique sua sessão e a permissão de acesso à prova.');
+    expect(estacao.draft).toBeUndefined();
+    expect(estacao.busy()).toBeFalse();
+  });
+
+  it('PROFESSOR publica e volta aos rascunhos, sem ir à central de provas', async () => {
+    await continuar('PROFESSOR');
+    expect(estacao.admin).toBeFalse();
+    const fim = estacao.close(true);
+    await passo();
+    const pedido = http.expectOne(api + '/j1/publicar');
+    expect(pedido.request.body).toEqual({ paraAlunos: false });
+    pedido.flush({ examId: 'e1', provaId: null });
+    await passo();
+    http.expectOne(api).flush([]);
+    await fim;
+    fixture.detectChanges();
+    expect(navegar).not.toHaveBeenCalled();
+    expect(estacao.message()).toBe('Exame salvo no acervo.');
+    expect(fixture.nativeElement.querySelector('a[href="/admin/prova"]')).toBeNull();
+  });
+
+  it('ADMIN publica para os alunos e segue para a prova', async () => {
+    await continuar('ADMIN');
+    estacao.students = true;
+    const fim = estacao.close(true);
+    await passo();
+    const pedido = http.expectOne(api + '/j1/publicar');
+    expect(pedido.request.body).toEqual({ paraAlunos: true });
+    pedido.flush({ examId: 'e1', provaId: 'p9' });
+    await fim;
+    expect(navegar).toHaveBeenCalledOnceWith(['/admin/prova', 'p9'], { queryParams: {} });
+  });
+
+  it('mantém o rascunho quando a API recusa a publicação', async () => {
+    await continuar('PROFESSOR');
+    const fim = estacao.close(true);
+    await passo();
+    http.expectOne(api + '/j1/publicar').flush({ message: 'Rascunho de outro autor.' }, { status: 403, statusText: 'Forbidden' });
+    await fim;
+    expect(estacao.message()).toBe('Rascunho de outro autor.');
+    expect(estacao.draft?.importJobId).toBe('j1');
+  });
+
+  it('edita a prova publicada, mostra o conflito e aplica a nova versão', async () => {
+    await editarProva();
+    expect(estacao.versao).toBe(2);
+    expect(estacao.comparacao?.semMudancas).toBeTrue();
+    estacao.q.correctAlternativeLabel = 'B';
+    estacao.changed();
+    expect(estacao.comparacao?.gabaritos).toBe(1);
+    const salvo = estacao.save();
+    http.expectOne({ method: 'PUT', url: edicao })
+      .flush({ message: 'Já existe versão mais nova.' }, { status: 409, statusText: 'Conflict' });
+    expect(await salvo).toBeFalse();
+    expect(estacao.message()).toBe('Já existe versão mais nova.');
+
+    const fim = estacao.close(true);
+    http.expectOne(r => r.url === edicao && !r.params.has('aplicar')).flush(rascunho());
+    await passo();
+    const publicar = http.expectOne(r => r.method === 'PUT' && r.params.get('aplicar') === 'true');
+    expect(publicar.request.url).toBe(edicao);
+    publicar.flush({ provaId: 'p2' });
+    await fim;
+    expect(navegar).toHaveBeenCalledOnceWith(['/admin/prova', 'p2']);
+  });
+
+  it('anexa e carrega figuras pelo endereço do rascunho ou da prova', async () => {
+    const png = new Blob(['x'], { type: 'image/png' });
+    const com = rascunho();
+    com.questions[0].images = [{ id: 'i1', contentType: 'image/png' }];
+    await editarProva();
+    const fim = estacao.attach(png, 'B');
+    http.expectOne({ method: 'PUT', url: edicao }).flush(rascunho());
+    await passo();
+    const pedido = http.expectOne(edicao + '/questoes/q1/imagens');
+    expect((pedido.request.body as FormData).get('alternativeLabel')).toBe('B');
+    pedido.flush(com);
+    await fim;
+    http.expectOne(edicao + '/imagens/i1').flush(png);
+    await passo();
+    expect(estacao.q.images.map(i => i.id)).toEqual(['i1']);
+    expect(estacao.images()['i1']).toMatch(/^blob:/);
+  });
+
+  it('copia do banco e substitui a questão inicial vazia', async () => {
+    await criar('PROFESSOR', undefined, { rascunho: 'j1' });
+    http.expectOne(api).flush([resumo]);
+    await passo();
+    http.expectOne(api + '/j1/rascunho').flush({ ...rascunho(), questions: [] });
+    await passo();
+    const modal = document.createElement('dialog');
+    const fim = estacao.reutilizar({ id: 'b1', titulo: null, provaId: null, numero: 4, enunciado: 'x' }, modal);
+    const vazia = rascunho().questions[0];
+    http.expectOne({ method: 'PUT', url: api + '/j1/rascunho' })
+      .flush({ ...rascunho(), questions: [{ ...vazia, id: 'q0' }] });
+    await passo();
+    const copia = http.expectOne(environment.ApiUrl + '/questao/editorial/b1/reutilizar/j1');
+    copia.flush({ ...rascunho(), questions: [{ ...vazia, id: 'q0' }, { ...vazia, id: 'q2', number: 2 }] });
+    await passo();
+    const salvar = http.expectOne({ method: 'PUT', url: api + '/j1/rascunho' });
+    expect(salvar.request.body.questions.map((q: { id: string; number: number }) => [q.id, q.number])).toEqual([['q2', 1]]);
+    salvar.flush({ ...rascunho(), questions: [{ ...vazia, id: 'q2' }] });
+    await fim;
+    expect(estacao.message()).toContain('Questão adicionada.');
+  });
+
+  it('não salva depois de sair da tela', async () => {
+    await continuar('PROFESSOR');
+    jasmine.clock().install();
+    try {
+      estacao.changed();
+      fixture.destroy();
+      jasmine.clock().tick(2000);
+    } finally { jasmine.clock().uninstall(); }
+    http.expectNone({ method: 'PUT', url: api + '/j1/rascunho' });
+  });
+});

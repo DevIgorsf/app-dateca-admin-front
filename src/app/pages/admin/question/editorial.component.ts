@@ -5,12 +5,9 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { environment } from 'src/environments/environment';
-import { QuestaoBanco } from 'src/app/interfaces/banco-questoes';
+import { Candidato, QuestaoBanco } from 'src/app/interfaces/banco-questoes';
 
-export const editorialUrl = environment.ApiUrl + '/questao/editorial';
-export interface Candidato {
-  id: string; titulo: string | null; provaId: string | null; numero: number; enunciado: string; percentual?: number;
-}
+const editorialUrl = environment.ApiUrl + '/questao/editorial';
 interface Historico {
   id: number; relato: number; titulo: string; versao: number; numero: number; turma: string | null;
   tipo: string; parecer: string; comunicado: string; entregas: number; aumentos: number; reducoes: number;

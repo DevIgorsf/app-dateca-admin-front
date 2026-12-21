@@ -7,7 +7,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { ImportacaoService } from 'src/app/service/importacao/importacao.service';
+import { ImportacaoCliente } from 'src/app/features/importacao/infrastructure/importacao.cliente';
 
 type UploadFase = 'ocioso' | 'enviando' | 'processando' | 'erro';
 
@@ -22,7 +22,7 @@ const TAMANHO_MAXIMO_BYTES = 20 * 1024 * 1024;
   styleUrls: ['./importacao-upload.component.scss'],
 })
 export class ImportacaoUploadComponent {
-  private readonly importacaoService = inject(ImportacaoService);
+  private readonly importacaoService = inject(ImportacaoCliente);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 

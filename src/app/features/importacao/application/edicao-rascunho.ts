@@ -1,0 +1,260 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { inject, Injectable, OnDestroy, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { comparar } from '../domain/comparacao';
+import { conferir, Conferencia, QuestaoRevisao, Rascunho } from '../domain/conferencia';
+import type { ExamDraftReviewView, ResultadoPublicacao, ResumoRascunho } from '../domain/importacao';
+import { BancoQuestoesCliente } from '../infrastructure/banco-questoes.cliente';
+import { EdicaoProvaCliente } from '../infrastructure/edicao-prova.cliente';
+import { ImportacaoCliente } from '../infrastructure/importacao.cliente';
+import type { OrigemRascunho } from '../infrastructure/origem-rascunho';
+
+const PAUSA_PARA_SALVAR_MS = 1000;
+
+/**
+ * Rascunho aberto na estação: carregamento, salvamento automático, figuras e publicação.
+ * Fornecido pela tela, que edita `draft` diretamente e avisa cada mudança por `alterado`.
+ */
+@Injectable()
+export class EdicaoRascunho implements OnDestroy {
+  private readonly importacao = inject(ImportacaoCliente);
+  private readonly provas = inject(EdicaoProvaCliente);
+  private readonly banco = inject(BancoQuestoesCliente);
+  readonly lista = signal<ResumoRascunho[]>([]);
+  readonly mensagem = signal('');
+  readonly ocupado = signal(false);
+  readonly situacao = signal('');
+  /** Endereços locais das figuras já carregadas, por id. */
+  readonly imagens = signal<Record<string, string>>({});
+  draft?: Rascunho;
+  pdf?: Blob;
+  versao = 1;
+  encerrada = false;
+  private provaId: string | null = null;
+  private origem?: OrigemRascunho;
+  private publicada?: Rascunho;
+  private diferencas?: ReturnType<typeof comparar>;
+  private diagnostico?: Conferencia;
+  private sujo = false;
+  private espera?: ReturnType<typeof setTimeout>;
+  private emCurso?: Promise<boolean>;
+
+  get comparacao() {
+    if (!this.publicada || !this.draft) return undefined;
+    return this.diferencas ??= comparar(this.publicada, this.draft);
+  }
+  get relatorio() {
+    return this.diagnostico ??= conferir(this.draft!.questions);
+  }
+  /** Há edição que a API ainda não confirmou. */
+  get pendente() {
+    return this.sujo || !!this.emCurso;
+  }
+
+  async listar() {
+    this.ocupado.set(true);
+    try {
+      this.lista.set(await firstValueFrom(this.importacao.listar()));
+    } catch {
+      this.mensagem.set('Não foi possível carregar seus rascunhos.');
+    } finally {
+      this.ocupado.set(false);
+    }
+  }
+
+  criar(titulo: string, arquivo?: File) {
+    return this.abrir(async () => {
+      const draft = await firstValueFrom(this.importacao.criar(titulo.trim(), arquivo));
+      this.origem = this.importacao.origem(draft.importJobId);
+      this.pdf = arquivo;
+      return draft;
+    }, erro => erroAoAbrir(erro, false));
+  }
+
+  retomar(item: ResumoRascunho) {
+    return this.abrir(async () => {
+      const draft = await firstValueFrom(this.importacao.getDraft(item.id));
+      this.origem = this.importacao.origem(item.id);
+      this.pdf = item.pdf ? await firstValueFrom(this.origem.original()) : undefined;
+      return draft;
+    }, erro => erroAoAbrir(erro, true));
+  }
+
+  editarProva(provaId: string) {
+    return this.abrir(async () => {
+      const edicao = await firstValueFrom(this.provas.abrir(provaId));
+      this.provaId = provaId;
+      this.origem = this.provas.origem(provaId);
+      this.versao = edicao.versao;
+      this.publicada = edicao.publicada;
+      this.pdf = edicao.pdf ? await firstValueFrom(this.origem.original()) : undefined;
+      return edicao.draft;
+    }, erro => mensagemDaApi(erro) || 'Não foi possível abrir a prova para edição.');
+  }
+
+  private async abrir(carregar: () => Promise<ExamDraftReviewView>, explicar: (erro: unknown) => string) {
+    this.mensagem.set('');
+    this.ocupado.set(true);
+    try {
+      this.draft = await carregar();
+      this.invalidar();
+      this.sujo = false;
+      this.situacao.set('Salvo');
+      return true;
+    } catch (erro) {
+      this.mensagem.set(explicar(erro));
+      return false;
+    } finally {
+      this.ocupado.set(false);
+    }
+  }
+
+  /** Registra uma edição e agenda o salvamento. */
+  alterado() {
+    this.invalidar();
+    this.sujo = true;
+    this.situacao.set('Alterações pendentes');
+    clearTimeout(this.espera);
+    this.espera = setTimeout(() => void this.salvar(), PAUSA_PARA_SALVAR_MS);
+  }
+
+  /** Um envio por vez. O que mudar durante o envio segue em outro pedido antes de concluir. */
+  async salvar(): Promise<boolean> {
+    clearTimeout(this.espera);
+    if (this.emCurso) return this.emCurso;
+    if (!this.sujo) return true;
+    this.emCurso = this.enviar();
+    try {
+      return await this.emCurso;
+    } finally {
+      this.emCurso = undefined;
+    }
+  }
+
+  private async enviar() {
+    const draft = this.draft;
+    if (!draft) return true;
+    while (this.sujo) {
+      if (!draft.title?.trim() || draft.questions.some(q => !Number.isInteger(q.number))) {
+        this.situacao.set('Preencha o título e os números para salvar');
+        return false;
+      }
+      this.sujo = false;
+      this.situacao.set('Salvando…');
+      const enviadas = [...draft.questions];
+      try {
+        const salvo = await firstValueFrom(this.origem!.salvar(comando(draft)));
+        salvo.questions.forEach((q, i) => (enviadas[i].id = q.id));
+      } catch (erro) {
+        this.sujo = true;
+        if (erro instanceof HttpErrorResponse && erro.status === 409) this.mensagem.set(erro.error.message);
+        this.situacao.set('Falha ao salvar. Tente novamente.');
+        return false;
+      }
+    }
+    this.situacao.set('Salvo');
+    return true;
+  }
+
+  /** Copia uma questão do banco para o rascunho e devolve a lista como ficou na API. */
+  async copiarDoBanco(questao: string): Promise<QuestaoRevisao[]> {
+    const copia = await firstValueFrom(this.banco.copiar(questao, this.draft!.importJobId, this.provaId));
+    return copia.questions;
+  }
+
+  consultarBanco(busca: string) {
+    return firstValueFrom(this.banco.buscar(busca.trim()));
+  }
+
+  compararComBanco(texto: string) {
+    return firstValueFrom(this.banco.semelhantes(texto, this.provaId));
+  }
+
+  async anexar(q: QuestaoRevisao, png: Blob, letra?: string) {
+    if (!q.id) throw new Error('Salve a questão antes de anexar.');
+    const anteriores = new Set(q.images.map(img => img.id));
+    const salvo = await firstValueFrom(this.origem!.anexar(q.id, png, letra));
+    q.images.push(...salvo.questions.find(x => x.id === q.id)!.images.filter(img => !anteriores.has(img.id)));
+    this.invalidar();
+  }
+
+  async carregarImagens(q: QuestaoRevisao) {
+    const draft = this.draft;
+    for (const imagem of q.images) {
+      if (this.imagens()[imagem.id]) continue;
+      try {
+        const blob = await firstValueFrom(this.origem!.imagem(imagem.id));
+        if (this.encerrada || this.draft !== draft) return;
+        if (this.imagens()[imagem.id]) continue;
+        this.imagens.update(atuais => ({ ...atuais, [imagem.id]: URL.createObjectURL(blob) }));
+      } catch {
+        this.mensagem.set('Falha ao carregar uma figura.');
+      }
+    }
+  }
+
+  /** Publica o rascunho salvo. Na edição de uma prova, cria a versão seguinte. */
+  publicar(paraAlunos: boolean): Promise<ResultadoPublicacao> {
+    return firstValueFrom(this.origem!.publicar(comando(this.draft!), paraAlunos));
+  }
+
+  fechar() {
+    this.liberar();
+    this.draft = undefined;
+    this.pdf = undefined;
+  }
+
+  ngOnDestroy() {
+    this.encerrada = true;
+    clearTimeout(this.espera);
+    this.liberar();
+  }
+
+  private invalidar() {
+    this.diagnostico = undefined;
+    this.diferencas = undefined;
+  }
+
+  private liberar() {
+    this.invalidar();
+    Object.values(this.imagens()).forEach(url => URL.revokeObjectURL(url));
+    this.imagens.set({});
+  }
+}
+
+export function mensagemDaApi(erro: unknown): string | undefined {
+  return erro instanceof HttpErrorResponse ? erro.error?.message : undefined;
+}
+
+function comando(draft: Rascunho) {
+  const questions = draft.questions.map(({ images, ...q }) => ({
+    ...q, imageIds: images.map(i => i.id),
+    alternatives: q.alternatives.map(alt => ({
+      ...alt, imageIds: images.filter(img => img.alternativeLabel === alt.label).map(img => img.id),
+    })),
+  }));
+  return { ...draft, title: draft.title!.trim(), questions };
+}
+
+function erroAoAbrir(erro: unknown, existente: boolean): string {
+  const padrao = existente ? 'Não foi possível abrir o rascunho.' : 'Não foi possível criar o rascunho.';
+  if (!(erro instanceof HttpErrorResponse)) return padrao;
+  switch (erro.status) {
+    case 0:
+      return 'Sem conexão com a API. Verifique se o serviço está disponível.';
+    case 401:
+    case 403:
+      return 'Verifique sua sessão e a permissão de acesso à prova.';
+    case 404:
+    case 405:
+      return existente
+        ? 'O rascunho ou o PDF original não foi encontrado.'
+        : 'A API não disponibiliza o cadastro de rascunhos. Verifique a versão do serviço.';
+    case 413:
+      return 'O arquivo ultrapassa o limite de envio de 20 MB.';
+    default:
+      return erro.status >= 500
+        ? padrao + ' O servidor retornou um erro (' + erro.status + ').'
+        : erro.error?.message || padrao;
+  }
+}

@@ -4,7 +4,16 @@
 
 A referência comum está em `app-dateca-backend/docs/arquitetura/README.md`. Consulte as [convenções Angular](https://github.com/DevIgorsf/app-dateca-backend/blob/develop/docs/arquitetura/convencoes.md#angular) e o [roadmap AR7](https://github.com/DevIgorsf/app-dateca-backend/blob/develop/docs/roadmap/arquitetura.md).
 
-Os primeiros fluxos são a gestão de contas e a importação de provas. Em novas extrações, agrupe por funcionalidade em `src/app/features`, separe o cliente HTTP da apresentação e preserve as rotas existentes. A API valida permissões e vínculos.
+Contas e Importação já seguem essa organização em `src/app/features`. Agrupe novas extrações do mesmo modo e preserve as rotas existentes. A API valida permissões e vínculos.
+
+| Pasta | Conteúdo | O lint recusa |
+|---|---|---|
+| presentation | Componentes e formulários | HttpClient, clientes HTTP e endereço da API |
+| application | Fachada fornecida pela tela, com carregamento, erro e uma ação por vez | HttpClient e componentes |
+| infrastructure | Clientes HTTP e leitura de PDF, Word e Excel | Fachadas e componentes |
+| domain | Tipos e regras puras | Angular, RxJS e as outras pastas |
+
+As regras ficam em `eslint.config.js`, e o CI executa `npm run lint`. `pages/admin/importacao/upload` é uma tela antiga sem rota e continua fora dessa organização.
 
 ## Ambiente local
 
