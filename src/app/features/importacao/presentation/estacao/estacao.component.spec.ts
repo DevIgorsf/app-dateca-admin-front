@@ -10,12 +10,15 @@ const api = environment.ApiUrl + '/importacao/provas';
 const edicao = environment.ApiUrl + '/prova/admin/p1/edicao';
 const rascunho = () => ({
   importJobId: 'j1', title: 'Redes', institution: null, year: 2026, edition: null, subjectArea: null,
+  segmentoId: null as number | null,
   questions: [{
     id: 'q1', number: 1, statement: 'Enunciado', annulled: false, correctAlternativeLabel: 'A',
     sourcePageNumber: null, needsReview: false, images: [] as { id: string; contentType: string }[],
     alternatives: [{ id: 'a', label: 'A', text: 'um' }, { id: 'b', label: 'B', text: 'dois' }],
   }],
 });
+const medicina = { id: 1, nome: 'Medicina', situacao: 'ATIVO' };
+const direito = { id: 2, nome: 'Direito', situacao: 'RASCUNHO' };
 const resumo = { id: 'j1', title: 'Redes', pdf: false, count: 1 };
 
 describe('EstacaoComponent', () => {
@@ -50,11 +53,13 @@ describe('EstacaoComponent', () => {
     fixture = TestBed.createComponent(EstacaoComponent);
     estacao = fixture.componentInstance;
   }
-  async function continuar(perfil: 'ADMIN' | 'PROFESSOR') {
+  async function continuar(perfil: 'ADMIN' | 'PROFESSOR', segmentos = [medicina, direito], segmentoId: number | null = 1) {
     await criar(perfil, undefined, { rascunho: 'j1' });
     http.expectOne(api).flush([resumo]);
     await passo();
-    http.expectOne(api + '/j1/rascunho').flush(rascunho());
+    http.expectOne(api + '/j1/rascunho').flush({ ...rascunho(), segmentoId });
+    await passo();
+    if (perfil === 'ADMIN') http.expectOne(environment.ApiUrl + '/segmentos').flush(segmentos);
     await mostrar();
   }
   async function editarProva() {
@@ -173,6 +178,41 @@ describe('EstacaoComponent', () => {
     pedido.flush({ examId: 'e1', provaId: 'p9' });
     await fim;
     expect(navegar).toHaveBeenCalledOnceWith(['/admin/prova', 'p9'], { queryParams: {} });
+  });
+
+  it('ADMIN só publica depois de escolher entre os segmentos', async () => {
+    await continuar('ADMIN', [medicina, direito, { id: 3, nome: 'Antigo', situacao: 'INATIVO' }], null);
+    const tela: HTMLElement = fixture.nativeElement;
+    const botao = (texto: string) => [...tela.querySelectorAll('button')].find(b => b.textContent?.trim() === texto)!;
+    const publicar = () => botao('Publicar prova');
+    botao('Revisar prova').click();
+    await mostrar();
+    expect(tela.textContent).toContain('Escolha o segmento em Dados da prova.');
+    expect(publicar().disabled).toBeTrue();
+
+    botao('Dados da prova').click();
+    await mostrar();
+    const campo = tela.querySelector('select')!;
+    expect([...campo.options].map(o => o.textContent)).toEqual(['Escolha o segmento', 'Medicina', 'Direito (rascunho)']);
+    campo.selectedIndex = 2;
+    campo.dispatchEvent(new Event('change'));
+    const salvo = estacao.save();
+    const pedido = http.expectOne({ method: 'PUT', url: api + '/j1/rascunho' });
+    expect(pedido.request.body.segmentoId).toBe(2);
+    pedido.flush(rascunho());
+    await salvo;
+    botao('Revisar prova').click();
+    await mostrar();
+    expect(publicar().disabled).toBeFalse();
+    expect(tela.querySelector('dialog.publish')!.textContent).toContain('Direito');
+  });
+
+  it('ADMIN já recebe o único segmento disponível', async () => {
+    await continuar('ADMIN', [medicina], null);
+    expect(estacao.draft?.segmentoId).toBe(1);
+    const salvo = estacao.save();
+    http.expectOne({ method: 'PUT', url: api + '/j1/rascunho' }).flush(rascunho());
+    expect(await salvo).toBeTrue();
   });
 
   it('mantém o rascunho quando a API recusa a publicação', async () => {

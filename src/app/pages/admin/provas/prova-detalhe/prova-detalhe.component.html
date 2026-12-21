@@ -49,6 +49,13 @@
     }
 
     <div class="app-surface prova-detalhe__info">
+      @if (prova.segmentoId) {
+        <div class="prova-detalhe__campo">
+          <span class="prova-detalhe__label">Segmento</span>
+          <app-segmento-da-prova class="prova-detalhe__valor" [provaId]="prova.id" [segmentoId]="prova.segmentoId"
+            [questoes]="prova.questoes.length" [editavel]="!prova.proximaVersaoId" />
+        </div>
+      }
       <div class="prova-detalhe__campo">
         <span class="prova-detalhe__label">Criador</span>
         <span class="prova-detalhe__valor">{{ prova.criadorNome }}</span>

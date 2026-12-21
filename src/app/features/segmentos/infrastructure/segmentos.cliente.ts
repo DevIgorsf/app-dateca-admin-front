@@ -25,6 +25,10 @@ export class SegmentosCliente {
     return this.http.put<Segmento>(`${API}/${segmento.id}`, { nome, descricao, ordem, situacao, revisao: segmento.revisao });
   }
 
+  mudarProva(provaId: string, segmentoId: number) {
+    return this.http.put<void>(`${environment.ApiUrl}/prova/admin/${provaId}/segmento`, { segmentoId });
+  }
+
   excluir(id: number) {
     return this.http.delete<void>(`${API}/${id}`);
   }

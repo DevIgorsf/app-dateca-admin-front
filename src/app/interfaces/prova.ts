@@ -50,6 +50,8 @@ export interface ProvaRankingItem {
 
 /** Retorno de GET /prova/admin/:id */
 export interface ProvaAdminDetalhe {
+  /** Nulo quando a prova não foi importada. */
+  segmentoId?: number | null;
   importada?: boolean;
   versao: number;
   versaoAnteriorId: string | null;

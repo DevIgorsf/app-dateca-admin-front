@@ -37,6 +37,7 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { BaseChartDirective } from 'ng2-charts';
 import { ProvaRelatorioComponent } from './provas/prova-relatorio/prova-relatorio.component';
 import { provideAppCharts } from 'src/app/shared/charts/chart-theme';
+import { SegmentoDaProvaComponent } from 'src/app/features/segmentos/presentation/segmento-da-prova.component';
 
 
 @NgModule({
@@ -62,7 +63,7 @@ import { provideAppCharts } from 'src/app/shared/charts/chart-theme';
     ProfileComponent,
   ],
   imports: [EditorialComponent, ExportarComponent,
-    ProvaRelatorioComponent,
+    ProvaRelatorioComponent, SegmentoDaProvaComponent,
     CommonModule,
     AdminRoutingModule,
     FormsModule,

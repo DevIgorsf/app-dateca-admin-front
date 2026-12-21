@@ -60,7 +60,7 @@
           <article>
             <strong>{{ nomes[e.acao] }}</strong> · {{ e.data | date: 'dd/MM/yyyy HH:mm' }} · ADMIN #{{ e.autor }}
             @if (e.anterior) { <small>Antes: {{ e.anterior }}</small> }
-            <small>Depois: {{ e.posterior }}</small>
+            <small>{{ e.acao.startsWith('PROVA') ? '' : 'Depois: ' }}{{ e.posterior }}</small>
           </article>
         } @empty { <p>Nenhuma alteração registrada.</p> }
       }

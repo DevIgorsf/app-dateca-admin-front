@@ -62,6 +62,8 @@ export interface ExamDraftReviewView {
   year: number | null;
   edition: string | null;
   subjectArea: string | null;
+  /** Nulo até a administração escolher. */
+  segmentoId?: number | null;
   questions: QuestionDraftView[];
 }
 

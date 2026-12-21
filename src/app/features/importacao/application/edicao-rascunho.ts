@@ -7,6 +7,8 @@ import type { ExamDraftReviewView, ResultadoPublicacao, ResumoRascunho } from '.
 import { BancoQuestoesCliente } from '../infrastructure/banco-questoes.cliente';
 import { EdicaoProvaCliente } from '../infrastructure/edicao-prova.cliente';
 import { ImportacaoCliente } from '../infrastructure/importacao.cliente';
+import { destinos, Segmento } from '../../segmentos/domain/segmento';
+import { SegmentosCliente } from '../../segmentos/infrastructure/segmentos.cliente';
 import type { OrigemRascunho } from '../infrastructure/origem-rascunho';
 
 const PAUSA_PARA_SALVAR_MS = 1000;
@@ -20,6 +22,9 @@ export class EdicaoRascunho implements OnDestroy {
   private readonly importacao = inject(ImportacaoCliente);
   private readonly provas = inject(EdicaoProvaCliente);
   private readonly banco = inject(BancoQuestoesCliente);
+  private readonly cadastro = inject(SegmentosCliente);
+  readonly segmentos = signal<Segmento[]>([]);
+  readonly falhaSegmentos = signal(false);
   readonly lista = signal<ResumoRascunho[]>([]);
   readonly mensagem = signal('');
   readonly ocupado = signal(false);
@@ -106,6 +111,23 @@ export class EdicaoRascunho implements OnDestroy {
       return false;
     } finally {
       this.ocupado.set(false);
+    }
+  }
+
+  /** Só a administração consulta. Com um único destino possível, ele já vem escolhido. */
+  async carregarSegmentos() {
+    const draft = this.draft!;
+    this.falhaSegmentos.set(false);
+    try {
+      const lista = destinos(await firstValueFrom(this.cadastro.listar()), draft.segmentoId);
+      if (this.encerrada || this.draft !== draft) return;
+      this.segmentos.set(lista);
+      if (!draft.segmentoId && lista.length === 1) {
+        draft.segmentoId = lista[0].id;
+        this.alterado();
+      }
+    } catch {
+      this.falhaSegmentos.set(true);
     }
   }
 

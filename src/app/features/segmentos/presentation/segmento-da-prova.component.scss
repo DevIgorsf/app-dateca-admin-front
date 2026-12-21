@@ -1,0 +1,7 @@
+:host > .btn-link { padding:0 .4rem; vertical-align:baseline }
+dialog { width:min(30rem,95vw); padding:1.25rem; border:1px solid #8999b544; border-radius:14px; background:var(--app-surface); color:var(--app-text) }
+dialog::backdrop { background:#08172b99 }
+h2 { font-size:1.25rem; margin-bottom:1rem }
+label { display:block; margin-bottom:1rem }
+select { margin-top:.3rem }
+.acoes { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:.6rem }

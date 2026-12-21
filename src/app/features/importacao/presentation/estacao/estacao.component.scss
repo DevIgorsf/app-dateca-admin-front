@@ -40,6 +40,7 @@ h2 {
 }
 button,
 input,
+select.campo,
 textarea {
   font: inherit;
   color: inherit;
@@ -192,6 +193,7 @@ label {
   margin: 0;
 }
 input:not([type='checkbox']),
+select.campo,
 textarea {
   display: block;
   width: 100%;

@@ -17,7 +17,7 @@ export interface Segmento extends DadosSegmento {
 
 export interface EventoSegmento {
   autor: number;
-  acao: 'CRIAR' | 'EDITAR' | 'EXCLUIR';
+  acao: 'CRIAR' | 'EDITAR' | 'EXCLUIR' | 'PROVA_ENTROU' | 'PROVA_SAIU';
   anterior: string;
   posterior: string;
   data: string;
@@ -26,6 +26,11 @@ export interface EventoSegmento {
 /** Um segmento já ativado não volta a rascunho. */
 export function situacoesPossiveis(atual: SituacaoSegmento): SituacaoSegmento[] {
   return atual === 'RASCUNHO' ? ['RASCUNHO', 'ATIVO', 'INATIVO'] : ['ATIVO', 'INATIVO'];
+}
+
+/** Destinos de uma prova. O segmento atual continua na lista mesmo depois de desativado. */
+export function destinos(segmentos: Segmento[], atual?: number | null): Segmento[] {
+  return segmentos.filter(s => s.situacao !== 'INATIVO' || s.id === atual);
 }
 
 export function dadosValidos(dados: DadosSegmento): boolean {

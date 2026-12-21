@@ -18,6 +18,7 @@ export class SegmentosComponent {
   dados: DadosSegmento = { nome: '', descricao: '', ordem: 1, situacao: 'RASCUNHO' };
   readonly nomes: Record<string, string> = {
     RASCUNHO: 'Rascunho', ATIVO: 'Ativo', INATIVO: 'Inativo', CRIAR: 'Criação', EDITAR: 'Edição', EXCLUIR: 'Exclusão',
+    PROVA_ENTROU: 'Prova recebida', PROVA_SAIU: 'Prova transferida',
   };
   readonly efeitos: Record<string, string> = {
     RASCUNHO: 'Só a administração vê. Use para preparar o conteúdo.',

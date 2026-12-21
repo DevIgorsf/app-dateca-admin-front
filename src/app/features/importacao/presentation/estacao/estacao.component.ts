@@ -78,6 +78,11 @@ export class EstacaoComponent implements OnDestroy {
   get pdf() { return this.edicao.pdf; }
   get versao() { return this.edicao.versao; }
   get comparacao() { return this.edicao.comparacao; }
+  readonly segmentos = this.edicao.segmentos;
+  readonly falhaSegmentos = this.edicao.falhaSegmentos;
+  /** Na edição de uma prova, o segmento vem da versão atual e muda na página da prova. */
+  readonly escolheSegmento = this.admin && !this.provaId;
+  get segmento() { return this.segmentos().find(s => s.id === this.draft?.segmentoId); }
   get relatorio() { return this.edicao.relatorio; }
   readonly figuras = signal<Sugestao[]>([]);
   readonly progressoFiguras = signal('');
@@ -125,6 +130,7 @@ export class EstacaoComponent implements OnDestroy {
     this.page = 1;
     this.batch = '';
     this.paste = null;
+    if (this.escolheSegmento) void this.carregarSegmentos();
     const { importJobId, questions } = this.draft!;
     if (!questions.length) this.add();
     else {
@@ -510,6 +516,9 @@ export class EstacaoComponent implements OnDestroy {
   }
   changed() {
     this.edicao.alterado();
+  }
+  carregarSegmentos() {
+    return this.edicao.carregarSegmentos();
   }
   save() {
     return this.edicao.salvar();

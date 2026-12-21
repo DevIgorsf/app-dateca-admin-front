@@ -508,6 +508,7 @@
         <app-conferencia [titulo]="draft.title || 'Prova sem título'" [relatorio]="relatorio"
           [imagens]="images()" (editar)="abrirPendencia($event)" (carregar)="carregarPrevia()" />
         @if (!draft.title?.trim()) { <p role="alert">Preencha o título em Dados da prova.</p> }
+        @if (escolheSegmento && !segmento) { <p role="alert">Escolha o segmento em Dados da prova.</p> }
         @if (students && allAnnulled) { <p role="alert">Inclua uma questão não anulada para os alunos.</p> }
         <div class="rowx space">
           @if (provaId) {
@@ -518,7 +519,7 @@
           <button
             class="primary push"
             [disabled]="
-              busy() || comparacao?.semMudancas || !draft.title?.trim() || completed !== draft.questions.length || (students && allAnnulled)
+              busy() || comparacao?.semMudancas || !draft.title?.trim() || (escolheSegmento && !segmento) || completed !== draft.questions.length || (students && allAnnulled)
             "
             aria-haspopup="dialog"
             (click)="publicacao.showModal()"
@@ -534,7 +535,7 @@
           <div id="publicar-aviso">
             @if (relatorio.avisos) { <p>Há avisos em {{ relatorio.avisos }} {{ relatorio.avisos === 1 ? 'questão' : 'questões' }}. Confira antes de publicar.</p> }
             <p><strong>{{ draft.title }}</strong> · {{ draft.questions.length }}
-              {{ draft.questions.length === 1 ? 'questão' : 'questões' }}</p>
+              {{ draft.questions.length === 1 ? 'questão' : 'questões' }}{{ segmento ? ' · ' + segmento.nome : '' }}</p>
             @if (students) {
               @if (provaId) {
                 @if (comparacao; as diff) {
@@ -572,6 +573,19 @@
         <label>Ano<input type="number" [(ngModel)]="draft.year" /></label>
         <label>Edição<input maxlength="100" [(ngModel)]="draft.edition" /></label>
         <label>Área / disciplina<input maxlength="255" [(ngModel)]="draft.subjectArea" /></label>
+        @if (escolheSegmento) {
+          <label>Segmento
+            <select class="campo" [(ngModel)]="draft.segmentoId" (ngModelChange)="changed()">
+              <option [ngValue]="null" disabled>Escolha o segmento</option>
+              @for (s of segmentos(); track s.id) {
+                <option [ngValue]="s.id">{{ s.nome }}{{ s.situacao === 'ATIVO' ? '' : s.situacao === 'RASCUNHO' ? ' (rascunho)' : ' (inativo)' }}</option>
+              }
+            </select>
+          </label>
+          @if (falhaSegmentos()) {
+            <p role="alert">Não foi possível carregar os segmentos. <button type="button" (click)="carregarSegmentos()">Tentar novamente</button></p>
+          }
+        }
       </main>
     }
   }

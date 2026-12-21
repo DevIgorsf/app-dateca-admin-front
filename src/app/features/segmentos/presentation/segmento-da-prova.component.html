@@ -1,0 +1,23 @@
+<span>{{ segmento.atual()?.nome ?? '—' }}</span>
+@if (editavel() && segmento.opcoes().length) {
+  <button type="button" class="btn btn-link" [disabled]="segmento.ocupado()" (click)="abrir(modal)">Mudar</button>
+}
+@if (segmento.erro() && !modal.open) { <small role="alert">{{ segmento.erro() }}</small> }
+<dialog #modal aria-labelledby="titulo-segmento" (cancel)="segmento.ocupado() && $event.preventDefault()">
+  <h2 id="titulo-segmento">Mudar o segmento da prova</h2>
+  <label>Novo segmento
+    <select class="form-select" name="destino" [disabled]="segmento.ocupado()" [(ngModel)]="destino">
+      <option [ngValue]="null" disabled>Escolha o segmento</option>
+      @for (s of segmento.opcoes(); track s.id) {
+        <option [ngValue]="s.id">{{ s.nome }}{{ s.situacao === 'RASCUNHO' ? ' (rascunho)' : '' }}</option>
+      }
+    </select>
+  </label>
+  <p><strong>{{ questoes() }} {{ questoes() === 1 ? 'questão sai' : 'questões saem' }} de {{ segmento.atual()?.nome }}.</strong>
+    As versões anteriores acompanham a mudança. O link, as respostas, as notas e o ranking continuam iguais.</p>
+  @if (segmento.erro()) { <p role="alert">{{ segmento.erro() }}</p> }
+  <div class="acoes">
+    <button type="button" class="btn btn-outline-secondary" [disabled]="segmento.ocupado()" (click)="modal.close()">Cancelar</button>
+    <button type="button" class="btn btn-primary" [disabled]="!destino || segmento.ocupado()" (click)="confirmar(modal)">Mudar segmento</button>
+  </div>
+</dialog>
