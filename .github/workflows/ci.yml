@@ -15,7 +15,29 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npx tsc --noEmit -p tsconfig.spec.json
+      - run: npm test -- --watch=false --browsers=ChromeCI
       - name: Verificar URL de produção
         run: |
           grep -q 'app-dateca-backend-production.up.railway.app' dist/*/main*.js
           ! grep -q 'http://localhost:8080' dist/*/main*.js
+  contrato:
+    # Depois do build, para dar tempo de enviar os dois repositórios.
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Comparar os testes comuns com o outro aplicativo
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          OUTRO: https://github.com/${{ github.repository_owner }}/app-dateca-client-front.git
+        run: |
+          git clone --quiet --depth 1 --branch "$BRANCH" "$OUTRO" "$RUNNER_TEMP/outro" \
+            || git clone --quiet --depth 1 --branch develop "$OUTRO" "$RUNNER_TEMP/outro"
+          iguais=0
+          for arquivo in auth/user.service.spec.ts auth/auth.interceptor.spec.ts telemetria.contrato.spec.ts; do
+            diff -u "$RUNNER_TEMP/outro/src/app/service/$arquivo" "src/app/service/$arquivo" || iguais=1
+          done
+          if [ "$iguais" != 0 ]; then
+            echo "::error::Os testes de contrato diferem do outro aplicativo. Envie os dois e execute este job de novo (ADR 0005)."
+          fi
+          exit "$iguais"

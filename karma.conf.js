@@ -38,6 +38,11 @@ module.exports = function (config) {
     logLevel: config.LOG_INFO,
     autoWatch: true,
     browsers: ['Chrome'],
+    // O runner do CI não oferece o sandbox do Chrome. As páginas abertas são só os testes deste repositório.
+    customLaunchers: { ChromeCI: { base: 'ChromeHeadless', flags: ['--no-sandbox'] } },
+    // A primeira compilação pode demorar mais que o limite padrão de 30 segundos.
+    browserNoActivityTimeout: 120_000,
+    captureTimeout: 120_000,
     singleRun: false,
     restartOnFileChange: true
   });

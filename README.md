@@ -34,4 +34,4 @@ npx tsc --noEmit -p tsconfig.spec.json
 npm test -- --watch=false --browsers=ChromeHeadless
 ~~~
 
-Os testes de navegador exigem Chrome ou Chromium com CHROME_BIN configurado. O build de produção substitui src/environments/environment.ts por environment.prod.ts. Confira o endereço da API do Railway nesse arquivo antes de publicar.
+Os testes de navegador exigem Chrome ou Chromium com CHROME_BIN configurado. O CI executa os testes, compara os testes de contrato com o outro aplicativo e, no repositório da API, percorre a [jornada completa](https://github.com/DevIgorsf/app-dateca-backend/blob/develop/docs/arquitetura/testes.md#jornada-completa). O build de produção substitui src/environments/environment.ts por environment.prod.ts. Confira o endereço da API do Railway nesse arquivo antes de publicar.
