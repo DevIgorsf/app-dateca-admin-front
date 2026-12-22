@@ -5,7 +5,8 @@
 <p role="status">{{ acesso.ocupado() ? 'Consultando…' : acesso.aviso() }}</p>
 @if (acesso.erro() && !revogando) { <p role="alert" class="erro">{{ acesso.erro() }}</p> }
 @if (acesso.diagnostico(); as d) {
-  <p>Conta comercial desde {{ d.criadaEm | date:'dd/MM/yyyy' }}. Sem pagamento: o acesso vem do plano gratuito e das liberações abaixo.</p>
+  <p>Conta comercial desde {{ d.criadaEm | date:'dd/MM/yyyy' }}. Sem pagamento: o acesso vem do plano gratuito, das liberações abaixo e da vaga numa instituição.</p>
+  @if (d.instituicao; as v) { <p class="vaga" [class.sem-contrato]="!v.vigente">{{ vaga(v) }}</p> }
   <app-consumo-da-conta [diagnostico]="d" />
 
   <h4>Liberações</h4>

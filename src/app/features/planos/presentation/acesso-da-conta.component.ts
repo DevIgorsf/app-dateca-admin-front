@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, input, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AcessoDaContaFachada } from '../application/acesso-da-conta.fachada';
-import { Concessao, dataDoCampo, liberaveis, ultimoDia } from '../domain/plano';
+import { Concessao, dataDoCampo, descreverVaga, liberaveis, ultimoDia } from '../domain/plano';
 import { ConsumoDaContaComponent } from './consumo-da-conta.component';
 
 /** Seção "Plano e acesso" da ficha de Contas e suporte. */
@@ -17,6 +17,7 @@ export class AcessoDaContaComponent {
   readonly conta = input.required<number>();
   readonly acesso = inject(AcessoDaContaFachada);
   readonly ultimoDia = ultimoDia;
+  readonly vaga = descreverVaga;
   readonly opcoes = computed(() => {
     const d = this.acesso.diagnostico();
     return d ? liberaveis(this.acesso.planos(), d.publico) : [];

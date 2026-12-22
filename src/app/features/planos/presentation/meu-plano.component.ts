@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { MeuPlanoFachada } from '../application/meu-plano.fachada';
+import { descreverVaga } from '../domain/plano';
 import { ConsumoDaContaComponent } from './consumo-da-conta.component';
 
 /** Plano e consumo do professor. */
@@ -20,6 +21,7 @@ import { ConsumoDaContaComponent } from './consumo-da-conta.component';
               <p><strong>{{ c.nomePlano }}</strong> · {{ c.tipo === 'LEGADO' ? 'conta anterior aos planos, sem prazo' : 'liberado pela administração' }}</p>
             }
           }
+          @if (d.instituicao; as v) { <p>{{ vaga(v) }}</p> }
           <app-consumo-da-conta [diagnostico]="d" [explicacao]="false" />
           <p>Provas aplicadas, resultados e dados anteriores continuam disponíveis em qualquer plano.</p>
         </section>
@@ -30,6 +32,7 @@ import { ConsumoDaContaComponent } from './consumo-da-conta.component';
 })
 export class MeuPlanoComponent {
   readonly plano = inject(MeuPlanoFachada);
+  readonly vaga = descreverVaga;
 
   constructor() {
     this.plano.carregar();

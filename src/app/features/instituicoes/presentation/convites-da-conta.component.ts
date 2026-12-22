@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, inject, output } from '@angular/core';
 import { ConvitesFachada } from '../application/convites.fachada';
-import { PAPEIS } from '../domain/pessoas';
+import { PAPEIS, textoDoAcesso } from '../domain/pessoas';
 
 /** Convites recebidos e a instituição atual da conta. Some quando não há nenhum dos dois. */
 @Component({
@@ -17,6 +17,7 @@ import { PAPEIS } from '../domain/pessoas';
           @if (convites.erro()) { <p role="alert" class="alert alert-warning">{{ convites.erro() }}</p> }
           @if (m.participacao; as p) {
             <p>Você participa de <strong>{{ p.nome }}</strong> como {{ papeis[p.papel].toLowerCase() }} desde {{ p.desde | date:'dd/MM/yyyy' }}.</p>
+            @if (acesso(p); as texto) { <p>{{ texto }}</p> }
             @if (!saindo) {
               <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="convites.ocupado()" (click)="saindo = true">Sair da instituição</button>
             } @else {
@@ -43,6 +44,7 @@ import { PAPEIS } from '../domain/pessoas';
 export class ConvitesDaContaComponent {
   readonly convites = inject(ConvitesFachada);
   readonly papeis = PAPEIS;
+  readonly acesso = textoDoAcesso;
   /** Avisa a tela quando a participação muda. */
   readonly mudou = output<void>();
   saindo = false;

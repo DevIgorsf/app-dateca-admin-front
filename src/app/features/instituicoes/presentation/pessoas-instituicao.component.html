@@ -22,7 +22,8 @@
   </form>
   @if (impedimento(p, papel)) { <small class="impedimento">{{ impedimento(p, papel) }}</small> }
   <p class="nota">O convite chega por e-mail e vale por 7 dias. Enquanto estiver pendente, reserva a vaga. A pessoa aceita no aplicativo
-    com a conta do mesmo e-mail ou cria a conta pelo link. Participar ainda não libera o banco de questões.</p>
+    com a conta do mesmo e-mail ou cria a conta pelo link. Enquanto o contrato vigora, a vaga de professor ou aluno libera,
+    sem limite, os segmentos do contrato.</p>
 
   <h4>Participantes</h4>
   @for (m of p.membros; track m.id) {

@@ -14,3 +14,5 @@ dialog { width:min(30rem,95vw); padding:1.25rem; border:1px solid #8999b544; bor
 dialog::backdrop { background:#08172b99 }
 dialog h2 { font-size:1.2rem }
 .acoes { display:flex; flex-wrap:wrap; gap:.6rem; justify-content:flex-end }
+.vaga { padding:.6rem .8rem; border-radius:8px; background:#2fa36b1c }
+.vaga.sem-contrato { background:#e8a3001f }

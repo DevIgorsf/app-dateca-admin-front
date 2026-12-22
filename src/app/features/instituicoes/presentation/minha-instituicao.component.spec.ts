@@ -109,7 +109,7 @@ describe('MinhaInstituicaoComponent', () => {
     await estabilizar(fixture);
     botao(tela, 'Aceitar').click();
     http.expectOne({ method: 'POST', url: API + '/convites/2/aceitar' }).flush({
-      participacao: { instituicao: 3, nome: 'Hospital Escola', papel: 'GESTOR', desde: '2026-12-22T12:00:00Z' }, convites: [],
+      participacao: { instituicao: 3, nome: 'Hospital Escola', papel: 'GESTOR', desde: '2026-12-22T12:00:00Z', acessoAte: null }, convites: [],
     });
     await estabilizar(fixture);
     await abrir();
@@ -137,11 +137,12 @@ describe('ConvitesDaContaComponent', () => {
     const http = TestBed.inject(HttpTestingController);
     const tela: HTMLElement = fixture.nativeElement;
     http.expectOne(API + '/convites').flush({
-      participacao: { instituicao: 3, nome: 'Hospital Escola', papel: 'PROFESSOR', desde: '2026-12-02T12:00:00Z' },
+      participacao: { instituicao: 3, nome: 'Hospital Escola', papel: 'PROFESSOR', desde: '2026-12-02T12:00:00Z', acessoAte: '2027-06-30' },
       convites: [{ id: 6, instituicao: 'Clínica Dois', papel: 'PROFESSOR', expiraEm: '2026-12-27T12:00:00Z' }],
     });
     await estabilizar(fixture);
     expect(tela.textContent).toContain('Você participa de Hospital Escola como professor desde 02/12/2026.');
+    expect(tela.textContent).toContain('sem limite, até 30/06/2027.');
     expect(botao(tela, 'Aceitar').disabled).toBeTrue();
     expect(tela.textContent).toContain('Para aceitar, saia antes da instituição atual.');
     botao(tela, 'Sair da instituição').click();

@@ -1,7 +1,7 @@
 export type Publico = 'ALUNO' | 'PROFESSOR';
 export type Modo = 'LIVRE' | 'LIMITADO' | 'BLOQUEADO';
 export type Janela = 'DIA' | 'MES' | 'TOTAL';
-export type TipoOrigem = 'GRATUITO' | 'LEGADO' | 'MANUAL';
+export type TipoOrigem = 'GRATUITO' | 'LEGADO' | 'MANUAL' | 'INSTITUICAO';
 
 export interface Beneficio {
   recurso: string;
@@ -56,8 +56,10 @@ export interface Origem {
   nome: string;
   tipo: TipoOrigem;
   concessao: number | null;
-  /** Fim exclusivo da liberação. Nulo no gratuito e na transição. */
+  /** Fim exclusivo da liberação ou do contrato da instituição. Nulo no gratuito e na transição. */
   fim: string | null;
+  /** Instituição da vaga, quando a origem é INSTITUICAO. */
+  instituicao?: number | null;
 }
 
 export interface RecursoDaConta {
@@ -97,6 +99,15 @@ export interface Concessao {
   motivoRevogacao: string | null;
 }
 
+/** Vaga numa instituição. Sem contrato vigente, não dá acesso. */
+export interface VagaDaConta {
+  id: number;
+  nome: string;
+  vigente: boolean;
+  /** Fim exclusivo do contrato vigente. */
+  fim: string | null;
+}
+
 export interface Diagnostico {
   conta: number;
   publico: Publico;
@@ -107,6 +118,7 @@ export interface Diagnostico {
   segmentos: SegmentoDaConta[];
   concessoes: Concessao[];
   historico: EventoAcesso[];
+  instituicao?: VagaDaConta | null;
 }
 
 export interface LinhaSimulacao {
@@ -167,7 +179,16 @@ export function explicar(r: RecursoDaConta): string {
     case 'MANUAL':
       return `Pela liberação do plano ${r.origem.nome} até ${ultimoDia(r.origem.fim)}. No gratuito seria ${base}`
         + (r.excedidoNoGratuito ? ', e o uso atual já passaria do limite.' : '.');
+    case 'INSTITUICAO':
+      return `Pela vaga na instituição ${r.origem.nome}, até ${ultimoDia(r.origem.fim)}. No gratuito seria ${base}`
+        + (r.excedidoNoGratuito ? ', e o uso atual já passaria do limite.' : '.');
   }
+}
+
+/** A vaga da conta numa instituição, em uma frase. */
+export function descreverVaga(v: VagaDaConta): string {
+  return v.vigente ? `Vaga em ${v.nome}: sem limite até ${ultimoDia(v.fim)}, nos segmentos do contrato.`
+    : `Participa de ${v.nome}, que está sem contrato vigente: a vaga não dá acesso agora.`;
 }
 
 export function edicaoValida(e: EdicaoPlano): boolean {

@@ -11,7 +11,9 @@ const diagnostico: Diagnostico = {
   recursos: [{ recurso: 'SIMULADO', rotulo: 'Simulados criados', janela: 'MES', modo: 'LIVRE', limite: null, consumo: 12,
     desde: null, renovaEm: '2027-01-01T03:00:00Z', excedido: false, modoGratuito: 'LIMITADO', limiteGratuito: 10, excedidoNoGratuito: true,
     origem: { plano: 5, nome: 'Piloto', tipo: 'MANUAL', concessao: 9, fim: '2027-01-21T03:00:00Z' } }],
-  segmentos: [{ id: 1, nome: 'Medicina', origens: [{ plano: 1, nome: 'Gratuito', tipo: 'GRATUITO', concessao: null, fim: null }] }],
+  segmentos: [{ id: 1, nome: 'Medicina', origens: [{ plano: 1, nome: 'Gratuito', tipo: 'GRATUITO', concessao: null, fim: null },
+    { plano: 0, nome: 'Hospital Escola', tipo: 'INSTITUICAO', concessao: null, fim: '2027-03-01T03:00:00Z', instituicao: 3 }] }],
+  instituicao: { id: 3, nome: 'Hospital Escola', vigente: true, fim: '2027-03-01T03:00:00Z' },
   concessoes: [{ id: 9, plano: 5, nomePlano: 'Piloto', tipo: 'MANUAL', situacao: 'VIGENTE', motivo: 'Piloto de residência',
     inicio: '2026-12-21T12:00:00Z', fim: '2027-01-21T03:00:00Z', autor: 1, revogadaEm: null, revogadaPor: null, motivoRevogacao: null }],
 };
@@ -46,6 +48,8 @@ describe('AcessoDaContaComponent', () => {
     expect(tela.textContent).toContain('Pela liberação do plano Piloto até 20/01/2027');
     expect(tela.textContent).toContain('Medicina');
     expect(tela.textContent).toContain('Piloto de residência');
+    expect(tela.textContent).toContain('Vaga em Hospital Escola: sem limite até 28/02/2027');
+    expect(tela.textContent).toContain('Hospital Escola (vaga)');
     const opcoes = [...tela.querySelectorAll('select[name=plano] option')].map(o => o.textContent?.trim());
     expect(opcoes).toEqual(['Escolha', 'Piloto']);
   });

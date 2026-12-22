@@ -55,7 +55,7 @@ export class ConsumoDaContaComponent {
   readonly renovacao = renovacao;
 
   origens(lista: { nome: string; tipo: string }[]): string {
-    const nomes: Record<string, string> = { GRATUITO: 'gratuito', LEGADO: 'transição', MANUAL: 'liberação' };
+    const nomes: Record<string, string> = { GRATUITO: 'gratuito', LEGADO: 'transição', MANUAL: 'liberação', INSTITUICAO: 'vaga' };
     return lista.map(o => `${o.nome} (${nomes[o.tipo]})`).join(', ');
   }
 }

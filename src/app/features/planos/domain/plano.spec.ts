@@ -1,4 +1,4 @@
-import { descreverConsumo, edicaoValida, explicar, liberaveis, Plano, RecursoDaConta, ultimoDia } from './plano';
+import { descreverConsumo, descreverVaga, edicaoValida, explicar, liberaveis, Plano, RecursoDaConta, ultimoDia } from './plano';
 
 const recurso = (mudancas: Partial<RecursoDaConta> = {}): RecursoDaConta => ({
   recurso: 'SIMULADO', rotulo: 'Simulados criados', janela: 'MES', modo: 'LIMITADO', limite: 10, consumo: 3,
@@ -14,6 +14,15 @@ describe('plano', () => {
     expect(explicar(piloto)).toBe('Pela liberação do plano Piloto até 20/01/2027. No gratuito seria até 10 por mês, e o uso atual já passaria do limite.');
     expect(explicar(recurso({ origem: { plano: 3, nome: 'Transição', tipo: 'LEGADO', concessao: 2, fim: null }, modoGratuito: 'BLOQUEADO' })))
       .toContain('No gratuito seria bloqueado.');
+  });
+
+  it('explica o acesso pela vaga da instituição', () => {
+    const vaga = recurso({ modo: 'LIVRE', limite: null, origem: { plano: 0, nome: 'Hospital Escola', tipo: 'INSTITUICAO', concessao: null,
+      fim: '2027-03-01T03:00:00Z', instituicao: 3 } });
+    expect(explicar(vaga)).toBe('Pela vaga na instituição Hospital Escola, até 28/02/2027. No gratuito seria até 10 por mês.');
+    expect(descreverVaga({ id: 3, nome: 'Hospital Escola', vigente: true, fim: '2027-03-01T03:00:00Z' }))
+      .toBe('Vaga em Hospital Escola: sem limite até 28/02/2027, nos segmentos do contrato.');
+    expect(descreverVaga({ id: 3, nome: 'Hospital Escola', vigente: false, fim: null })).toContain('sem contrato vigente');
   });
 
   it('descreve uso e prazo', () => {
