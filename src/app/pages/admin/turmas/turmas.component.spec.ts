@@ -105,6 +105,49 @@ describe('TurmasComponent', () => {
     expect(tela.textContent).toContain('definida por você');
   });
 
+  it('mostra os tópicos mais errados e manda a revisão para quem errou', async () => {
+    const aplicacao = { id: 'p1', titulo: 'Avaliação', status: 'Ativo', abertura: null, encerramento: null, minutos: null,
+      gabaritoAoFinal: false, versao: 1, elegiveis: 2, entregas: 2, ausentes: 0, adesao: 100, participantes: [] };
+    TestBed.configureTestingModule({
+      imports: [TurmasComponent], providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
+    fixture = TestBed.createComponent(TurmasComponent);
+    http = TestBed.inject(HttpTestingController);
+    tela = fixture.nativeElement;
+    http.expectOne({ method: 'GET', url: api }).flush([turma]);
+    http.expectOne(api + '/opcoes').flush({ instituicao: null });
+    await esperar();
+    http.expectOne(api + '/t1').flush({ ...detalhe, aplicacoes: [aplicacao] });
+    http.expectOne(api + '/t1/meta').flush(meta);
+    await esperar();
+
+    const component = fixture.componentInstance;
+    void component.verTopicos(aplicacao);
+    http.expectOne(api + '/t1/aplicacoes/p1/topicos').flush({ prova: 'p1', titulo: 'Avaliação', entregas: 2, topicos: [
+      { topico: 'Cardiologia', questoes: 2, respostas: 4, erros: 3, taxaErro: 75, alunos: 2, disponiveis: 8 },
+      { topico: 'Pneumologia', questoes: 1, respostas: 2, erros: 0, taxaErro: 0, alunos: 0, disponiveis: 3 },
+    ] });
+    await esperar();
+    expect(tela.textContent).toContain('75% de erro');
+    expect(tela.textContent).toContain('Ninguém errou');
+    const mandar = [...tela.querySelectorAll('button')].filter(b => b.textContent?.includes('Mandar 5'));
+    expect(mandar.length).toBe(1);
+    mandar[0].click();
+    expect(component.pergunta).toContain('Mandar 5 questões de Cardiologia para 2 alunos que erraram');
+    component.confirmar!();
+    const pedido = http.expectOne({ method: 'POST', url: api + '/t1/aplicacoes/p1/revisao' });
+    expect(pedido.request.body).toEqual({ topico: 'Cardiologia', questoes: 5 });
+    pedido.flush({ id: 'r1', titulo: 'Revisão · Cardiologia', questoes: 5, alunos: 2 });
+    await esperar();
+    http.expectOne({ method: 'GET', url: api }).flush([turma]);
+    http.expectOne(api + '/opcoes').flush({ instituicao: null });
+    await esperar();
+    http.expectOne(api + '/t1').flush({ ...detalhe, aplicacoes: [aplicacao] });
+    http.expectOne(api + '/t1/meta').flush(meta);
+    await esperar();
+    expect(tela.textContent).toContain('Revisão · Cardiologia enviada para 2 alunos, com 5 questões.');
+  });
+
   it('sem vaga com contrato vigente, não oferece a turma da instituição', async () => {
     await abrir(null);
     expect(tela.querySelector('input[name=daInstituicao]')).toBeNull();

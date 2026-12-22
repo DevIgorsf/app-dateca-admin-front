@@ -29,6 +29,18 @@ export interface MetaDaTurma {
   semanaInicio: string;
   semanaFim: string;
 }
+/** Tópico de uma prova aplicada, para a revisão atribuída. */
+export interface TopicoDaProva {
+  topico: string; questoes: number; respostas: number;
+  /** Respostas erradas ou em branco nas entregas. */
+  erros: number; taxaErro: number | null;
+  /** Quem errou ao menos uma questão do tópico e continua na turma. */
+  alunos: number;
+  /** Outras questões do tópico no banco. */
+  disponiveis: number;
+}
+export interface AnaliseDaProva { prova: string; titulo: string; entregas: number; topicos: TopicoDaProva[] }
+export interface RevisaoEnviada { id: string; titulo: string; questoes: number; alunos: number }
 export interface Detalhe {
   turma: Turma; alunos: Aluno[]; aplicacoes: Aplicacao[];
   historico: { nome: string; entrada: boolean; data: string }[];
@@ -48,6 +60,12 @@ export class TurmasService {
   meta(id: string) { return this.http.get<MetaDaTurma>(this.api + '/' + id + '/meta'); }
   definirMeta(id: string, questoes: number) {
     return this.http.put<MetaDaTurma>(this.api + '/' + id + '/meta', { questoes });
+  }
+  topicos(id: string, prova: string) {
+    return this.http.get<AnaliseDaProva>(this.api + '/' + id + '/aplicacoes/' + prova + '/topicos');
+  }
+  revisao(id: string, prova: string, topico: string, questoes: 5 | 10) {
+    return this.http.post<RevisaoEnviada>(this.api + '/' + id + '/aplicacoes/' + prova + '/revisao', { topico, questoes });
   }
   /** Relatório da turma em CSV, com o nome do arquivo sugerido pela API. */
   planilha(id: string) {

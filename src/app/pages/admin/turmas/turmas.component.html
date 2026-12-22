@@ -4,6 +4,7 @@
 </header>
 @if (aviso() && !nova.open) { <p class="alert alert-warning" role="alert">{{ aviso() }}</p> }
 @if (ocupado()) { <p role="status">Atualizando turmas…</p> }
+@if (enviada()) { <p class="alert alert-success" role="status">{{ enviada() }}</p> }
 <fieldset class="grade" [disabled]="ocupado()">
   <nav aria-label="Minhas turmas">
     @for (t of turmas(); track t.id) {
@@ -96,6 +97,28 @@
           </div>
           <small>Versão {{ p.versao }} · {{ (p.abertura | date:'dd/MM/yyyy') || 'Abertura imediata' }} · {{ p.encerramento ? 'Até ' + (p.encerramento | date:'dd/MM/yyyy') : 'Sem encerramento' }} · {{ p.minutos ? p.minutos + ' min' : 'Sem cronômetro' }} · Uma tentativa · {{ p.gabaritoAoFinal ? 'Correção ao encerrar' : 'Correção ao entregar' }}</small>
           <p class="resumo"><strong>{{ p.entregas }} de {{ p.elegiveis }} entregas</strong> · {{ p.adesao === null ? 'Sem alunos elegíveis' : p.adesao + '% de adesão' }} · {{ p.ausentes }} ausências · {{ p.participantes.length - p.elegiveis }} dispensas</p>
+          @if (p.entregas > 0) {
+            <details class="revisao" (toggle)="$any($event.target).open && !analises()[p.id] && verTopicos(p)">
+              <summary>Tópicos mais errados e revisão</summary>
+              @if (analises()[p.id]; as a) {
+                @for (t of a.topicos; track t.topico) {
+                  <div class="linha item">
+                    <div>{{ t.topico }}
+                      <small>{{ t.taxaErro === null ? 'Sem respostas' : t.taxaErro + '% de erro' }} · {{ t.questoes }} {{ t.questoes === 1 ? 'questão' : 'questões' }} na prova · {{ t.alunos }} {{ t.alunos === 1 ? 'aluno errou' : 'alunos erraram' }} · {{ t.disponiveis }} no banco</small>
+                    </div>
+                    @if (podeRevisar(t)) {
+                      <div class="acoes">
+                        <button class="btn btn-sm btn-outline-primary" (click)="pedirRevisao(confirmacao, p, t, 5)">Mandar 5</button>
+                        <button class="btn btn-sm btn-outline-primary" (click)="pedirRevisao(confirmacao, p, t, 10)">Mandar 10</button>
+                      </div>
+                    } @else {
+                      <small>{{ t.alunos === 0 ? 'Ninguém errou' : t.disponiveis === 0 ? 'Sem outras questões no banco' : 'Turma arquivada' }}</small>
+                    }
+                  </div>
+                } @empty { <p>As questões desta prova ainda não têm tópico.</p> }
+              }
+            </details>
+          }
           <details><summary>Conferir participantes e dispensas</summary>
             @for (a of p.participantes; track a.id) {
               <div class="linha item">
@@ -108,7 +131,7 @@
             }
             @if (turma.ativa && p.status !== 'Encerrado') {
               @for (a of novos(p,d.alunos); track a.id) {
-                <div class="linha item">{{ a.nome }} · Matrícula posterior
+                <div class="linha item">{{ a.nome }} · Fora desta aplicação
                   <button class="btn btn-sm btn-outline-primary" (click)="pedir(confirmacao,'Incluir ' + a.nome + ' nesta aplicação e enviar um aviso?', '/aplicacoes/'+p.id+'/alunos/'+a.id,'POST')">Incluir na prova</button>
                 </div>
               }

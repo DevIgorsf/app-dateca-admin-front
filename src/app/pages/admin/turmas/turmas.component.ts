@@ -3,7 +3,7 @@ import { DatePipe } from '@angular/common';
 import { RouterLink, ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
-import { Aluno, Aplicacao, Detalhe, MetaDaTurma, Opcoes, Turma, TurmasService } from './turmas.service';
+import { Aluno, AnaliseDaProva, Aplicacao, Detalhe, MetaDaTurma, Opcoes, TopicoDaProva, Turma, TurmasService } from './turmas.service';
 
 @Component({
   selector: 'app-turmas',
@@ -18,6 +18,9 @@ export class TurmasComponent {
   /** Meta coletiva da turma aberta. Nula se não carregou: o resto da turma continua. */
   meta = signal<MetaDaTurma | null>(null);
   novaMeta: number | null = null;
+  /** Tópicos de cada prova aplicada, carregados quando o professor pede. */
+  analises = signal<Record<string, AnaliseDaProva>>({});
+  enviada = signal('');
   ocupado = signal(false);
   aviso = signal('');
   copiado = signal(false);
@@ -37,6 +40,7 @@ export class TurmasComponent {
     if (this.ocupado()) return;
     this.ocupado.set(true);
     this.aviso.set('');
+    this.enviada.set('');
     this.copiado.set(false);
     try { await acao(); }
     catch (e) {
@@ -54,6 +58,7 @@ export class TurmasComponent {
       firstValueFrom(this.service.detalhe(alvo)),
       firstValueFrom(this.service.meta(alvo)).catch(() => null),
     ]) : [null, null];
+    if (detalhe?.turma.id !== this.atual()?.turma.id) this.analises.set({});
     this.atual.set(detalhe);
     this.meta.set(meta);
     this.novaMeta = meta?.questoes ?? null;
@@ -98,6 +103,36 @@ export class TurmasComponent {
       const meta = await firstValueFrom(this.service.definirMeta(id, questoes));
       this.meta.set(meta);
       this.novaMeta = meta.questoes;
+    });
+  }
+
+  verTopicos(prova: Aplicacao) {
+    const id = this.atual()!.turma.id;
+    return this.executar(async () => {
+      const analise = await firstValueFrom(this.service.topicos(id, prova.id));
+      this.analises.update(a => ({ ...a, [prova.id]: analise }));
+    });
+  }
+
+  /** Manda questões do tópico para quem errou, depois de confirmar. */
+  pedirRevisao(modal: HTMLDialogElement, prova: Aplicacao, topico: TopicoDaProva, questoes: 5 | 10) {
+    const quantas = Math.min(questoes, topico.disponiveis);
+    this.pergunta = `Mandar ${quantas} ${quantas === 1 ? 'questão' : 'questões'} de ${topico.topico} para `
+      + `${topico.alunos} ${topico.alunos === 1 ? 'aluno que errou' : 'alunos que erraram'}? Eles recebem um aviso e têm 7 dias.`;
+    this.confirmar = () => { modal.close(); void this.mandarRevisao(prova, topico, questoes); };
+    modal.showModal();
+  }
+
+  podeRevisar(topico: TopicoDaProva) {
+    return this.atual()!.turma.ativa && topico.alunos > 0 && topico.disponiveis > 0;
+  }
+
+  private mandarRevisao(prova: Aplicacao, topico: TopicoDaProva, questoes: 5 | 10) {
+    const id = this.atual()!.turma.id;
+    return this.executar(async () => {
+      const revisao = await firstValueFrom(this.service.revisao(id, prova.id, topico.topico, questoes));
+      await this.atualizar(id);
+      this.enviada.set(`${revisao.titulo} enviada para ${revisao.alunos} ${revisao.alunos === 1 ? 'aluno' : 'alunos'}, com ${revisao.questoes} questões.`);
     });
   }
 
