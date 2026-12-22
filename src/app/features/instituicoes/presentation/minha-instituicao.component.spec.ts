@@ -57,6 +57,7 @@ describe('MinhaInstituicaoComponent', () => {
   async function abrir(p: Pessoas = pessoas) {
     http.expectOne({ method: 'GET', url: API + '/gestao' }).flush(p);
     await estabilizar(fixture);
+    http.expectOne(API + '/turmas/instituicao/placar').flush({ instituicao: 3, nome: 'Hospital', inicio: '2026-12-21', fim: '2026-12-27', turmas: [] });
     http.expectOne(API + '/turmas/instituicao').flush([]);
     await estabilizar(fixture);
   }
@@ -209,8 +210,10 @@ describe('TurmasDaInstituicaoComponent', () => {
     const fixture = TestBed.createComponent(TurmasDaInstituicaoComponent);
     const http = TestBed.inject(HttpTestingController);
     const tela: HTMLElement = fixture.nativeElement;
+    http.expectOne(API + '/turmas/instituicao/placar').flush('', { status: 500, statusText: 'Erro' });
     http.expectOne(API + '/turmas/instituicao').flush(lista);
     await estabilizar(fixture);
+    expect(tela.textContent).not.toContain('Placar da semana');
     expect(tela.textContent).toContain('Clínica médica · 2027 · Paulo · 2 alunos');
     expect(tela.textContent).toContain('Cirurgia · 2026 · Paulo · 1 aluno · Arquivada');
     (tela.querySelector('button.turma') as HTMLButtonElement).click();
@@ -220,6 +223,30 @@ describe('TurmasDaInstituicaoComponent', () => {
     expect(tela.textContent).toContain('1 de 2 entregas · 50% de adesão · 1 ausência');
     expect(tela.textContent).toContain('Bia · Ausente');
     expect([...tela.querySelectorAll('button:not(.turma)')].map(b => b.textContent?.trim())).withContext('só leitura').toEqual(['Atualizar']);
+    http.verify();
+  });
+
+  it('mostra o placar da semana pelos pontos por aluno', async () => {
+    TestBed.configureTestingModule({ imports: [TurmasDaInstituicaoComponent], providers: [provideHttpClient(), provideHttpClientTesting()] });
+    const fixture = TestBed.createComponent(TurmasDaInstituicaoComponent);
+    const http = TestBed.inject(HttpTestingController);
+    const tela: HTMLElement = fixture.nativeElement;
+    const linha = { turma: 't1', professor: 'Paulo', acertos: 0, pontos: 0, meta: 60 };
+    http.expectOne(API + '/turmas/instituicao/placar').flush({ instituicao: 3, nome: 'Hospital', inicio: '2026-12-21',
+      fim: '2026-12-27', turmas: [
+        { ...linha, posicao: 1, nome: 'R1 Clínica', alunos: 2, ativos: 2, respondidas: 80, taxaAcerto: 62.5, pontosPorAluno: 42.5, metaBatida: true },
+        { ...linha, posicao: 2, turma: 't2', nome: 'R2 Cirurgia', alunos: 3, ativos: 0, respondidas: 0, taxaAcerto: null, pontosPorAluno: 0, metaBatida: false },
+      ] });
+    http.expectOne(API + '/turmas/instituicao').flush([]);
+    await estabilizar(fixture);
+    const texto = tela.querySelector('.placar')?.textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(texto).toContain('Placar da semana · 21/12 a 27/12');
+    const linhas = [...tela.querySelectorAll('.placar tbody tr')]
+      .map(tr => [...tr.querySelectorAll('td')].map(td => [...td.childNodes].map(n => n.textContent?.trim()).filter(Boolean).join(' ')).join(' | '));
+    expect(linhas).toEqual([
+      '1º | R1 Clínica Paulo | 42,5 | 2 de 2 | 80 | 62,5% | Batida',
+      '2º | R2 Cirurgia Paulo | 0,0 | 0 de 3 | 0 | — | 0 de 60',
+    ]);
     http.verify();
   });
 

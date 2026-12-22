@@ -14,6 +14,39 @@ export interface TurmaDaInstituicao {
   alunos: number;
 }
 
+/** Linha de GET /turmas/instituicao/placar: a turma na semana, de segunda a domingo. */
+export interface LinhaDoPlacar {
+  posicao: number;
+  turma: string;
+  nome: string;
+  professor: string;
+  alunos: number;
+  /** Alunos que responderam ao menos uma questão na semana. */
+  ativos: number;
+  respondidas: number;
+  acertos: number;
+  taxaAcerto: number | null;
+  pontos: number;
+  pontosPorAluno: number;
+  meta: number;
+  metaBatida: boolean;
+}
+
+/** Placar entre as turmas ativas da instituição, pelos pontos por aluno. */
+export interface PlacarDasTurmas {
+  instituicao: number;
+  nome: string;
+  inicio: string;
+  fim: string;
+  turmas: LinhaDoPlacar[];
+}
+
+/** "2026-12-21" para "21/12". */
+export function diaEMes(dia: string): string {
+  const [, mes, d] = dia.split('-');
+  return `${d}/${mes}`;
+}
+
 export interface AplicacaoDaTurma {
   id: string;
   titulo: string;

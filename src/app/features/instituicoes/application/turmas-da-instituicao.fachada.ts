@@ -1,5 +1,5 @@
 import { inject, Injectable, signal } from '@angular/core';
-import { DetalheDaTurma, TurmaDaInstituicao } from '../domain/turmas';
+import { DetalheDaTurma, PlacarDasTurmas, TurmaDaInstituicao } from '../domain/turmas';
 import { TurmasDaInstituicaoCliente } from '../infrastructure/turmas-da-instituicao.cliente';
 
 /** Relatório do gestor: turmas da instituição e o detalhe da escolhida. Fornecida pela tela. */
@@ -8,12 +8,18 @@ export class TurmasDaInstituicaoFachada {
   private readonly cliente = inject(TurmasDaInstituicaoCliente);
   readonly turmas = signal<TurmaDaInstituicao[] | null>(null);
   readonly detalhe = signal<DetalheDaTurma | null>(null);
+  /** Placar da semana. Nulo se não carregou: a lista de turmas continua. */
+  readonly placar = signal<PlacarDasTurmas | null>(null);
   readonly ocupado = signal(false);
   readonly erro = signal('');
 
   carregar() {
     this.ocupado.set(true);
     this.erro.set('');
+    this.cliente.placar().subscribe({
+      next: placar => this.placar.set(placar),
+      error: () => this.placar.set(null),
+    });
     this.cliente.listar().subscribe({
       next: lista => {
         this.turmas.set(lista);
