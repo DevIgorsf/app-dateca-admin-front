@@ -141,7 +141,7 @@ describe('regras das instituições', () => {
     expect(cnpjValido('00000000000000')).toBeFalse();
     expect(cnpjValido('')).toBeTrue();
     expect(formatarCnpj('11222333000181')).toBe('11.222.333/0001-81');
-    const p = novoPedido(new Date(2026, 11, 22), [{ id: 1, nome: 'Medicina', situacao: 'ATIVO' }, { id: 2, nome: 'Direito', situacao: 'RASCUNHO' }]);
+    const p = novoPedido(new Date('2026-12-22T15:00:00Z'),[{ id: 1, nome: 'Medicina', situacao: 'ATIVO' }, { id: 2, nome: 'Direito', situacao: 'RASCUNHO' }]);
     expect(p).toEqual(jasmine.objectContaining({ inicio: '2026-12-22', fim: '2027-12-21', segmentos: [1] }));
     expect(contratoValido(p)).toBeTrue();
     expect(contratoValido({ ...p, vagasAluno: 0, vagasProfessor: 0 })).toBeFalse();
