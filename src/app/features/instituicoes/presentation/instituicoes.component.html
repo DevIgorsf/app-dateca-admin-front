@@ -1,0 +1,147 @@
+<div class="app-page">
+  <div class="cabecalho">
+    <div>
+      <h1 class="app-page__title">Instituições</h1>
+      <p class="app-page__subtitle">Cadastro e contratos das instituições: vagas de professor e de aluno, segmentos do banco e período.
+        Sem pagamento pelo site por enquanto.</p>
+    </div>
+    <button class="btn btn-primary" [disabled]="instituicoes.ocupado()" (click)="nova.showModal()">Nova instituição</button>
+  </div>
+  <p role="status">{{ instituicoes.ocupado() ? 'Atualizando…' : instituicoes.aviso() }}</p>
+  @if (instituicoes.erro()) { <p role="alert" class="alert alert-warning">{{ instituicoes.erro() }}</p> }
+
+  <div class="grade">
+    <section>
+      <h2>Cadastradas</h2>
+      @for (i of instituicoes.lista(); track i.id) {
+        <button type="button" class="linha" [class.ativa]="instituicoes.ficha()?.instituicao?.id === i.id"
+          [disabled]="instituicoes.ocupado()" (click)="instituicoes.abrir(i.id)">
+          <span><strong>{{ i.nome }}</strong>
+            <small>@if (i.vigente; as v) { {{ vagas(v) }} até {{ dia(v.fim) }} } @else if (i.proximo; as p) { Contrato a partir de {{ dia(p.inicio) }} } @else { Sem contrato vigente }</small>
+          </span>
+          <span class="selo" [class.inativo]="i.situacao === 'INATIVA' || !i.vigente">{{ i.situacao === 'INATIVA' ? 'Inativa' : i.vigente ? 'Vigente' : 'Sem contrato' }}</span>
+        </button>
+      } @empty {
+        @if (instituicoes.carregou()) { <p>Nenhuma instituição cadastrada.</p> }
+      }
+    </section>
+
+    <section>
+      @if (instituicoes.ficha(); as f) {
+        <form (ngSubmit)="instituicoes.editar(dados.nome, dados.documento, dados.situacao)">
+          <fieldset [disabled]="instituicoes.ocupado()">
+            <h2>{{ f.instituicao.nome }}</h2>
+            <label>Nome <input class="form-control" name="nome" [(ngModel)]="dados.nome" maxlength="120" required /></label>
+            <label>CNPJ (opcional)
+              <input class="form-control" name="documento" [(ngModel)]="dados.documento" maxlength="20" inputmode="numeric" />
+              @if (!cnpjValido(dados.documento)) { <small class="invalido">Confira os 14 dígitos.</small> }
+            </label>
+            <label>Situação
+              <select class="form-select" name="situacao" [(ngModel)]="dados.situacao">
+                <option value="ATIVA">Ativa</option>
+                <option value="INATIVA">Inativa: não recebe novos contratos</option>
+              </select>
+            </label>
+            <div class="acoes"><button class="btn btn-primary" [disabled]="!dados.nome.trim() || !cnpjValido(dados.documento)">Salvar dados</button></div>
+          </fieldset>
+        </form>
+
+        <div class="cabecalho">
+          <h3>Contratos</h3>
+          @if (f.instituicao.situacao === 'ATIVA') {
+            <button class="btn btn-sm btn-outline-primary" [disabled]="instituicoes.ocupado()" (click)="abrirContrato(contrato, null)">Novo contrato</button>
+          }
+        </div>
+        @for (c of f.contratos; track c.id) {
+          <article [class.encerrado]="c.situacao === 'ENCERRADO'">
+            <div class="topo">
+              <strong>{{ dia(c.inicio) }} a {{ dia(c.fim) }}</strong>
+              <span class="situacao" [attr.data-situacao]="c.situacao">{{ situacoes[c.situacao] }}</span>
+            </div>
+            <p>{{ vagas(c) }} · {{ nomes(c) }}</p>
+            @if (c.observacao) { <small>{{ c.observacao }}</small> }
+            @if (c.encerradoEm) {
+              <small>Encerrado em {{ c.encerradoEm | date:'dd/MM/yyyy HH:mm' }} por ADMIN #{{ c.encerradoPor }}. Motivo: {{ c.motivoEncerramento }}</small>
+            }
+            @if (c.situacao !== 'ENCERRADO') {
+              <div class="acoes">
+                <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="instituicoes.ocupado()" (click)="abrirContrato(contrato, c)">Alterar</button>
+                <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="instituicoes.ocupado()" (click)="abrirEncerramento(encerramento, c)">Encerrar</button>
+              </div>
+            }
+          </article>
+        } @empty { <p>Nenhum contrato ainda.</p> }
+
+        <h3>Histórico</h3>
+        @for (h of f.historico; track $index) {
+          <article class="evento">
+            <span><strong>{{ acoes[h.acao] || h.acao }}</strong> · {{ h.data | date:'dd/MM/yyyy HH:mm' }} · ADMIN #{{ h.autor }}</span>
+            @if (h.anterior) { <small>Antes: {{ h.anterior }}</small> }
+            @if (h.posterior) { <small>Depois: {{ h.posterior }}</small> }
+          </article>
+        }
+      } @else {
+        <h2>Instituição</h2>
+        <p>Selecione uma instituição para ver os dados, os contratos e o histórico.</p>
+      }
+    </section>
+  </div>
+
+  <dialog #nova aria-labelledby="titulo-nova">
+    <form (ngSubmit)="criar(nova)">
+      <h2 id="titulo-nova">Nova instituição</h2>
+      <label>Nome <input class="form-control" name="novoNome" [(ngModel)]="novoNome" maxlength="120" required /></label>
+      <label>CNPJ (opcional) <input class="form-control" name="novoDocumento" [(ngModel)]="novoDocumento" maxlength="20" inputmode="numeric" /></label>
+      @if (!cnpjValido(novoDocumento)) { <small class="invalido">Confira os 14 dígitos.</small> }
+      @if (instituicoes.erro() && nova.open) { <p role="alert">{{ instituicoes.erro() }}</p> }
+      <div class="acoes">
+        <button type="button" class="btn btn-outline-secondary" (click)="nova.close()">Cancelar</button>
+        <button class="btn btn-primary" [disabled]="!novoNome.trim() || !cnpjValido(novoDocumento) || instituicoes.ocupado()">Cadastrar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog #contrato aria-labelledby="titulo-contrato">
+    <form (ngSubmit)="salvarContrato(contrato)">
+      <h2 id="titulo-contrato">{{ editando ? 'Alterar contrato' : 'Novo contrato' }}</h2>
+      <div class="par">
+        <label>Primeiro dia <input type="date" class="form-control" name="inicio" [(ngModel)]="pedido.inicio" required
+          [disabled]="editando?.situacao === 'VIGENTE'" /></label>
+        <label>Último dia <input type="date" class="form-control" name="fim" [(ngModel)]="pedido.fim" required /></label>
+      </div>
+      <div class="par">
+        <label>Vagas de professor <input type="number" class="form-control" name="vagasProfessor" [(ngModel)]="pedido.vagasProfessor" min="0" [max]="maximo" step="1" required /></label>
+        <label>Vagas de aluno <input type="number" class="form-control" name="vagasAluno" [(ngModel)]="pedido.vagasAluno" min="0" [max]="maximo" step="1" required /></label>
+      </div>
+      <fieldset>
+        <legend>Segmentos do banco</legend>
+        @for (s of instituicoes.segmentos(); track s.id) {
+          <label class="opcao"><input type="checkbox" [name]="'segmento' + s.id" [ngModel]="pedido.segmentos.includes(s.id)"
+            (ngModelChange)="alternarSegmento(s.id, $event)" /> {{ s.nome }}
+            @if (s.situacao !== 'ATIVO') { <small>{{ s.situacao === 'RASCUNHO' ? 'Rascunho' : 'Inativo' }}</small> }</label>
+        }
+      </fieldset>
+      <label>Observação <textarea class="form-control" rows="2" name="observacao" [(ngModel)]="pedido.observacao" maxlength="300"
+        placeholder="Número da proposta, contato, condições"></textarea></label>
+      <p class="nota">Os dois dias contam. Contratos da mesma instituição não podem se sobrepor.</p>
+      @if (instituicoes.erro() && contrato.open) { <p role="alert">{{ instituicoes.erro() }}</p> }
+      <div class="acoes">
+        <button type="button" class="btn btn-outline-secondary" (click)="contrato.close()">Cancelar</button>
+        <button class="btn btn-primary" [disabled]="!contratoValido(pedido) || instituicoes.ocupado()">Salvar contrato</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog #encerramento aria-labelledby="titulo-encerrar">
+    <form (ngSubmit)="encerrar(encerramento)">
+      <h2 id="titulo-encerrar">Encerrar o contrato?</h2>
+      @if (encerrando) { <p>{{ dia(encerrando.inicio) }} a {{ dia(encerrando.fim) }} · {{ vagas(encerrando) }}. As vagas deixam de valer agora.</p> }
+      <label>Motivo <textarea class="form-control" rows="2" name="motivo" [(ngModel)]="motivo" maxlength="300" required></textarea></label>
+      @if (instituicoes.erro() && encerramento.open) { <p role="alert">{{ instituicoes.erro() }}</p> }
+      <div class="acoes">
+        <button type="button" class="btn btn-outline-secondary" (click)="encerramento.close()">Cancelar</button>
+        <button class="btn btn-danger" [disabled]="!motivo.trim() || instituicoes.ocupado()">Encerrar</button>
+      </div>
+    </form>
+  </dialog>
+</div>

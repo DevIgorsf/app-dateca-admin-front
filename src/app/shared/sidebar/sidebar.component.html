@@ -64,6 +64,12 @@
           @if (sidebarExpanded) { <span class="sidebar-item__title">Planos</span> }
         </a>
       </li>
+      <li class="sidebar-item sidebar-item--green" [ngClass]="{ 'active': instituicoes.isActive }">
+        <a class="sidebar-link" routerLink="/admin/instituicoes" routerLinkActive #instituicoes="routerLinkActive" aria-label="Instituições">
+          <span class="sidebar-item__icon"><i class="bi bi-building"></i></span>
+          @if (sidebarExpanded) { <span class="sidebar-item__title">Instituições</span> }
+        </a>
+      </li>
       <li class="sidebar-item sidebar-item--green" [ngClass]="{ 'active': piloto.isActive }">
         <a class="sidebar-link" routerLink="/admin/piloto" routerLinkActive #piloto="routerLinkActive" aria-label="Piloto">
           <span class="sidebar-item__icon"><i class="bi bi-clipboard-data"></i></span>
