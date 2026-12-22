@@ -56,6 +56,34 @@ describe('TurmasComponent', () => {
     await esperar();
   });
 
+  it('exporta a planilha e oferece a aula ao vivo só para prova sem cronômetro nem modo prova', async () => {
+    const aplicacao = { id: 'p1', titulo: 'Revisão', status: 'Ativo', abertura: null, encerramento: null, minutos: null,
+      gabaritoAoFinal: false, versao: 1, elegiveis: 1, entregas: 0, ausentes: 0, adesao: 0, participantes: [] };
+    TestBed.configureTestingModule({
+      imports: [TurmasComponent], providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
+    fixture = TestBed.createComponent(TurmasComponent);
+    http = TestBed.inject(HttpTestingController);
+    tela = fixture.nativeElement;
+    http.expectOne({ method: 'GET', url: api }).flush([turma]);
+    http.expectOne(api + '/opcoes').flush({ instituicao: null });
+    await esperar();
+    http.expectOne(api + '/t1').flush({ ...detalhe, aplicacoes: [aplicacao, { ...aplicacao, id: 'p2', minutos: 60 }] });
+    await esperar();
+
+    const links = [...tela.querySelectorAll('a')].filter(a => a.textContent?.includes('Aplicar ao vivo'));
+    expect(links.length).toBe(1);
+    expect(links[0].getAttribute('href')).toBe('/admin/ao-vivo?turma=t1&prova=p1');
+
+    const baixar = spyOn(HTMLAnchorElement.prototype, 'click');
+    [...tela.querySelectorAll('button')].find(b => b.textContent?.includes('Exportar planilha'))!.click();
+    http.expectOne(api + '/t1/planilha').flush(new Blob(['Aluno;Revisão']),
+      { headers: { 'Content-Disposition': 'attachment; filename="turma-r1-clinica-2026-12-22.csv"' } });
+    await esperar();
+    expect(baixar).toHaveBeenCalled();
+    expect((baixar.calls.mostRecent().object as HTMLAnchorElement).download).toBe('turma-r1-clinica-2026-12-22.csv');
+  });
+
   it('sem vaga com contrato vigente, não oferece a turma da instituição', async () => {
     await abrir(null);
     expect(tela.querySelector('input[name=daInstituicao]')).toBeNull();

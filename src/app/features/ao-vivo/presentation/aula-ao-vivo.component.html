@@ -1,0 +1,94 @@
+<header class="topo">
+  <div>
+    <h1 class="app-page__title">Aula ao vivo</h1>
+    <p class="app-page__subtitle">Projete esta tela. Os alunos convocados respondem pelo aplicativo, no início, em "Aula ao vivo".</p>
+  </div>
+  <a class="btn btn-outline-secondary" routerLink="/admin/turmas" [queryParams]="{ turma }">Voltar para a turma</a>
+</header>
+
+@if (aula.erro()) { <p class="alert alert-warning" role="alert">{{ aula.erro() }}</p> }
+
+@if (!turma) {
+  <p>Abra a aula ao vivo pela página de Turmas, na prova aplicada.</p>
+} @else if (!aula.carregado()) {
+  <p role="status">Carregando a aula…</p>
+} @else if (aula.painel(); as p) {
+  <section class="palco" #palco>
+    <div class="faixa">
+      <span><strong>{{ p.titulo }}</strong> · {{ p.turma }}</span>
+      @if (p.fase !== 'ENCERRADA') { <span>Questão {{ p.numero }} de {{ p.total }}</span> }
+      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="telaCheia()">Tela cheia</button>
+    </div>
+
+    @if (p.questao; as q) {
+      @for (imagem of q.imagens; track $index) { <img class="figura" [src]="imagem" alt="Imagem da questão" /> }
+      <p class="enunciado">{{ q.enunciado }}</p>
+      <ol class="alternativas">
+        @for (a of q.alternativas; track a.letra) {
+          <li [class.correta]="a.correta === true" [class.revelada]="p.fase === 'RESULTADO'">
+            <span class="letra">{{ a.letra }}</span>
+            <span class="texto">{{ a.texto }}
+              @for (imagem of a.imagens; track $index) { <img [src]="imagem" [alt]="'Figura da alternativa ' + a.letra" /> }
+            </span>
+            @if (p.fase === 'RESULTADO') {
+              <span class="barra" aria-hidden="true"><span [style.width.%]="percentual(a, q)"></span></span>
+              <span class="marcacoes">{{ a.marcacoes }}</span>
+            }
+          </li>
+        }
+      </ol>
+    }
+
+    @if (p.fase === 'PERGUNTA') {
+      <p class="contagem" role="status" aria-live="polite">{{ p.responderam }} de {{ p.convocados }} responderam</p>
+    } @else if (p.fase === 'RESULTADO') {
+      <p class="contagem" role="status">Resposta certa: <strong>{{ p.gabarito }}</strong> · {{ p.responderam }} de {{ p.convocados }} responderam</p>
+    } @else {
+      <h2 class="final">Placar final</h2>
+      @if (p.registradas !== null) {
+        <p role="status">{{ p.registradas }} {{ p.registradas === 1 ? 'entrega gravada' : 'entregas gravadas' }} na prova.
+          O resultado já aparece na turma, e os erros vão para o caderno de cada aluno.</p>
+      }
+    }
+
+    @if (p.fase !== 'PERGUNTA') {
+      <ol class="placar" aria-label="Placar">
+        @for (c of p.placar; track c.posicao) {
+          <li><span class="posicao">{{ c.posicao }}º</span><span class="nome">{{ c.nome }}</span>
+            <span>{{ c.acertos }} {{ c.acertos === 1 ? 'acerto' : 'acertos' }}</span><strong>{{ c.pontos }} pts</strong></li>
+        } @empty { <li>Ninguém respondeu ainda.</li> }
+      </ol>
+    }
+
+    <div class="acoes">
+      @if (p.fase === 'PERGUNTA') {
+        <button type="button" class="btn btn-primary btn-lg" [disabled]="aula.ocupado()" (click)="aula.revelar()">Mostrar resposta</button>
+      } @else if (p.fase === 'RESULTADO' && p.numero < p.total) {
+        <button type="button" class="btn btn-primary btn-lg" [disabled]="aula.ocupado()" (click)="aula.proxima()">Próxima questão</button>
+      }
+      @if (p.fase !== 'ENCERRADA') {
+        <button type="button" class="btn btn-lg" [class.btn-primary]="p.fase === 'RESULTADO' && p.numero === p.total"
+          [class.btn-outline-danger]="!(p.fase === 'RESULTADO' && p.numero === p.total)"
+          [disabled]="aula.ocupado()" (click)="fim.showModal()">{{ p.numero === p.total && p.fase === 'RESULTADO' ? 'Ver placar final' : 'Encerrar aula' }}</button>
+      }
+    </div>
+  </section>
+} @else if (prova) {
+  <section class="app-surface inicio">
+    <h2>Começar a aula</h2>
+    <p>Uma questão por vez. Acerto vale de 1000 a 500 pontos: quanto mais rápido, mais pontos.
+      Ao encerrar, as respostas viram a entrega de cada aluno na prova, com o resultado na turma e os erros no caderno.</p>
+    <p>Quem não participar continua com a prova pendente e pode respondê-la depois, enquanto a aplicação estiver aberta.</p>
+    <button type="button" class="btn btn-primary btn-lg" [disabled]="aula.ocupado()" (click)="aula.iniciar(prova)">Começar agora</button>
+  </section>
+} @else {
+  <p>Esta turma não tem aula ao vivo aberta. Escolha uma prova aplicada em Turmas para começar.</p>
+}
+
+<dialog #fim aria-label="Encerrar a aula">
+  <p>Encerrar a aula? As respostas viram a entrega de cada aluno que participou, e não será possível continuar.</p>
+  <div class="acoes">
+    <button type="button" class="btn btn-outline-secondary" (click)="fim.close()">Continuar a aula</button>
+    <button type="button" class="btn btn-primary" (click)="fim.close(); aula.encerrar()">Encerrar</button>
+  </div>
+</dialog>

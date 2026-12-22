@@ -1,0 +1,25 @@
+.topo { display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem; margin-bottom:1.25rem }
+.palco { padding:clamp(1rem,3vw,2.5rem); border-radius:16px; border:1px solid var(--app-border); background:var(--app-bg); color:var(--app-text); overflow-wrap:anywhere }
+.palco:fullscreen { overflow:auto; font-size:1.25rem }
+.faixa { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:.75rem; margin-bottom:1.25rem; color:var(--app-text-muted) }
+.enunciado { font-size:clamp(1.2rem,2.2vw,1.9rem); line-height:1.45; white-space:pre-line; margin:0 0 1.25rem }
+.figura { display:block; max-width:100%; max-height:45vh; margin:0 auto 1rem; border-radius:10px }
+.alternativas { list-style:none; padding:0; margin:0 0 1rem; display:grid; gap:.6rem }
+.alternativas li { display:grid; grid-template-columns:auto minmax(0,1fr); gap:.8rem; align-items:center; padding:.8rem 1rem; border:1px solid var(--app-border); border-radius:12px; font-size:clamp(1rem,1.7vw,1.45rem) }
+.alternativas li.revelada { grid-template-columns:auto minmax(0,1fr) minmax(80px,25%) auto }
+.alternativas li.correta { border-color:#2fa36b; background:#2fa36b1f }
+.alternativas img { display:block; max-width:100%; max-height:200px; margin-top:.4rem }
+.letra { font-weight:700; width:2rem; height:2rem; display:grid; place-items:center; border-radius:50%; background:#368bfa22 }
+.barra { height:.8rem; border-radius:999px; background:#8999b533; overflow:hidden }
+.barra span { display:block; height:100%; background:#368bfa }
+.correta .barra span { background:#2fa36b }
+.marcacoes { font-weight:700; min-width:2ch; text-align:right }
+.contagem { font-size:1.2rem; margin:1rem 0 }
+.final { font-size:1.6rem; margin:0 0 .75rem }
+.placar { list-style:none; padding:0; margin:1rem 0; display:grid; gap:.4rem; max-width:720px }
+.placar li { display:grid; grid-template-columns:3.5rem minmax(0,1fr) auto auto; gap:1rem; align-items:center; padding:.6rem .9rem; border-radius:10px; background:#368bfa12; font-size:1.1rem }
+.posicao { font-weight:700 }
+.acoes { display:flex; flex-wrap:wrap; gap:.75rem; margin-top:1.25rem }
+.inicio p { max-width:70ch }
+dialog { width:min(440px,92vw); padding:1.3rem; border-radius:14px; border:1px solid var(--app-border); background:var(--app-bg); color:var(--app-text) }
+dialog::backdrop { background:#08193888 }

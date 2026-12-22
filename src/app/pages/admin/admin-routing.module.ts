@@ -102,6 +102,11 @@ const routes: Routes = [
         loadComponent: () => import('./turmas/turmas.component').then(m => m.TurmasComponent),
       },
       {
+        path: 'ao-vivo',
+        title: 'DATECA | Aula ao vivo',
+        loadComponent: () => import('../../features/ao-vivo/presentation/aula-ao-vivo.component').then(m => m.AulaAoVivoComponent),
+      },
+      {
         path: 'dashboard',
         component: DashboardComponent,
       },

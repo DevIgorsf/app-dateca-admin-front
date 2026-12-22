@@ -81,6 +81,26 @@ export class TurmasComponent {
     modal.showModal();
   }
 
+  /** Baixa o relatório da turma para abrir na planilha. */
+  exportar() {
+    const turma = this.atual()!.turma;
+    return this.executar(async () => {
+      const resposta = await firstValueFrom(this.service.planilha(turma.id));
+      const nome = /filename="?([^";]+)"?/.exec(resposta.headers.get('Content-Disposition') ?? '')?.[1] ?? 'turma.csv';
+      const endereco = URL.createObjectURL(resposta.body!);
+      const link = document.createElement('a');
+      link.href = endereco;
+      link.download = nome;
+      link.click();
+      URL.revokeObjectURL(endereco);
+    });
+  }
+
+  /** A aula ao vivo mostra o gabarito a cada questão: não serve para prova com cronômetro ou modo prova. */
+  aoVivo(prova: Aplicacao, turma: Turma) {
+    return turma.ativa && prova.status !== 'Encerrado' && !prova.minutos && !prova.gabaritoAoFinal;
+  }
+
   novos(prova: Aplicacao, alunos: Aluno[]) {
     const ids = new Set(prova.participantes.map(a => a.id));
     return alunos.filter(a => !ids.has(a.id));

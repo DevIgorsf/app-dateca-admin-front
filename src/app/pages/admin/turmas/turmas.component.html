@@ -59,10 +59,22 @@
           @for (mov of d.historico; track $index) { <p>{{ mov.data | date:'dd/MM/yyyy HH:mm' }} · {{ mov.nome }} · {{ mov.entrada ? 'Entrada' : 'Saída' }}</p> }
         </details>
       </section>
-      <h2>Provas aplicadas</h2>
+      <div class="linha">
+        <h2>Provas aplicadas</h2>
+        @if (d.aplicacoes.length) {
+          <button class="btn btn-sm btn-outline-primary" (click)="exportar()">Exportar planilha (CSV)</button>
+        }
+      </div>
       @for (p of d.aplicacoes; track p.id) {
         <section class="app-surface">
-          <div class="linha"><h2>{{ p.titulo }}</h2><strong>{{ p.status }}</strong></div>
+          <div class="linha"><h2>{{ p.titulo }}</h2>
+            <div class="acoes">
+              @if (aoVivo(p, turma)) {
+                <a class="btn btn-sm btn-outline-primary" routerLink="/admin/ao-vivo" [queryParams]="{ turma: turma.id, prova: p.id }">Aplicar ao vivo</a>
+              }
+              <strong>{{ p.status }}</strong>
+            </div>
+          </div>
           <small>Versão {{ p.versao }} · {{ (p.abertura | date:'dd/MM/yyyy') || 'Abertura imediata' }} · {{ p.encerramento ? 'Até ' + (p.encerramento | date:'dd/MM/yyyy') : 'Sem encerramento' }} · {{ p.minutos ? p.minutos + ' min' : 'Sem cronômetro' }} · Uma tentativa · {{ p.gabaritoAoFinal ? 'Correção ao encerrar' : 'Correção ao entregar' }}</small>
           <p class="resumo"><strong>{{ p.entregas }} de {{ p.elegiveis }} entregas</strong> · {{ p.adesao === null ? 'Sem alunos elegíveis' : p.adesao + '% de adesão' }} · {{ p.ausentes }} ausências · {{ p.participantes.length - p.elegiveis }} dispensas</p>
           <details><summary>Conferir participantes e dispensas</summary>

@@ -35,6 +35,10 @@ export class TurmasService {
   alterar(id: string, caminho: string, metodo: 'POST' | 'DELETE' | 'PUT', body?: object) {
     return this.http.request<void>(metodo, this.api + '/' + id + caminho, { body });
   }
+  /** Relatório da turma em CSV, com o nome do arquivo sugerido pela API. */
+  planilha(id: string) {
+    return this.http.get(this.api + '/' + id + '/planilha', { observe: 'response', responseType: 'blob' });
+  }
   aplicar(id: string, prova: Montagem, destinatarios: string[]) {
     return this.http.post<{id: string; titulo: string; totalQuestoes: number}>(
       this.api + '/' + id + '/aplicacoes', { prova, destinatarios });
