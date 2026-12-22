@@ -36,7 +36,7 @@ export class NavbarComponent implements OnInit {
     });
 
     this.professorService.perfil.set(null);
-    if (!this.userService.administradorSemMatricula && this.router.url.split(/[?#]/)[0] !== '/admin/perfil') {
+    if (!this.userService.administradorSemMatricula && !this.userService.gestor && this.router.url.split(/[?#]/)[0] !== '/admin/perfil') {
       this.professorService.getPerfil().subscribe({ error: () => this.professorService.perfil.set(null) });
     }
   }

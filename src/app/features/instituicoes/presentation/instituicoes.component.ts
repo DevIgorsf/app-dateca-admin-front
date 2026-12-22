@@ -2,6 +2,9 @@ import { DatePipe } from '@angular/common';
 import { Component, effect, inject, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { InstituicoesFachada } from '../application/instituicoes.fachada';
+import { PessoasFachada } from '../application/pessoas.fachada';
+import { origemDaAdministracao } from '../domain/pessoas';
+import { PessoasInstituicaoComponent } from './pessoas-instituicao.component';
 import {
   ACOES, cnpjValido, Contrato, contratoValido, dia, formatarCnpj, novoPedido, pedidoDe, PedidoContrato, SITUACAO_CONTRATO,
   nomesDosSegmentos, SituacaoInstituicao, VAGAS_MAXIMAS, vagas,
@@ -9,13 +12,14 @@ import {
 
 @Component({
   selector: 'app-instituicoes',
-  imports: [FormsModule, DatePipe],
-  providers: [InstituicoesFachada],
+  imports: [FormsModule, DatePipe, PessoasInstituicaoComponent],
+  providers: [InstituicoesFachada, PessoasFachada],
   templateUrl: './instituicoes.component.html',
   styleUrl: './instituicoes.component.scss',
 })
 export class InstituicoesComponent {
   readonly instituicoes = inject(InstituicoesFachada);
+  private readonly pessoas = inject(PessoasFachada);
   readonly situacoes = SITUACAO_CONTRATO;
   readonly acoes = ACOES;
   readonly cnpj = formatarCnpj;
@@ -40,6 +44,11 @@ export class InstituicoesComponent {
       untracked(() => {
         if (f) this.dados = { nome: f.instituicao.nome, documento: formatarCnpj(f.instituicao.documento), situacao: f.instituicao.situacao };
       });
+    });
+    effect(() => {
+      // A cada ficha nova, inclusive depois de alterar o contrato, as vagas são relidas.
+      const id = this.instituicoes.ficha()?.instituicao.id;
+      untracked(() => { if (id) this.pessoas.carregar(origemDaAdministracao(id)); });
     });
     this.instituicoes.carregar();
   }

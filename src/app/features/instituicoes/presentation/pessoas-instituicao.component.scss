@@ -1,0 +1,20 @@
+:host { display:block }
+.vagas { display:flex; flex-wrap:wrap; gap:.5rem 1.25rem; margin-bottom:.5rem }
+.vagas strong { margin-right:.3rem }
+.convite fieldset { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto; gap:.75rem; align-items:end; margin:0 }
+.convite label { margin:0 }
+.convite .form-control, .convite .form-select { margin-top:.3rem }
+@media (max-width: 560px) { .convite fieldset { grid-template-columns:1fr } }
+.impedimento { display:block; margin-top:.3rem; color:#b3261e }
+.nota { font-size:.9rem; opacity:.85; margin:.6rem 0 }
+h4 { font-size:.95rem; margin:1rem 0 .4rem }
+.pessoa { display:flex; justify-content:space-between; align-items:center; gap:.75rem; padding:.6rem 0; border-bottom:1px solid #8999b522;
+  overflow-wrap:anywhere }
+.pessoa small { display:block; opacity:.85 }
+.pessoa > span { min-width:0 }
+.pessoa button { white-space:nowrap; flex-shrink:0 }
+.estado[data-estado=PENDENTE] { font-weight:600 }
+dialog { width:min(30rem,95vw); padding:1.25rem; border:1px solid #8999b544; border-radius:14px; background:var(--app-surface); color:var(--app-text) }
+dialog::backdrop { background:#08172b99 }
+dialog h2 { font-size:1.15rem }
+.acoes { display:flex; flex-wrap:wrap; gap:.6rem; justify-content:flex-end }

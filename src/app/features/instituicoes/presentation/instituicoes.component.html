@@ -72,10 +72,13 @@
           </article>
         } @empty { <p>Nenhum contrato ainda.</p> }
 
+        <h3>Pessoas</h3>
+        <app-pessoas-instituicao />
+
         <h3>Histórico</h3>
         @for (h of f.historico; track $index) {
           <article class="evento">
-            <span><strong>{{ acoes[h.acao] || h.acao }}</strong> · {{ h.data | date:'dd/MM/yyyy HH:mm' }} · ADMIN #{{ h.autor }}</span>
+            <span><strong>{{ acoes[h.acao] || h.acao }}</strong> · {{ h.data | date:'dd/MM/yyyy HH:mm' }} · conta #{{ h.autor }}</span>
             @if (h.anterior) { <small>Antes: {{ h.anterior }}</small> }
             @if (h.posterior) { <small>Depois: {{ h.posterior }}</small> }
           </article>

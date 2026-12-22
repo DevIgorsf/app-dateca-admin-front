@@ -28,7 +28,7 @@ export class UserService {
   }
 
   private verificarRole(usuario: User) {
-    if (usuario.role !== 'ADMIN' && usuario.role !== 'PROFESSOR') {
+    if (usuario.role !== 'ADMIN' && usuario.role !== 'PROFESSOR' && usuario.role !== 'GESTOR') {
       throw new Error('Usuário não tem permissão para acessar esse sistema.');
     }
   }
@@ -50,6 +50,16 @@ export class UserService {
 
   get admin() {
     return this.usuarioSubject.value.role === 'ADMIN';
+  }
+
+  /** Gestor de instituição: só a área da própria instituição. */
+  get gestor() {
+    return this.usuarioSubject.value.role === 'GESTOR';
+  }
+
+  /** Login da sessão: matrícula, ou o e-mail do gestor. */
+  get login() {
+    return this.usuarioSubject.value.sub ?? '';
   }
 
   salvaToken(token: string, refresh?: string) {

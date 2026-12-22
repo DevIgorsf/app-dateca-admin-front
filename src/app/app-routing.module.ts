@@ -14,6 +14,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/landing/landing.component').then(m => m.LandingComponent)
   },
   {
+    path: 'convite',
+    title: 'DATECA | Convite',
+    loadComponent: () => import('./features/instituicoes/presentation/convite-publico.component').then(m => m.ConvitePublicoComponent),
+  },
+  {
     path: 'recuperar-senha',
     title: 'DATECA | Definir senha',
     loadComponent: () => import('./pages/signin/definir-senha.component').then(m => m.DefinirSenhaComponent),

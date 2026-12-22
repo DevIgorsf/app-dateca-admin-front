@@ -1,0 +1,59 @@
+<p role="status">{{ fachada.ocupado() ? 'Atualizando…' : fachada.aviso() }}</p>
+@if (fachada.erro()) { <p role="alert" class="alert alert-warning">{{ fachada.erro() }}</p> }
+@if (fachada.pessoas(); as p) {
+  <div class="vagas">
+    <span><strong>Professores</strong> {{ textoVagas(p.professores) }}</span>
+    <span><strong>Alunos</strong> {{ textoVagas(p.alunos) }}</span>
+    <span><strong>Gestores</strong> {{ quantos(p.membros, 'GESTOR') }}</span>
+  </div>
+  @if (p.contratoAte) { <p class="nota">As vagas são do contrato vigente, que vai até {{ dia(p.contratoAte) }}.</p> }
+
+  <form class="convite" (ngSubmit)="convidar()">
+    <fieldset [disabled]="fachada.ocupado()">
+      <label>E-mail <input class="form-control" type="email" name="email" [(ngModel)]="email" maxlength="254" required
+        autocomplete="off" placeholder="nome@instituicao.org" /></label>
+      <label>Papel
+        <select class="form-select" name="papel" [(ngModel)]="papel">
+          @for (o of opcoes; track o) { <option [value]="o">{{ papeis[o] }}</option> }
+        </select>
+      </label>
+      <button class="btn btn-primary" [disabled]="!emailValido(email) || !!impedimento(p, papel)">Convidar</button>
+    </fieldset>
+  </form>
+  @if (impedimento(p, papel)) { <small class="impedimento">{{ impedimento(p, papel) }}</small> }
+  <p class="nota">O convite chega por e-mail e vale por 7 dias. Enquanto estiver pendente, reserva a vaga. A pessoa aceita no aplicativo
+    com a conta do mesmo e-mail ou cria a conta pelo link. Participar ainda não libera o banco de questões.</p>
+
+  <h4>Participantes</h4>
+  @for (m of p.membros; track m.id) {
+    <article class="pessoa">
+      <span><strong>{{ m.nome }}</strong> <small>{{ m.email }} · {{ papeis[m.papel] }} · desde {{ m.entrouEm | date:'dd/MM/yyyy' }}</small></span>
+      @if (m.email !== eu) {
+        <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="fachada.ocupado()" (click)="confirmarRemocao(remocao, m)">Remover</button>
+      }
+    </article>
+  } @empty { <p>Ninguém aceitou um convite ainda.</p> }
+
+  <h4>Convites</h4>
+  @for (c of p.convites; track c.id) {
+    <article class="pessoa">
+      <span><strong>{{ c.email }}</strong>
+        <small>{{ papeis[c.papel] }} · <span class="estado" [attr.data-estado]="c.estado">{{ estados[c.estado] }}</span>
+          @if (c.estado === 'PENDENTE') { · vale até {{ c.expiraEm | date:'dd/MM/yyyy' }} } @else { · enviado em {{ c.criadoEm | date:'dd/MM/yyyy' }} }</small>
+      </span>
+      @if (c.estado === 'PENDENTE') {
+        <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="fachada.ocupado()" (click)="fachada.cancelar(c.id)">Cancelar</button>
+      }
+    </article>
+  } @empty { <p>Nenhum convite em aberto.</p> }
+}
+
+<dialog #remocao aria-labelledby="titulo-remocao">
+  <h2 id="titulo-remocao">Remover da instituição?</h2>
+  @if (removendo) { <p>{{ removendo.nome }} ({{ removendo.email }}) deixa de participar como {{ papeis[removendo.papel].toLowerCase() }}. A vaga fica livre.</p> }
+  @if (fachada.erro() && remocao.open) { <p role="alert">{{ fachada.erro() }}</p> }
+  <div class="acoes">
+    <button type="button" class="btn btn-outline-secondary" (click)="remocao.close()">Cancelar</button>
+    <button type="button" class="btn btn-danger" [disabled]="fachada.ocupado()" (click)="remover(remocao)">Remover</button>
+  </div>
+</dialog>

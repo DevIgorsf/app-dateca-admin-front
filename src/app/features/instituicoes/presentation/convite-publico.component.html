@@ -1,0 +1,55 @@
+<main class="login__background">
+  <section class="login">
+    <aside class="login__brand">
+      <img class="login__img" src="assets/images/logo-dateca-background-white.jpg" alt="Dateca" />
+    </aside>
+    <div class="login__form">
+      @if (link.convite(); as c) {
+        @if (link.criada()) {
+          <h1>Conta criada</h1>
+          <p>Você já participa de {{ c.instituicao }} como {{ papeis[c.papel].toLowerCase() }}.
+            Entre com {{ c.papel === 'GESTOR' ? 'o e-mail ' + c.email : 'sua matrícula' }} e a senha que escolheu.</p>
+          <a class="btn btn-primary my-3" routerLink="/login">Ir para o login</a>
+        } @else if (c.estado !== 'PENDENTE') {
+          <h1>Convite {{ estados[c.estado].toLowerCase() }}</h1>
+          <p>Este convite de {{ c.instituicao }} não está mais disponível.
+            @if (c.estado === 'VENCIDO') { Peça um novo à gestão da instituição. }
+            @if (c.estado === 'ACEITO') { Entre com a sua conta para continuar. }</p>
+          <a routerLink="/login">Ir para o login</a>
+        } @else if (c.papel === 'ALUNO') {
+          <h1>Convite para aluno</h1>
+          <p>Abra o link do e-mail no aplicativo do aluno para aceitar o convite de {{ c.instituicao }}.</p>
+        } @else {
+          <h1>Convite de {{ c.instituicao }}</h1>
+          <p>Para participar como {{ papeis[c.papel].toLowerCase() }}. Vale até {{ c.expiraEm | date:'dd/MM/yyyy' }}.</p>
+          <p>Já tem conta {{ c.papel === 'GESTOR' ? 'de gestor' : 'de professor' }} com o e-mail <strong>{{ c.email }}</strong>? Então
+            <a routerLink="/login">entre</a> e aceite o convite na tela inicial.</p>
+          <form #form="ngForm" (ngSubmit)="criar()">
+            <h2>Criar conta</h2>
+            <label for="nome">Nome</label>
+            <input class="form-control" id="nome" name="nome" [(ngModel)]="conta.nome" maxlength="255" required autocomplete="name" />
+            @if (c.papel === 'PROFESSOR') {
+              <label for="telefone">Telefone</label>
+              <input class="form-control" id="telefone" name="telefone" [(ngModel)]="conta.telefone" maxlength="30" required autocomplete="tel" />
+              <label for="matricula">Matrícula (só números, será o seu login)</label>
+              <input class="form-control" id="matricula" name="matricula" [(ngModel)]="conta.matricula" maxlength="18" inputmode="numeric" required />
+            } @else {
+              <p class="mb-1">O login será o e-mail {{ c.email }}.</p>
+            }
+            <label for="senha">Senha (pelo menos 12 caracteres)</label>
+            <input class="form-control" id="senha" type="password" name="senha" [(ngModel)]="conta.senha" minlength="12" maxlength="72"
+              required autocomplete="new-password" />
+            <label for="confirmacao">Confirme a senha</label>
+            <input class="form-control" id="confirmacao" type="password" name="confirmacao" [(ngModel)]="conta.confirmacao" required
+              autocomplete="new-password" />
+            @if (conta.confirmacao && conta.senha !== conta.confirmacao) { <small>As senhas precisam ser iguais.</small> }
+            <button class="btn btn-primary my-3" [disabled]="!contaValida(conta, c.papel) || link.enviando()">Criar conta e aceitar</button>
+          </form>
+        }
+      } @else if (!token && !link.aviso()) {
+        <p>Abra o link completo recebido por e-mail.</p>
+      }
+      <p role="status">{{ link.aviso() }}</p>
+    </div>
+  </section>
+</main>

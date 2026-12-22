@@ -64,6 +64,8 @@ export const VAGAS_MAXIMAS = 100000;
 export const SITUACAO_CONTRATO: Record<SituacaoContrato, string> = { AGENDADO: 'Agendado', VIGENTE: 'Vigente', ENCERRADO: 'Encerrado' };
 export const ACOES: Record<string, string> = {
   CRIAR: 'Cadastro', EDITAR: 'Edição', CONTRATAR: 'Novo contrato', EDITAR_CONTRATO: 'Contrato alterado', ENCERRAR: 'Contrato encerrado',
+  CONVIDAR: 'Convite enviado', CANCELAR_CONVITE: 'Convite cancelado', ACEITAR: 'Convite aceito', RECUSAR: 'Convite recusado',
+  SAIR: 'Saída', REMOVER: 'Remoção',
 };
 
 /** 11222333000181 vira 11.222.333/0001-81. */

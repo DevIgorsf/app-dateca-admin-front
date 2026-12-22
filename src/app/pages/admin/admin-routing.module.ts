@@ -16,15 +16,19 @@ import { CreateQuestionComponent } from './question/create-question/create-quest
 import { RankingComponent } from './ranking/ranking.component';
 import { ProfileComponent } from './profile/profile.component';
 import { UserService } from '../../service/auth/user.service';
-import { Router, RouterModule, Routes } from '@angular/router';
+import { ActivatedRouteSnapshot, Router, RouterModule, Routes } from '@angular/router';
 
 
 const adminOnly = () => inject(UserService).admin || inject(Router).parseUrl('/admin/dashboard');
+/** O gestor de instituição só vê a área da própria instituição. */
+const gestorNaPropriaArea = (rota: ActivatedRouteSnapshot) =>
+  !inject(UserService).gestor || rota.routeConfig?.path === 'minha-instituicao' || inject(Router).parseUrl('/admin/minha-instituicao');
 
 const routes: Routes = [
   {
     path: '',
     component: AdminComponent,
+    canActivateChild: [gestorNaPropriaArea],
     children: [
       {
         path: 'contas',
@@ -49,6 +53,12 @@ const routes: Routes = [
         title: 'DATECA | Denúncias',
         canActivate: [adminOnly],
         loadComponent: () => import('../../features/denuncias/presentation/denuncias.component').then(m => m.DenunciasComponent),
+      },
+      {
+        path: 'minha-instituicao',
+        title: 'DATECA | Minha instituição',
+        canActivate: [() => inject(UserService).gestor || inject(Router).parseUrl('/admin/dashboard')],
+        loadComponent: () => import('../../features/instituicoes/presentation/minha-instituicao.component').then(m => m.MinhaInstituicaoComponent),
       },
       {
         path: 'instituicoes',

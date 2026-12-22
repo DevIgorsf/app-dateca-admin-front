@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { environment } from 'src/environments/environment';
 import { cnpjValido, Contrato, contratoValido, Ficha, formatarCnpj, Instituicao, novoPedido } from '../domain/instituicao';
+import { Pessoas } from '../domain/pessoas';
 import { InstituicoesComponent } from './instituicoes.component';
 
 const api = environment.ApiUrl + '/instituicoes';
@@ -12,6 +13,11 @@ const vigente: Contrato = {
 };
 const hospital: Instituicao = {
   id: 3, nome: 'Hospital Escola', documento: '11222333000181', situacao: 'ATIVA', criadaEm: '2026-12-01T12:00:00Z', vigente, proximo: null,
+};
+const pessoas: Pessoas = {
+  instituicao: 3, nome: 'Hospital Escola', situacao: 'ATIVA', professores: { total: 5, ocupadas: 1 }, alunos: { total: 120, ocupadas: 0 },
+  contratoAte: '2027-11-30', membros: [{ id: 4, papel: 'GESTOR', nome: 'Gestora', email: 'gestora@hospital.org', entrouEm: '2026-12-02T12:00:00Z' }],
+  convites: [{ id: 8, papel: 'PROFESSOR', email: 'prof@hospital.org', estado: 'PENDENTE', criadoEm: '2026-12-20T12:00:00Z', expiraEm: '2026-12-27T12:00:00Z' }],
 };
 const ficha: Ficha = {
   instituicao: hospital,
@@ -58,6 +64,8 @@ describe('InstituicoesComponent', () => {
     (tela.querySelector('.linha') as HTMLButtonElement).click();
     http.expectOne(api + '/3').flush(ficha);
     await estabilizar();
+    http.expectOne(api + '/3/pessoas').flush(pessoas);
+    await estabilizar();
   }
 
   it('lista com o contrato vigente e abre a ficha com contratos e histórico', async () => {
@@ -68,6 +76,9 @@ describe('InstituicoesComponent', () => {
     expect(tela.textContent).toContain('Motivo: Rescisão');
     expect(tela.textContent).toContain('Novo contrato · ');
     expect(tela.querySelectorAll('article .acoes').length).toBe(1);
+    expect(tela.textContent).toContain('Professores 1 de 5 ocupadas');
+    expect(tela.textContent).toContain('prof@hospital.org');
+    expect(tela.textContent).toContain('Gestora');
   });
 
   it('cadastra uma instituição e confere o CNPJ antes de enviar', async () => {
@@ -81,6 +92,8 @@ describe('InstituicoesComponent', () => {
     expect(pedido.request.body).toEqual({ nome: 'Faculdade Nova', documento: '' });
     pedido.flush({ ...ficha, instituicao: { ...hospital, id: 9, nome: 'Faculdade Nova', vigente: null }, contratos: [] });
     listar();
+    await estabilizar();
+    http.expectOne(api + '/9/pessoas').flush({ ...pessoas, instituicao: 9, professores: null, alunos: null, membros: [], convites: [] });
     await estabilizar();
     expect(tela.textContent).toContain('Agora cadastre o contrato.');
     expect(tela.textContent).toContain('Nenhum contrato ainda.');
@@ -113,6 +126,8 @@ describe('InstituicoesComponent', () => {
     expect(pedido.request.body).toEqual({ motivo: 'Rescisão a pedido' });
     pedido.flush({ ...ficha, instituicao: { ...hospital, vigente: null }, contratos: [{ ...vigente, situacao: 'ENCERRADO' }] });
     listar([{ ...hospital, vigente: null }]);
+    await estabilizar();
+    http.expectOne(api + '/3/pessoas').flush({ ...pessoas, professores: null, alunos: null });
     await estabilizar();
     expect(tela.textContent).toContain('As vagas deixam de valer agora.');
     expect(tela.querySelector('.linha')?.textContent).toContain('Sem contrato vigente');

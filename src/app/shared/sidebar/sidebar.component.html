@@ -3,6 +3,14 @@
     <img src="assets/images/DATECA.png" alt="DATECA">
   </div>
   <ul class="sidebar">
+    @if (usuario()?.role === 'GESTOR') {
+    <li class="sidebar-item sidebar-item--green" [ngClass]="{ 'active': minhaInstituicao.isActive }">
+      <a class="sidebar-link" routerLink="/admin/minha-instituicao" routerLinkActive #minhaInstituicao="routerLinkActive" aria-label="Minha instituição">
+        <span class="sidebar-item__icon"><i class="bi bi-building"></i></span>
+        @if (sidebarExpanded) { <span class="sidebar-item__title">Minha instituição</span> }
+      </a>
+    </li>
+    } @else {
     <li class="sidebar-item sidebar-item--red" [ngClass]="{ 'active': dashboard.isActive }">
       <a class="sidebar-link" routerLink="/admin/dashboard" routerLinkActive #dashboard="routerLinkActive">
         <span class="sidebar-item__icon">
@@ -166,6 +174,7 @@
         </span>
       </a>
     </li>
+    }
     }
   </ul>
 </nav>

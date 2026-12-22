@@ -25,7 +25,7 @@ describe('Rotas do painel com as guardas e o interceptor reais', () => {
   let http: HttpTestingController;
   let avisos: jasmine.SpyObj<NotificationService>;
 
-  async function navegar(perfil: 'ADMIN' | 'PROFESSOR' | 'STUDENT' | null, url: string) {
+  async function navegar(perfil: 'ADMIN' | 'PROFESSOR' | 'STUDENT' | 'GESTOR' | null, url: string) {
     if (perfil) entrarComo(perfil);
     else sairDaSessao();
     avisos = jasmine.createSpyObj('NotificationService', ['error', 'success']);
@@ -72,6 +72,16 @@ describe('Rotas do painel com as guardas e o interceptor reais', () => {
     expect(http.match(r => r.url.startsWith(environment.ApiUrl + '/importacao/provas'))).toEqual([]);
     TestBed.resetTestingModule();
     expect(await navegar('ADMIN', '/admin/importacao/' + id + '/revisao')).toBe('/admin/importacao?rascunho=' + id);
+  });
+
+  it('o gestor só abre a área da própria instituição', async () => {
+    for (const rota of ['dashboard', 'contas', 'questao', 'instituicoes', 'perfil']) {
+      expect(await navegar('GESTOR', '/admin/' + rota)).toBe('/admin/minha-instituicao');
+      TestBed.resetTestingModule();
+    }
+    expect(await navegar('GESTOR', '/admin/minha-instituicao')).toBe('/admin/minha-instituicao');
+    TestBed.resetTestingModule();
+    expect(await navegar('PROFESSOR', '/admin/minha-instituicao')).toBe('/admin/dashboard');
   });
 
   it('aluno e visitante não entram no painel', async () => {

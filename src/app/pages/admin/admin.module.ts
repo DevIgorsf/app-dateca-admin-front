@@ -40,6 +40,7 @@ import { ProvaRelatorioComponent } from './provas/prova-relatorio/prova-relatori
 import { provideAppCharts } from 'src/app/shared/charts/chart-theme';
 import { SegmentoDaProvaComponent } from 'src/app/features/segmentos/presentation/segmento-da-prova.component';
 import { GabaritoConferidoComponent } from 'src/app/features/cobertura/presentation/gabarito-conferido.component';
+import { ConvitesDaContaComponent } from 'src/app/features/instituicoes/presentation/convites-da-conta.component';
 
 
 @NgModule({
@@ -65,7 +66,7 @@ import { GabaritoConferidoComponent } from 'src/app/features/cobertura/presentat
     ProfileComponent,
   ],
   imports: [EditorialComponent, ExportarComponent,
-    ProvaRelatorioComponent, SegmentoDaProvaComponent, GabaritoConferidoComponent, RascunhosProfessoresComponent,
+    ProvaRelatorioComponent, SegmentoDaProvaComponent, GabaritoConferidoComponent, RascunhosProfessoresComponent, ConvitesDaContaComponent,
     CommonModule,
     AdminRoutingModule,
     FormsModule,
