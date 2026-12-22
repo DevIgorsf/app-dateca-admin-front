@@ -3,7 +3,7 @@ import { DatePipe } from '@angular/common';
 import { RouterLink, ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
-import { Aluno, Aplicacao, Detalhe, Turma, TurmasService } from './turmas.service';
+import { Aluno, Aplicacao, Detalhe, Opcoes, Turma, TurmasService } from './turmas.service';
 
 @Component({
   selector: 'app-turmas',
@@ -19,7 +19,8 @@ export class TurmasComponent {
   aviso = signal('');
   copiado = signal(false);
   validade = '';
-  dados = { nome: '', periodo: '', disciplina: '' };
+  opcoes = signal<Opcoes>({ instituicao: null });
+  dados = { nome: '', periodo: '', disciplina: '', daInstituicao: false };
   situacoes: Record<string, string> = { CONVOCADO: 'Convocado', INICIADO: 'Iniciado', ENTREGUE: 'Entregue',
     AUTOMATICO: 'Enviado automaticamente', DISPENSADO: 'Dispensado', AUSENTE: 'Ausente' };
   confirmar?: () => void;
@@ -42,7 +43,8 @@ export class TurmasComponent {
   }
 
   private async atualizar(id?: string | null) {
-    const turmas = await firstValueFrom(this.service.listar());
+    const [turmas, opcoes] = await Promise.all([firstValueFrom(this.service.listar()), firstValueFrom(this.service.opcoes())]);
+    this.opcoes.set(opcoes);
     this.turmas.set(turmas);
     const alvo = id && turmas.some(t => t.id === id) ? id : turmas[0]?.id;
     this.atual.set(alvo ? await firstValueFrom(this.service.detalhe(alvo)) : null);
@@ -55,7 +57,7 @@ export class TurmasComponent {
     return this.executar(async () => {
       const nova = await firstValueFrom(this.service.criar(this.dados));
       modal.close();
-      this.dados = { nome: '', periodo: '', disciplina: '' };
+      this.dados = { nome: '', periodo: '', disciplina: '', daInstituicao: false };
       await this.atualizar(nova.id);
     });
   }

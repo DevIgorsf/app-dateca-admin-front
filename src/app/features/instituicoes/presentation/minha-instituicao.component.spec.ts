@@ -5,6 +5,8 @@ import { environment } from 'src/environments/environment';
 import { contaValida, emailValido, impedimento, Minha, Pessoas, textoVagas } from '../domain/pessoas';
 import { ConvitesDaContaComponent } from './convites-da-conta.component';
 import { MinhaInstituicaoComponent } from './minha-instituicao.component';
+import { TurmasDaInstituicaoComponent } from './turmas-da-instituicao.component';
+import { adesaoGeral, DetalheDaTurma, entregas, TurmaDaInstituicao } from '../domain/turmas';
 
 const API = environment.ApiUrl;
 const pessoas: Pessoas = {
@@ -54,6 +56,8 @@ describe('MinhaInstituicaoComponent', () => {
 
   async function abrir(p: Pessoas = pessoas) {
     http.expectOne({ method: 'GET', url: API + '/gestao' }).flush(p);
+    await estabilizar(fixture);
+    http.expectOne(API + '/turmas/instituicao').flush([]);
     await estabilizar(fixture);
   }
 
@@ -180,5 +184,48 @@ describe('regras de convite', () => {
     expect(contaValida({ ...conta, matricula: '', telefone: '' }, 'GESTOR')).toBeTrue();
     expect(contaValida({ ...conta, confirmacao: 'outra-senha-longa' }, 'GESTOR')).toBeFalse();
     expect(contaValida({ ...conta, senha: 'curta', confirmacao: 'curta' }, 'GESTOR')).toBeFalse();
+  });
+});
+
+const lista: TurmaDaInstituicao[] = [
+  { turma: { id: 't1', nome: 'R1 Clínica', disciplina: 'Clínica médica', periodo: '2027', ativa: true }, professor: 'Paulo', alunos: 2 },
+  { turma: { id: 't2', nome: 'R2 Cirurgia', disciplina: 'Cirurgia', periodo: '2026', ativa: false }, professor: 'Paulo', alunos: 1 },
+];
+const detalhe: DetalheDaTurma = {
+  turma: lista[0].turma,
+  alunos: [{ id: 'a1', nome: 'Ana' }, { id: 'a2', nome: 'Bia' }],
+  historico: [{ nome: 'Bia', entrada: true, data: '2026-12-20T12:00:00Z' }],
+  aplicacoes: [
+    { id: 'p1', titulo: 'Simulado 1', status: 'Encerrado', abertura: '2026-12-01', encerramento: '2026-12-10', elegiveis: 2,
+      entregas: 1, ausentes: 1, adesao: 50, participantes: [{ id: 'a1', nome: 'Ana', situacao: 'ENTREGUE' }, { id: 'a2', nome: 'Bia', situacao: 'AUSENTE' }] },
+    { id: 'p2', titulo: 'Simulado 2', status: 'Ativo', abertura: null, encerramento: null, elegiveis: 2,
+      entregas: 2, ausentes: 0, adesao: 100, participantes: [] },
+  ],
+};
+
+describe('TurmasDaInstituicaoComponent', () => {
+  it('lista as turmas e abre o relatório de entregas, só para leitura', async () => {
+    TestBed.configureTestingModule({ imports: [TurmasDaInstituicaoComponent], providers: [provideHttpClient(), provideHttpClientTesting()] });
+    const fixture = TestBed.createComponent(TurmasDaInstituicaoComponent);
+    const http = TestBed.inject(HttpTestingController);
+    const tela: HTMLElement = fixture.nativeElement;
+    http.expectOne(API + '/turmas/instituicao').flush(lista);
+    await estabilizar(fixture);
+    expect(tela.textContent).toContain('Clínica médica · 2027 · Paulo · 2 alunos');
+    expect(tela.textContent).toContain('Cirurgia · 2026 · Paulo · 1 aluno · Arquivada');
+    (tela.querySelector('button.turma') as HTMLButtonElement).click();
+    http.expectOne(API + '/turmas/t1').flush(detalhe);
+    await estabilizar(fixture);
+    expect(tela.textContent?.replace(/\s+/g, ' ')).toContain('2 alunos matriculados · 2 provas aplicadas · 75% das entregas esperadas');
+    expect(tela.textContent).toContain('1 de 2 entregas · 50% de adesão · 1 ausência');
+    expect(tela.textContent).toContain('Bia · Ausente');
+    expect([...tela.querySelectorAll('button:not(.turma)')].map(b => b.textContent?.trim())).withContext('só leitura').toEqual(['Atualizar']);
+    http.verify();
+  });
+
+  it('resume a adesão sem dividir por zero', () => {
+    expect(adesaoGeral({ ...detalhe, aplicacoes: [] })).toBeNull();
+    expect(entregas({ ...detalhe.aplicacoes[0], elegiveis: 0, entregas: 0, ausentes: 0, adesao: null }))
+      .toBe('0 de 0 entregas · sem alunos elegíveis · 0 ausências');
   });
 });

@@ -9,6 +9,7 @@
     @for (t of turmas(); track t.id) {
       <button [class.ativa]="t.id === atual()?.turma?.id" (click)="carregar(t.id)">
         <strong>{{ t.nome }}</strong><small>{{ t.disciplina }} · {{ t.periodo }}{{ t.ativa ? '' : ' · Arquivada' }}</small>
+        @if (t.nomeDaInstituicao) { <small class="instituicao">{{ t.nomeDaInstituicao }}</small> }
       </button>
     } @empty {
       @if (!ocupado()) { <p>Crie uma turma para convidar alunos e aplicar provas privadas.</p> }
@@ -19,7 +20,8 @@
     <div>
       <section class="app-surface">
         <div class="linha">
-          <div><h2>{{ turma.nome }}</h2><small>{{ turma.disciplina }} · {{ turma.periodo }}</small></div>
+          <div><h2>{{ turma.nome }}</h2><small>{{ turma.disciplina }} · {{ turma.periodo }}</small>
+            @if (turma.nomeDaInstituicao) { <small>Turma de {{ turma.nomeDaInstituicao }}: aceita só alunos com vaga nela, e a gestão acompanha as entregas.</small> }</div>
           <div class="acoes">
             <button class="btn btn-sm btn-outline-secondary" (click)="carregar(turma.id)">Atualizar</button>
             <button class="btn btn-sm btn-outline-secondary" (click)="pedir(confirmacao, turma.ativa ? 'Arquivar a turma e revogar o convite? As provas já distribuídas continuam disponíveis.' : 'Reativar esta turma?', '/arquivo?arquivada=' + turma.ativa, 'PUT')">{{ turma.ativa ? 'Arquivar' : 'Reativar' }}</button>
@@ -92,6 +94,10 @@
     <label>Nome da turma<input class="form-control" required name="nome" maxlength="120" [(ngModel)]="dados.nome" placeholder="Ex. Turma A"></label>
     <label>Disciplina<input class="form-control" required name="disciplina" maxlength="120" [(ngModel)]="dados.disciplina"></label>
     <label>Período<input class="form-control" required name="periodo" maxlength="60" [(ngModel)]="dados.periodo" placeholder="Ex. 2027.1"></label>
+    @if (opcoes().instituicao; as inst) {
+      <label class="opcao"><input type="checkbox" name="daInstituicao" [(ngModel)]="dados.daInstituicao"> Turma de {{ inst.nome }}</label>
+      <small>Aceita só alunos com vaga na instituição. A gestão dela acompanha as entregas. As provas continuam suas.</small>
+    }
     @if (aviso()) { <p role="alert">{{ aviso() }}</p> }
     <div class="acoes"><button class="btn btn-outline-secondary" type="button" (click)="nova.close()">Cancelar</button>
       <button class="btn btn-primary" [disabled]="ocupado() || form.invalid">Criar turma</button></div>

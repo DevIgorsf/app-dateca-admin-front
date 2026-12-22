@@ -6,7 +6,12 @@ import type { Montagem } from 'src/app/service/question/question.service';
 export interface Turma {
   id: string; nome: string; disciplina: string; periodo: string; ativa: boolean;
   convite: string | null; validade: string | null;
+  /** Instituição dona da turma. Nulos na turma do próprio professor. */
+  instituicao?: number | null; nomeDaInstituicao?: string | null;
 }
+/** Instituição em que o professor pode criar turmas agora. */
+export interface Opcoes { instituicao: { id: number; nome: string } | null }
+export interface NovaTurma { nome: string; disciplina: string; periodo: string; daInstituicao: boolean }
 export interface Aluno { id: string; nome: string }
 export interface Aplicacao {
   id: string; titulo: string; status: string; abertura: string | null; encerramento: string | null;
@@ -25,7 +30,8 @@ export class TurmasService {
   private api = environment.ApiUrl + '/turmas';
   listar() { return this.http.get<Turma[]>(this.api); }
   detalhe(id: string) { return this.http.get<Detalhe>(this.api + '/' + id); }
-  criar(dados: Pick<Turma, 'nome' | 'disciplina' | 'periodo'>) { return this.http.post<Turma>(this.api, dados); }
+  opcoes() { return this.http.get<Opcoes>(this.api + '/opcoes'); }
+  criar(dados: NovaTurma) { return this.http.post<Turma>(this.api, dados); }
   alterar(id: string, caminho: string, metodo: 'POST' | 'DELETE' | 'PUT', body?: object) {
     return this.http.request<void>(metodo, this.api + '/' + id + caminho, { body });
   }

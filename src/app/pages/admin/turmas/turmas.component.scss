@@ -19,3 +19,6 @@ label,.acoes,details { display:block;margin-top:.85rem }
 .codigo { max-width:365px }
 .resumo { padding:.8rem;border-radius:8px;background:#338af817;margin:1rem 0 }
 @media(max-width:760px){ .grade{grid-template-columns:1fr} }
+.instituicao { color:#2fa36b; font-weight:600 }
+.opcao { display:flex; gap:.5rem; align-items:center }
+.opcao input { width:auto; margin:0 }
