@@ -1,0 +1,128 @@
+<div class="app-page">
+  <div class="cabecalho">
+    <div>
+      <h1 class="app-page__title">Faculdades</h1>
+      <p class="app-page__subtitle">Catálogo que os alunos usam no perfil para o placar faculdade contra faculdade. Só as faculdades aprovadas entram no placar.</p>
+    </div>
+    <button class="btn btn-outline-secondary" [disabled]="faculdades.ocupado()" (click)="faculdades.carregar()">Atualizar</button>
+  </div>
+  @if (faculdades.erro()) { <p role="alert" class="alert alert-warning">{{ faculdades.erro() }}</p> }
+  <p role="status">{{ faculdades.ocupado() ? 'Atualizando…' : faculdades.aviso() }}</p>
+
+  <section class="sugestoes" aria-labelledby="titulo-sugestoes">
+    <h2 id="titulo-sugestoes">Sugestões dos alunos</h2>
+    <p class="nota">Corrija o nome antes de aprovar, junte a uma faculdade já cadastrada quando for a mesma ou recuse. Quem sugeriu continua com a faculdade escolhida no perfil, mas só soma pontos depois da aprovação.</p>
+    @for (f of faculdades.sugeridas(); track f.id) {
+      <article class="sugestao">
+        <small>Sugerida em {{ f.criadaEm | date: 'dd/MM/yyyy HH:mm' }} · {{ f.alunos }} {{ f.alunos === 1 ? 'aluno escolheu' : 'alunos escolheram' }}</small>
+        <div class="campos">
+          <label>Nome <input class="form-control" #nome [value]="f.nome" maxlength="160" [attr.aria-label]="'Nome de ' + f.nome"></label>
+          <label>Sigla <input class="form-control" #sigla [value]="f.sigla ?? ''" maxlength="30"></label>
+          <label>Cidade <input class="form-control" #cidade [value]="f.cidade ?? ''" maxlength="80"></label>
+          <label>UF
+            <select class="form-select" #uf>
+              <option value="" [selected]="!f.uf">—</option>
+              @for (u of ufs; track u) { <option [value]="u" [selected]="u === f.uf">{{ u }}</option> }
+            </select>
+          </label>
+        </div>
+        <div class="acoes">
+          <button class="btn btn-primary" [disabled]="faculdades.ocupado()"
+            (click)="faculdades.aprovar(f, { nome: nome.value, sigla: sigla.value, cidade: cidade.value, uf: uf.value })">Aprovar</button>
+          @if (faculdades.ativas().length) {
+            <select class="form-select juntar" #destino [attr.aria-label]="'Juntar ' + f.nome + ' a'">
+              @for (a of faculdades.ativas(); track a.id) { <option [value]="a.id">{{ a.nome }}</option> }
+            </select>
+            <button class="btn btn-outline-primary" [disabled]="faculdades.ocupado()" (click)="juntar(f, destino.value)">Juntar</button>
+          }
+          <button class="btn btn-outline-danger" [disabled]="faculdades.ocupado()" (click)="faculdades.excluir(f)">Recusar</button>
+        </div>
+      </article>
+    } @empty {
+      @if (faculdades.carregou()) { <p>Nenhuma sugestão esperando.</p> }
+    }
+  </section>
+
+  <section aria-labelledby="titulo-nova">
+    <h2 id="titulo-nova">Nova faculdade</h2>
+    <form class="campos" (ngSubmit)="criar()">
+      <label>Nome <input class="form-control" name="nome" [(ngModel)]="nova.nome" maxlength="160" required></label>
+      <label>Sigla <input class="form-control" name="sigla" [(ngModel)]="nova.sigla" maxlength="30"></label>
+      <label>Cidade <input class="form-control" name="cidade" [(ngModel)]="nova.cidade" maxlength="80"></label>
+      <label>UF
+        <select class="form-select" name="uf" [(ngModel)]="nova.uf">
+          <option [ngValue]="null">—</option>
+          @for (u of ufs; track u) { <option [ngValue]="u">{{ u }}</option> }
+        </select>
+      </label>
+      <div class="acoes"><button type="submit" class="btn btn-primary" [disabled]="faculdades.ocupado()">Cadastrar</button></div>
+    </form>
+  </section>
+
+  <section aria-labelledby="titulo-catalogo">
+    <div class="topo">
+      <h2 id="titulo-catalogo">Catálogo · {{ faculdades.ativas().length }}</h2>
+      <input class="form-control filtro" type="search" placeholder="Filtrar por nome, sigla ou cidade" aria-label="Filtrar o catálogo"
+        [ngModel]="filtro()" (ngModelChange)="filtro.set($event)">
+    </div>
+    @if (visiveis().length) {
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead><tr><th>Faculdade</th><th>Cidade</th><th class="num">Alunos</th><th><span class="visually-hidden">Ações</span></th></tr></thead>
+          <tbody>
+            @for (f of visiveis(); track f.id) {
+              <tr>
+                <td><strong>{{ f.nome }}</strong>@if (f.sigla) { <small>{{ f.sigla }}</small> }</td>
+                <td>{{ lugar(f) }}</td>
+                <td class="num">{{ f.alunos }}</td>
+                <td><div class="acoes">
+                  <button class="btn btn-sm btn-outline-secondary" [disabled]="faculdades.ocupado()" (click)="abrirEdicao(f, edicao)">Editar</button>
+                  <button class="btn btn-sm btn-outline-secondary" [disabled]="faculdades.ocupado() || faculdades.ativas().length < 2" (click)="abrirJuncao(f, juncao)">Juntar</button>
+                  <button class="btn btn-sm btn-outline-danger" [disabled]="faculdades.ocupado() || f.alunos > 0"
+                    [title]="f.alunos > 0 ? 'Tem alunos: junte a outra faculdade em vez de excluir' : ''" (click)="faculdades.excluir(f)">Excluir</button>
+                </div></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else if (faculdades.carregou()) {
+      <p>{{ filtro() ? 'Nenhuma faculdade com esse filtro.' : 'O catálogo está vazio. Cadastre as faculdades ou aprove as sugestões dos alunos.' }}</p>
+    }
+  </section>
+
+  <dialog #edicao aria-labelledby="titulo-edicao">
+    <h2 id="titulo-edicao">Editar {{ editando?.nome }}</h2>
+    <form class="campos" (ngSubmit)="salvarEdicao(edicao)">
+      <label>Nome <input class="form-control" name="nome" [(ngModel)]="rascunho.nome" maxlength="160" required></label>
+      <label>Sigla <input class="form-control" name="sigla" [(ngModel)]="rascunho.sigla" maxlength="30"></label>
+      <label>Cidade <input class="form-control" name="cidade" [(ngModel)]="rascunho.cidade" maxlength="80"></label>
+      <label>UF
+        <select class="form-select" name="uf" [(ngModel)]="rascunho.uf">
+          <option [ngValue]="null">—</option>
+          @for (u of ufs; track u) { <option [ngValue]="u">{{ u }}</option> }
+        </select>
+      </label>
+      <div class="acoes">
+        <button type="button" class="btn btn-outline-secondary" (click)="edicao.close()">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog #juncao aria-labelledby="titulo-juncao">
+    <h2 id="titulo-juncao">Juntar {{ juntando?.nome }}</h2>
+    <p>{{ juntando?.alunos === 1 ? 'O aluno passa' : 'Os ' + (juntando?.alunos ?? 0) + ' alunos passam' }} para a faculdade escolhida, e {{ juntando?.nome }} sai do catálogo.</p>
+    <label>Juntar a
+      <select class="form-select" #alvo>
+        @for (a of faculdades.ativas(); track a.id) {
+          @if (a.id !== juntando?.id) { <option [value]="a.id">{{ a.nome }}</option> }
+        }
+      </select>
+    </label>
+    <div class="acoes">
+      <button class="btn btn-outline-secondary" (click)="juncao.close()">Cancelar</button>
+      <button class="btn btn-primary" (click)="confirmarJuncao(juncao, alvo.value)">Juntar</button>
+    </div>
+  </dialog>
+</div>

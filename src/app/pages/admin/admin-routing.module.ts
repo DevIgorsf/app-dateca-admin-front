@@ -49,6 +49,12 @@ const routes: Routes = [
         loadComponent: () => import('../../features/segmentos/presentation/segmentos.component').then(m => m.SegmentosComponent),
       },
       {
+        path: 'faculdades',
+        title: 'DATECA | Faculdades',
+        canActivate: [adminOnly],
+        loadComponent: () => import('../../features/faculdades/presentation/faculdades.component').then(m => m.FaculdadesComponent),
+      },
+      {
         path: 'denuncias',
         title: 'DATECA | Denúncias',
         canActivate: [adminOnly],
