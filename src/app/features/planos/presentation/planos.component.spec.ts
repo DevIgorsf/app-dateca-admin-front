@@ -11,9 +11,9 @@ const beneficios = [
   { recurso: 'QUIZ', rotulo: 'Questões respondidas no quiz', janela: 'DIA', modo: 'LIVRE', limite: null },
 ];
 const planos: Plano[] = [
-  { id: 1, publico: 'ALUNO', nome: 'Gratuito', descricao: '', gratuito: true, ativo: true, revisao: 4, beneficios: beneficios as Plano['beneficios'], segmentos: [1], contas: 12 },
-  { id: 2, publico: 'PROFESSOR', nome: 'Gratuito', descricao: '', gratuito: true, ativo: true, revisao: 0, beneficios: [], segmentos: [1], contas: 3 },
-  { id: 3, publico: 'ALUNO', nome: 'Transição', descricao: '', gratuito: false, ativo: true, revisao: 0, beneficios: [], segmentos: [1], contas: 10 },
+  { id: 1, publico: 'ALUNO', nome: 'Gratuito', descricao: '', gratuito: true, ativo: true, piloto: false, revisao: 4, beneficios: beneficios as Plano['beneficios'], segmentos: [1], contas: 12 },
+  { id: 2, publico: 'PROFESSOR', nome: 'Gratuito', descricao: '', gratuito: true, ativo: true, piloto: false, revisao: 0, beneficios: [], segmentos: [1], contas: 3 },
+  { id: 3, publico: 'ALUNO', nome: 'Transição', descricao: '', gratuito: false, ativo: true, piloto: false, revisao: 0, beneficios: [], segmentos: [1], contas: 10 },
 ];
 
 describe('PlanosComponent', () => {
@@ -70,6 +70,27 @@ describe('PlanosComponent', () => {
     pedido.flush(planos[0]);
     carregar();
     expect(tela.textContent).toContain('A mudança já vale para as contas.');
+  });
+
+  it('marca um plano de aluno como do piloto', async () => {
+    (tela.querySelectorAll('.linha')[1] as HTMLButtonElement).click();
+    http.expectOne(api + '/planos/3/historico').flush([]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const piloto = tela.querySelector('input[name=piloto]') as HTMLInputElement;
+    expect(piloto.checked).toBeFalse();
+    piloto.click();
+    fixture.detectChanges();
+    tela.querySelector('section form')!.dispatchEvent(new Event('submit'));
+    const pedido = http.expectOne({ method: 'PUT', url: api + '/planos/3' });
+    expect(pedido.request.body.piloto).toBeTrue();
+    pedido.flush({ ...planos[2], piloto: true });
+    http.expectOne({ method: 'GET', url: api + '/planos' }).flush([planos[0], planos[1], { ...planos[2], piloto: true }]);
+    http.expectOne(environment.ApiUrl + '/segmentos').flush([]);
+    http.expectOne(api + '/simulacao').flush({ calculadaEm: '2026-12-21T12:00:00Z', linhas: [] });
+    http.expectOne(api + '/planos/3/historico').flush([]);
+    fixture.detectChanges();
+    expect(tela.querySelector('.selo.piloto')?.textContent).toBe('Piloto');
   });
 
   it('troca de público', () => {

@@ -55,6 +55,10 @@
           <app-segmento-da-prova class="prova-detalhe__valor" [provaId]="prova.id" [segmentoId]="prova.segmentoId"
             [questoes]="prova.questoes.length" [editavel]="!prova.proximaVersaoId" />
         </div>
+        <div class="prova-detalhe__campo">
+          <span class="prova-detalhe__label">Gabarito</span>
+          <app-gabarito-conferido class="prova-detalhe__valor" [provaId]="prova.id" [editavel]="!prova.proximaVersaoId" />
+        </div>
       }
       <div class="prova-detalhe__campo">
         <span class="prova-detalhe__label">Criador</span>

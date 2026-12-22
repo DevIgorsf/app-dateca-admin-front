@@ -1,0 +1,96 @@
+<div class="app-page">
+  <div class="cabecalho">
+    <div>
+      <h1 class="app-page__title">Cobertura do banco</h1>
+      <p class="app-page__subtitle">Questões do banco oficial em provas ativas, comparadas com a meta de cada área.
+        Uma questão usada em várias provas conta uma vez.</p>
+    </div>
+    <label class="segmento">Segmento
+      <select class="form-select" [ngModel]="cobertura.segmento()" (ngModelChange)="cobertura.trocarSegmento($event)" [disabled]="cobertura.ocupado()">
+        @for (s of cobertura.segmentos(); track s.id) {
+          <option [ngValue]="s.id">{{ s.nome }}{{ s.situacao === 'RASCUNHO' ? ' (rascunho)' : '' }}</option>
+        }
+      </select>
+    </label>
+  </div>
+  @if (cobertura.erro()) { <p role="alert" class="alert alert-warning">{{ cobertura.erro() }}</p> }
+  <p role="status">{{ cobertura.ocupado() ? 'Calculando…' : cobertura.aviso() }}</p>
+
+  @if (cobertura.cobertura(); as c) {
+    <div class="numeros">
+      <div><strong>{{ c.total.total }}</strong><span>{{ c.total.total === 1 ? 'questão' : 'questões' }} no banco</span></div>
+      <div><strong>{{ parte(c.total.conferidas, c.total.total) }}</strong><span>com gabarito conferido</span></div>
+      <div><strong>{{ parte(c.total.classificadas, c.total.total) }}</strong><span>com especialidade ou assunto</span></div>
+      <div><strong>{{ parte(c.total.comentadas, c.total.total) }}</strong><span>com comentário</span></div>
+    </div>
+
+    <section>
+      <h2>Por área</h2>
+      <div class="rolagem">
+        <table class="table">
+          <thead><tr>
+            <th scope="col">Área</th><th scope="col">Questões</th><th scope="col">Meta</th><th scope="col">Faltam</th>
+            <th scope="col">Gabarito conferido</th><th scope="col">Classificadas</th><th scope="col">Comentadas</th>
+          </tr></thead>
+          <tbody>
+            @for (a of c.areas; track a.area) {
+              <tr [class.atingida]="a.meta !== null && a.faltam === 0">
+                <th scope="row">{{ a.area }}
+                  @if (a.meta !== null) {
+                    <span class="barra" role="img" [attr.aria-label]="progresso(a) + '% da meta'"><span [style.width.%]="progresso(a)"></span></span>
+                  }
+                </th>
+                <td>{{ a.questoes.total }}</td>
+                <td>{{ a.meta ?? 'Sem meta' }}</td>
+                <td>{{ a.meta === null ? '—' : a.faltam === 0 ? 'Meta atingida' : a.faltam }}</td>
+                <td>{{ parte(a.questoes.conferidas, a.questoes.total) }}</td>
+                <td>{{ parte(a.questoes.classificadas, a.questoes.total) }}</td>
+                <td>{{ parte(a.questoes.comentadas, a.questoes.total) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (c.semArea) {
+        <p class="alerta">{{ c.semArea }} {{ c.semArea === 1 ? 'questão está' : 'questões estão' }} sem área na taxonomia e
+          não {{ c.semArea === 1 ? 'conta' : 'contam' }} para nenhuma meta.</p>
+      }
+      <small>Calculada em {{ c.calculadaEm | date:'dd/MM/yyyy HH:mm' }}.</small>
+    </section>
+
+    <section>
+      <h2>Por banca e ano</h2>
+      @for (b of c.bancas; track b.banca) {
+        <details>
+          <summary><strong>{{ b.banca }}</strong> · {{ b.total }} {{ b.total === 1 ? 'questão' : 'questões' }}</summary>
+          <ul>
+            @for (a of b.anos; track a.ano) { <li>{{ a.ano ?? 'Sem ano' }}: {{ a.total }}</li> }
+          </ul>
+        </details>
+      } @empty { <p>Nenhuma questão oficial neste segmento ainda.</p> }
+    </section>
+  }
+
+  <section>
+    <h2>Metas por área</h2>
+    <p>Quantidade mínima de questões que cada área precisa ter. Vale para todos os segmentos; o nome é comparado sem acento.</p>
+    <form (ngSubmit)="cobertura.salvarMetas(edicao)">
+      <fieldset [disabled]="cobertura.ocupado()">
+        @for (m of edicao; track $index; let i = $index) {
+          <div class="meta">
+            <input class="form-control" [name]="'area' + i" [(ngModel)]="m.area" maxlength="100" required [attr.aria-label]="'Área ' + (i + 1)" />
+            <input type="number" class="form-control minimo" [name]="'minimo' + i" [(ngModel)]="m.minimo" min="0" [max]="maximo" step="1" required
+              [attr.aria-label]="'Meta da área ' + (i + 1)" />
+            <button type="button" class="btn btn-outline-danger" [disabled]="edicao.length <= 1" (click)="remover(i)"
+              [attr.aria-label]="'Remover a área ' + (i + 1)">Remover</button>
+          </div>
+        }
+        <div class="acoes">
+          <button type="button" class="btn btn-outline-primary" [disabled]="edicao.length >= areasMaximas" (click)="acrescentar()">Nova área</button>
+          <button type="button" class="btn btn-outline-secondary" (click)="descartar()">Descartar</button>
+          <button class="btn btn-primary" [disabled]="!metasValidas(edicao)">Salvar metas</button>
+        </div>
+      </fieldset>
+    </form>
+  </section>
+</div>

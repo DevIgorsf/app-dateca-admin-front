@@ -51,6 +51,18 @@ const routes: Routes = [
         loadComponent: () => import('../../features/denuncias/presentation/denuncias.component').then(m => m.DenunciasComponent),
       },
       {
+        path: 'piloto',
+        title: 'DATECA | Piloto',
+        canActivate: [adminOnly],
+        loadComponent: () => import('../../features/piloto/presentation/piloto.component').then(m => m.PilotoComponent),
+      },
+      {
+        path: 'cobertura',
+        title: 'DATECA | Cobertura do banco',
+        canActivate: [adminOnly],
+        loadComponent: () => import('../../features/cobertura/presentation/cobertura.component').then(m => m.CoberturaComponent),
+      },
+      {
         path: 'planos',
         title: 'DATECA | Planos',
         canActivate: [adminOnly],

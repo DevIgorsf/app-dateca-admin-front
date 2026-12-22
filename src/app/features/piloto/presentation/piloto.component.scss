@@ -1,0 +1,22 @@
+.cabecalho { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:1rem; margin-bottom:1rem }
+.numeros { display:grid; grid-template-columns:repeat(auto-fit,minmax(7.5rem,1fr)); gap:.75rem; margin-bottom:1rem }
+.numeros div { padding:1rem; border:1px solid #8999b544; border-radius:14px }
+.numeros strong { display:block; font-size:1.6rem }
+.numeros span { opacity:.85 }
+section { padding:1.25rem; margin-bottom:1rem; border:1px solid #8999b544; border-radius:14px; min-width:0 }
+h2 { font-size:1.15rem; margin:0 0 .5rem }
+h3 { font-size:1rem; margin:1.25rem 0 .5rem }
+.rolagem { overflow-x:auto }
+thead th { white-space:nowrap }
+small { opacity:.85 }
+.selo { margin-left:.35rem; padding:.05rem .45rem; border-radius:999px; background:#2fa36b22; white-space:nowrap }
+.distribuicao { list-style:none; padding:0; margin:0 }
+.distribuicao li { display:grid; grid-template-columns:minmax(9rem,14rem) 1fr 6rem; gap:.75rem; align-items:center; padding:.35rem 0 }
+.barra { height:.7rem; border-radius:999px; background:#8999b533; overflow:hidden }
+.barra span { display:block; height:100%; background:#498ef8 }
+blockquote { margin:0 0 .75rem; padding:.5rem .9rem; border-left:3px solid #498ef8 }
+blockquote p { margin:0 }
+.faixa { display:flex; gap:.5rem; margin-bottom:.5rem }
+.acoes { display:flex; flex-wrap:wrap; gap:.6rem; justify-content:flex-end; margin-top:.75rem }
+@media (max-width: 600px) { .distribuicao li { grid-template-columns:1fr 5rem; } .distribuicao li .barra { grid-column:1 / -1; grid-row:2 } }
+@media (max-width: 600px) { .faixa input { min-width:0 } }

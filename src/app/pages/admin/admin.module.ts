@@ -39,6 +39,7 @@ import { BaseChartDirective } from 'ng2-charts';
 import { ProvaRelatorioComponent } from './provas/prova-relatorio/prova-relatorio.component';
 import { provideAppCharts } from 'src/app/shared/charts/chart-theme';
 import { SegmentoDaProvaComponent } from 'src/app/features/segmentos/presentation/segmento-da-prova.component';
+import { GabaritoConferidoComponent } from 'src/app/features/cobertura/presentation/gabarito-conferido.component';
 
 
 @NgModule({
@@ -64,7 +65,7 @@ import { SegmentoDaProvaComponent } from 'src/app/features/segmentos/presentatio
     ProfileComponent,
   ],
   imports: [EditorialComponent, ExportarComponent,
-    ProvaRelatorioComponent, SegmentoDaProvaComponent, RascunhosProfessoresComponent,
+    ProvaRelatorioComponent, SegmentoDaProvaComponent, GabaritoConferidoComponent, RascunhosProfessoresComponent,
     CommonModule,
     AdminRoutingModule,
     FormsModule,

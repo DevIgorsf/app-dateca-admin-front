@@ -14,6 +14,7 @@ small { display:block; opacity:.8; font-weight:normal }
 .linha:hover, .ativa { background:#498ef81c; border-radius:8px }
 .selo { font-size:.8rem; padding:.15rem .5rem; border-radius:999px; background:#2fa36b22 }
 .selo.inativo { background:#8999b533 }
+.selo.piloto { background:#e0a10033; margin-left:auto; margin-right:.35rem }
 .cabecalho { display:flex; align-items:baseline; flex-wrap:wrap; justify-content:space-between; gap:.5rem }
 .erro { color:var(--app-danger, #df515c); font-weight:600 }
 article { padding:.7rem .25rem; border-bottom:1px solid #8999b533 }

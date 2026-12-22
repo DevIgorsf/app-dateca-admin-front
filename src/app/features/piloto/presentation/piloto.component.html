@@ -1,0 +1,101 @@
+<div class="app-page">
+  <div class="cabecalho">
+    <div>
+      <h1 class="app-page__title">Piloto</h1>
+      <p class="app-page__subtitle">Contas com liberação vigente de um plano marcado como do piloto em
+        <a routerLink="/admin/planos">Planos</a>. Depois de 7 dias no piloto, o aplicativo pergunta uma vez quanto a pessoa pagaria.</p>
+    </div>
+    <button class="btn btn-outline-secondary" [disabled]="piloto.ocupado()" (click)="piloto.carregar()">Atualizar</button>
+  </div>
+  @if (piloto.erro()) { <p role="alert" class="alert alert-warning">{{ piloto.erro() }}</p> }
+  <p role="status">{{ piloto.ocupado() ? 'Atualizando…' : piloto.aviso() }}</p>
+
+  @if (piloto.painel(); as p) {
+    <div class="numeros">
+      <div><strong>{{ p.participantes }}</strong><span>{{ p.participantes === 1 ? 'participante' : 'participantes' }}</span></div>
+      <div><strong>{{ p.ativosNaSemana }}</strong><span>ativos nos últimos 7 dias</span></div>
+      <div><strong>{{ p.questoes }}</strong><span>questões respondidas</span></div>
+      <div><strong>{{ p.simulados }}</strong><span>simulados criados</span></div>
+      <div><strong>{{ p.relatos }}</strong><span>erros relatados</span></div>
+      <div><strong>{{ p.respostas }}</strong><span>respostas à pesquisa</span></div>
+    </div>
+
+    <section>
+      <h2>Participantes</h2>
+      @if (p.contas.length) {
+        <div class="rolagem">
+          <table class="table">
+            <thead><tr>
+              <th scope="col">Conta</th><th scope="col">Plano</th><th scope="col">No piloto desde</th><th scope="col">Dias ativos</th>
+              <th scope="col">Questões</th><th scope="col">Simulados</th><th scope="col">Relatos</th><th scope="col">Último uso</th><th scope="col">Pesquisa</th>
+            </tr></thead>
+            <tbody>
+              @for (c of p.contas; track c.conta) {
+                <tr>
+                  <th scope="row">#{{ c.conta }}</th>
+                  <td>{{ c.plano }}</td>
+                  <td>{{ c.inicio | date:'dd/MM/yyyy' }}</td>
+                  <td>{{ c.diasAtivos }} @if (c.ativoNaSemana) { <small class="selo">esta semana</small> }</td>
+                  <td>{{ c.questoes }}</td>
+                  <td>{{ c.simulados }}</td>
+                  <td>{{ c.relatos }}</td>
+                  <td>{{ c.ultimoDia ? (c.ultimoDia | date:'dd/MM/yyyy') : 'Ainda não usou' }}</td>
+                  <td>{{ c.resposta ?? 'Sem resposta' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p>Ninguém no piloto ainda. Marque um plano como do piloto e libere-o pela ficha da conta.</p>
+      }
+      <small>Uso contado desde o início da participação. Calculado em {{ p.calculadoEm | date:'dd/MM/yyyy HH:mm' }}.</small>
+    </section>
+
+    <section>
+      <h2>Disposição a pagar</h2>
+      <p>Por mês, pelo banco de questões do segmento.</p>
+      <ul class="distribuicao">
+        @for (d of p.distribuicao; track d.rotulo) {
+          <li>
+            <span>{{ d.rotulo }}</span>
+            <span class="barra" role="img" [attr.aria-label]="percentual(d.respostas, p.respostas) + '%'">
+              <span [style.width.%]="percentual(d.respostas, p.respostas)"></span>
+            </span>
+            <span>{{ d.respostas }} · {{ percentual(d.respostas, p.respostas) }}%</span>
+          </li>
+        }
+      </ul>
+
+      <h3>Comentários</h3>
+      @for (c of p.comentarios; track $index) {
+        <blockquote><p>{{ c.texto }}</p><small>{{ c.faixa }} · {{ c.data | date:'dd/MM/yyyy' }}</small></blockquote>
+      } @empty { <p>Nenhum comentário ainda.</p> }
+    </section>
+
+    <section>
+      <h2>Faixas da pesquisa</h2>
+      @if (p.faixasEditaveis) {
+        <form (ngSubmit)="piloto.salvarFaixas(faixas)">
+          <fieldset [disabled]="piloto.ocupado()">
+            <p>Ainda não há respostas, então as opções podem mudar. Depois da primeira resposta elas ficam fixas.</p>
+            @for (f of faixas; track $index; let i = $index) {
+              <div class="faixa">
+                <input class="form-control" [name]="'faixa' + i" [(ngModel)]="faixas[i]" [maxlength]="rotuloMaximo" required
+                  [attr.aria-label]="'Faixa ' + (i + 1)" />
+                <button type="button" class="btn btn-outline-danger" [disabled]="faixas.length <= 2" (click)="remover(i)"
+                  [attr.aria-label]="'Remover a faixa ' + (i + 1)">Remover</button>
+              </div>
+            }
+            <div class="acoes">
+              <button type="button" class="btn btn-outline-primary" [disabled]="faixas.length >= maximo" (click)="acrescentar()">Nova faixa</button>
+              <button class="btn btn-primary" [disabled]="!faixasValidas(faixas)">Salvar faixas</button>
+            </div>
+          </fieldset>
+        </form>
+      } @else {
+        <p>As faixas ficaram fixas com a primeira resposta, para não misturar resultados.</p>
+      }
+    </section>
+  }
+</div>

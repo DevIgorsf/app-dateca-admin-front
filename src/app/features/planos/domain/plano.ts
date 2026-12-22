@@ -18,6 +18,8 @@ export interface Plano {
   descricao: string;
   gratuito: boolean;
   ativo: boolean;
+  /** Plano do piloto: as contas com liberação vigente entram no acompanhamento. */
+  piloto: boolean;
   /** Versão exibida. A API recusa a edição se o plano mudou depois dela. */
   revisao: number;
   beneficios: Beneficio[];
@@ -30,6 +32,7 @@ export interface EdicaoPlano {
   nome: string;
   descricao: string;
   ativo: boolean;
+  piloto: boolean;
   beneficios: Beneficio[];
   segmentos: number[];
 }
@@ -174,7 +177,7 @@ export function edicaoValida(e: EdicaoPlano): boolean {
 }
 
 export function edicaoDe(p: Plano): EdicaoPlano {
-  return { nome: p.nome, descricao: p.descricao, ativo: p.ativo, beneficios: p.beneficios.map(b => ({ ...b })),
+  return { nome: p.nome, descricao: p.descricao, ativo: p.ativo, piloto: p.piloto, beneficios: p.beneficios.map(b => ({ ...b })),
     segmentos: [...p.segmentos] };
 }
 

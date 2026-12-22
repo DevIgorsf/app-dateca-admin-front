@@ -64,6 +64,18 @@
           @if (sidebarExpanded) { <span class="sidebar-item__title">Planos</span> }
         </a>
       </li>
+      <li class="sidebar-item sidebar-item--green" [ngClass]="{ 'active': piloto.isActive }">
+        <a class="sidebar-link" routerLink="/admin/piloto" routerLinkActive #piloto="routerLinkActive" aria-label="Piloto">
+          <span class="sidebar-item__icon"><i class="bi bi-clipboard-data"></i></span>
+          @if (sidebarExpanded) { <span class="sidebar-item__title">Piloto</span> }
+        </a>
+      </li>
+      <li class="sidebar-item sidebar-item--green" [ngClass]="{ 'active': cobertura.isActive }">
+        <a class="sidebar-link" routerLink="/admin/cobertura" routerLinkActive #cobertura="routerLinkActive" aria-label="Cobertura do banco">
+          <span class="sidebar-item__icon"><i class="bi bi-bar-chart-steps"></i></span>
+          @if (sidebarExpanded) { <span class="sidebar-item__title">Cobertura do banco</span> }
+        </a>
+      </li>
       <li class="sidebar-item sidebar-item--green" [ngClass]="{ 'active': segmentos.isActive }">
         <a class="sidebar-link" routerLink="/admin/segmentos" routerLinkActive #segmentos="routerLinkActive" aria-label="Segmentos">
           <span class="sidebar-item__icon"><i class="bi bi-collection"></i></span>

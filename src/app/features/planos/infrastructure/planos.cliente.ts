@@ -27,7 +27,7 @@ export class PlanosCliente {
 
   editar(plano: Plano, e: EdicaoPlano) {
     return this.http.put<Plano>(`${API}/planos/${plano.id}`, {
-      nome: e.nome, descricao: e.descricao, ativo: e.ativo, revisao: plano.revisao, segmentos: e.segmentos,
+      nome: e.nome, descricao: e.descricao, ativo: e.ativo, piloto: e.piloto, revisao: plano.revisao, segmentos: e.segmentos,
       beneficios: e.beneficios.map(b => ({ recurso: b.recurso, modo: b.modo, limite: b.modo === 'LIMITADO' ? b.limite : null })),
     });
   }
