@@ -1,0 +1,60 @@
+<div class="app-page">
+  <div class="cabecalho">
+    <div>
+      <h1 class="app-page__title">Denúncias</h1>
+      <p class="app-page__subtitle">Provas e desafios criados por alunos que alguém denunciou. Retirar esconde a prova de todos, menos do autor, que vê o motivo.</p>
+    </div>
+    <button class="btn btn-outline-secondary" [disabled]="denuncias.ocupado()" (click)="denuncias.carregar()">Atualizar</button>
+  </div>
+  @if (denuncias.erro()) { <p role="alert" class="alert alert-warning">{{ denuncias.erro() }}</p> }
+  <p role="status">{{ denuncias.ocupado() ? 'Atualizando…' : denuncias.aviso() }}</p>
+
+  @for (p of denuncias.lista(); track p.id) {
+    <section [class.pendente]="p.pendentes > 0">
+      <div class="topo">
+        <div>
+          <h2><a [routerLink]="['/admin/prova', p.id]">{{ p.titulo }}</a></h2>
+          <small>{{ p.desafio ? 'Desafio público' : 'Somente amigos' }} · por {{ p.autor }} · {{ p.questoes }} {{ p.questoes === 1 ? 'questão' : 'questões' }} · {{ p.participantes }} {{ p.participantes === 1 ? 'participante' : 'participantes' }} · {{ p.status }}</small>
+        </div>
+        <span class="situacao" [class.situacao--pendente]="p.pendentes > 0">
+          {{ p.pendentes ? p.pendentes + (p.pendentes === 1 ? ' pendente' : ' pendentes') : 'Sem pendências' }}
+        </span>
+      </div>
+      @if (p.retirada) {
+        <p class="retirada">Retirada em {{ p.retiradaEm | date: 'dd/MM/yyyy HH:mm' }}. Motivo: {{ p.retiradaMotivo }}</p>
+      }
+      <ul>
+        @for (d of p.denuncias; track $index) {
+          <li>
+            <strong>{{ d.motivo }}</strong> · {{ d.aluno }} · {{ d.criadaEm | date: 'dd/MM/yyyy HH:mm' }} · {{ situacoes[d.situacao] }}
+            @if (d.detalhe) { <small>{{ d.detalhe }}</small> }
+          </li>
+        }
+      </ul>
+      <div class="acoes">
+        @if (p.retirada) {
+          <button class="btn btn-outline-primary" [disabled]="denuncias.ocupado()" (click)="denuncias.restaurar(p)">Devolver a prova</button>
+        } @else {
+          <button class="btn btn-danger" [disabled]="denuncias.ocupado()" (click)="abrirRetirada(p, modal)">Retirar prova</button>
+          @if (p.pendentes) {
+            <button class="btn btn-outline-secondary" [disabled]="denuncias.ocupado()" (click)="denuncias.arquivar(p)">Arquivar denúncias</button>
+          }
+        }
+      </div>
+    </section>
+  } @empty {
+    @if (denuncias.carregou()) { <p>Nenhuma denúncia recebida.</p> }
+  }
+
+  <dialog #modal aria-labelledby="titulo-retirar">
+    <h2 id="titulo-retirar">Retirar {{ retirando?.titulo }}?</h2>
+    <p>Ninguém mais consegue abrir a prova, nem quem está respondendo. O autor recebe um aviso com o motivo e pode excluí-la.</p>
+    <label>Motivo para o autor
+      <textarea class="form-control" name="motivo" rows="3" maxlength="500" [(ngModel)]="motivo"></textarea>
+    </label>
+    <div class="acoes">
+      <button class="btn btn-outline-secondary" (click)="modal.close()">Cancelar</button>
+      <button class="btn btn-danger" [disabled]="!motivoValido(motivo)" (click)="retirar(modal)">Retirar</button>
+    </div>
+  </dialog>
+</div>

@@ -64,6 +64,12 @@
           @if (sidebarExpanded) { <span class="sidebar-item__title">Segmentos</span> }
         </a>
       </li>
+      <li class="sidebar-item sidebar-item--green" [ngClass]="{ 'active': denuncias.isActive }">
+        <a class="sidebar-link" routerLink="/admin/denuncias" routerLinkActive #denuncias="routerLinkActive" aria-label="Denúncias">
+          <span class="sidebar-item__icon"><i class="bi bi-flag"></i></span>
+          @if (sidebarExpanded) { <span class="sidebar-item__title">Denúncias</span> }
+        </a>
+      </li>
       <li class="sidebar-item sidebar-item--green" [ngClass]="{ 'active': taxonomia.isActive }">
         <a class="sidebar-link" routerLink="/admin/taxonomia" routerLinkActive #taxonomia="routerLinkActive" aria-label="Taxonomia">
           <span class="sidebar-item__icon"><i class="bi bi-diagram-3"></i></span>

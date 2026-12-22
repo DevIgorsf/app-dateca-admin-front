@@ -1,0 +1,18 @@
+.cabecalho { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:1rem; margin-bottom:1rem }
+section,dialog { padding:1.25rem; border:1px solid #8999b544; border-radius:14px; overflow-wrap:anywhere; min-width:0 }
+section { margin-bottom:1rem }
+section.pendente { border-color:#c77700 }
+h2 { font-size:1.15rem; margin:0 0 .25rem }
+.topo { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.75rem; align-items:flex-start }
+small { display:block; margin-top:.25rem; opacity:.85 }
+ul { margin:1rem 0; padding-left:1.2rem }
+li { padding:.35rem 0 }
+.situacao { padding:.15rem .6rem; border:1px solid #8999b588; border-radius:999px; font-size:.85rem; white-space:nowrap }
+.situacao--pendente { border-color:#c77700; font-weight:600 }
+.retirada { color:#b3261e; margin:.75rem 0 0 }
+.acoes { display:flex; flex-wrap:wrap; gap:.6rem }
+label { display:block; margin-bottom:1rem }
+textarea { margin-top:.3rem }
+dialog { width:min(32rem,95vw); background:var(--app-surface); color:var(--app-text) }
+dialog::backdrop { background:#08172b99 }
+dialog .acoes { justify-content:flex-end }
