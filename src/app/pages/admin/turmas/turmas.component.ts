@@ -3,7 +3,7 @@ import { DatePipe } from '@angular/common';
 import { RouterLink, ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
-import { Aluno, Aplicacao, Detalhe, Opcoes, Turma, TurmasService } from './turmas.service';
+import { Aluno, Aplicacao, Detalhe, MetaDaTurma, Opcoes, Turma, TurmasService } from './turmas.service';
 
 @Component({
   selector: 'app-turmas',
@@ -15,6 +15,9 @@ export class TurmasComponent {
   private service = inject(TurmasService);
   turmas = signal<Turma[]>([]);
   atual = signal<Detalhe | null>(null);
+  /** Meta coletiva da turma aberta. Nula se não carregou: o resto da turma continua. */
+  meta = signal<MetaDaTurma | null>(null);
+  novaMeta: number | null = null;
   ocupado = signal(false);
   aviso = signal('');
   copiado = signal(false);
@@ -47,7 +50,13 @@ export class TurmasComponent {
     this.opcoes.set(opcoes);
     this.turmas.set(turmas);
     const alvo = id && turmas.some(t => t.id === id) ? id : turmas[0]?.id;
-    this.atual.set(alvo ? await firstValueFrom(this.service.detalhe(alvo)) : null);
+    const [detalhe, meta] = alvo ? await Promise.all([
+      firstValueFrom(this.service.detalhe(alvo)),
+      firstValueFrom(this.service.meta(alvo)).catch(() => null),
+    ]) : [null, null];
+    this.atual.set(detalhe);
+    this.meta.set(meta);
+    this.novaMeta = meta?.questoes ?? null;
     this.validade = '';
   }
 
@@ -79,6 +88,21 @@ export class TurmasComponent {
     this.pergunta = pergunta;
     this.confirmar = () => { modal.close(); void this.alterar(caminho, metodo, body); };
     modal.showModal();
+  }
+
+  definirMeta() {
+    const id = this.atual()!.turma.id;
+    const questoes = this.novaMeta;
+    if (!questoes || questoes < 1) return;
+    return this.executar(async () => {
+      const meta = await firstValueFrom(this.service.definirMeta(id, questoes));
+      this.meta.set(meta);
+      this.novaMeta = meta.questoes;
+    });
+  }
+
+  percentualDaMeta(meta: MetaDaTurma) {
+    return Math.min(100, Math.round((meta.feitas / meta.questoes) * 100));
   }
 
   /** Baixa o relatório da turma para abrir na planilha. */

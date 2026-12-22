@@ -59,6 +59,25 @@
           @for (mov of d.historico; track $index) { <p>{{ mov.data | date:'dd/MM/yyyy HH:mm' }} · {{ mov.nome }} · {{ mov.entrada ? 'Entrada' : 'Saída' }}</p> }
         </details>
       </section>
+      @if (meta(); as m) {
+        <section class="app-surface meta">
+          <div class="linha">
+            <h2 id="meta-turma">Meta da turma na semana</h2>
+            <strong>{{ m.feitas }} de {{ m.questoes }} questões</strong>
+          </div>
+          <div class="meta__trilha" role="progressbar" aria-labelledby="meta-turma" [attr.aria-valuenow]="m.feitas"
+            aria-valuemin="0" [attr.aria-valuemax]="m.questoes">
+            <div class="meta__barra" [style.width.%]="percentualDaMeta(m)"></div>
+          </div>
+          <small>{{ m.semanaInicio | date:'dd/MM' }} a {{ m.semanaFim | date:'dd/MM' }} · questões respondidas pelos {{ m.alunos }} alunos, sem revisões · {{ m.definida ? 'definida por você' : '30 por aluno até você definir' }}. Os alunos acompanham na liga da turma.</small>
+          @if (turma.ativa) {
+            <div class="acoes">
+              <label>Questões na semana<input type="number" class="form-control" min="1" max="100000" name="novaMeta" [(ngModel)]="novaMeta"></label>
+              <button class="btn btn-sm btn-primary" [disabled]="!novaMeta || novaMeta < 1 || novaMeta === m.questoes && m.definida" (click)="definirMeta()">Definir meta</button>
+            </div>
+          }
+        </section>
+      }
       <div class="linha">
         <h2>Provas aplicadas</h2>
         @if (d.aplicacoes.length) {

@@ -19,6 +19,16 @@ export interface Aplicacao {
   elegiveis: number; entregas: number; ausentes: number; adesao: number | null;
   participantes: (Aluno & { situacao: string; inclusao: string; responsavel: number })[];
 }
+/** Meta semanal coletiva: questões respondidas pela turma de segunda a domingo, sem revisões. */
+export interface MetaDaTurma {
+  questoes: number;
+  /** false enquanto vale o padrão de 30 por aluno. */
+  definida: boolean;
+  feitas: number;
+  alunos: number;
+  semanaInicio: string;
+  semanaFim: string;
+}
 export interface Detalhe {
   turma: Turma; alunos: Aluno[]; aplicacoes: Aplicacao[];
   historico: { nome: string; entrada: boolean; data: string }[];
@@ -34,6 +44,10 @@ export class TurmasService {
   criar(dados: NovaTurma) { return this.http.post<Turma>(this.api, dados); }
   alterar(id: string, caminho: string, metodo: 'POST' | 'DELETE' | 'PUT', body?: object) {
     return this.http.request<void>(metodo, this.api + '/' + id + caminho, { body });
+  }
+  meta(id: string) { return this.http.get<MetaDaTurma>(this.api + '/' + id + '/meta'); }
+  definirMeta(id: string, questoes: number) {
+    return this.http.put<MetaDaTurma>(this.api + '/' + id + '/meta', { questoes });
   }
   /** Relatório da turma em CSV, com o nome do arquivo sugerido pela API. */
   planilha(id: string) {

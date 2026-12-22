@@ -10,6 +10,7 @@ const api = environment.ApiUrl + '/turmas';
 const turma: Turma = { id: 't1', nome: 'R1 Clínica', disciplina: 'Clínica médica', periodo: '2027', ativa: true,
   convite: null, validade: null, instituicao: 3, nomeDaInstituicao: 'Hospital Escola' };
 const detalhe = { turma, alunos: [], historico: [], aplicacoes: [] };
+const meta = { questoes: 60, definida: false, feitas: 15, alunos: 2, semanaInicio: '2026-12-21', semanaFim: '2026-12-27' };
 
 describe('TurmasComponent', () => {
   let fixture: ComponentFixture<TurmasComponent>;
@@ -31,6 +32,7 @@ describe('TurmasComponent', () => {
     http.expectOne(api + '/opcoes').flush({ instituicao });
     await esperar();
     http.expectOne(api + '/t1').flush(detalhe);
+    http.expectOne(api + '/t1/meta').flush(meta);
     await esperar();
   }
 
@@ -53,6 +55,7 @@ describe('TurmasComponent', () => {
     http.expectOne(api + '/opcoes').flush({ instituicao: { id: 3, nome: 'Hospital Escola' } });
     await esperar();
     http.expectOne(api + '/t2').flush({ ...detalhe, turma: { ...turma, id: 't2', nome: 'R2' } });
+    http.expectOne(api + '/t2/meta').flush(meta);
     await esperar();
   });
 
@@ -69,7 +72,9 @@ describe('TurmasComponent', () => {
     http.expectOne(api + '/opcoes').flush({ instituicao: null });
     await esperar();
     http.expectOne(api + '/t1').flush({ ...detalhe, aplicacoes: [aplicacao, { ...aplicacao, id: 'p2', minutos: 60 }] });
+    http.expectOne(api + '/t1/meta').flush('', { status: 500, statusText: 'Erro' });
     await esperar();
+    expect(tela.textContent).not.toContain('Meta da turma na semana');
 
     const links = [...tela.querySelectorAll('a')].filter(a => a.textContent?.includes('Aplicar ao vivo'));
     expect(links.length).toBe(1);
@@ -82,6 +87,22 @@ describe('TurmasComponent', () => {
     await esperar();
     expect(baixar).toHaveBeenCalled();
     expect((baixar.calls.mostRecent().object as HTMLAnchorElement).download).toBe('turma-r1-clinica-2026-12-22.csv');
+  });
+
+  it('mostra a meta coletiva e o professor define outra', async () => {
+    await abrir(null);
+    expect(tela.textContent).toContain('Meta da turma na semana');
+    expect(tela.textContent).toContain('15 de 60 questões');
+    expect(tela.textContent).toContain('30 por aluno até você definir');
+    const component = fixture.componentInstance;
+    component.novaMeta = 100;
+    void component.definirMeta();
+    const pedido = http.expectOne({ method: 'PUT', url: api + '/t1/meta' });
+    expect(pedido.request.body).toEqual({ questoes: 100 });
+    pedido.flush({ ...meta, questoes: 100, definida: true });
+    await esperar();
+    expect(tela.textContent).toContain('15 de 100 questões');
+    expect(tela.textContent).toContain('definida por você');
   });
 
   it('sem vaga com contrato vigente, não oferece a turma da instituição', async () => {
