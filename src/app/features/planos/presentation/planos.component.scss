@@ -1,0 +1,25 @@
+.observacao { padding:.7rem .9rem; border-radius:10px; background:#498ef81c; max-width:60rem }
+.publicos { display:flex; gap:.5rem; margin:1rem 0 .25rem }
+.grade { display:grid; grid-template-columns:minmax(300px,2fr) minmax(340px,3fr); gap:1.2rem; align-items:start }
+section, dialog { padding:1.25rem; border:1px solid #8999b544; border-radius:14px; overflow-wrap:anywhere; min-width:0 }
+h2 { font-size:1.25rem; margin-bottom:1rem }
+h3 { font-size:1rem; font-weight:600; margin:1.5rem 0 .75rem }
+label { display:block; margin-bottom:.75rem }
+input, select, textarea { margin-top:.3rem }
+.opcao { display:flex; gap:.5rem; align-items:baseline; flex-wrap:wrap }
+.opcao input { margin-top:0 }
+small { display:block; opacity:.8; font-weight:normal }
+.linha { width:100%; display:flex; justify-content:space-between; align-items:center; gap:.75rem; padding:.8rem .5rem;
+  border:0; border-bottom:1px solid #8999b533; background:transparent; color:inherit; text-align:left }
+.linha:hover, .ativa { background:#498ef81c; border-radius:8px }
+.selo { font-size:.8rem; padding:.15rem .5rem; border-radius:999px; background:#2fa36b22 }
+.selo.inativo { background:#8999b533 }
+.cabecalho { display:flex; align-items:baseline; flex-wrap:wrap; justify-content:space-between; gap:.5rem }
+.erro { color:var(--app-danger, #df515c); font-weight:600 }
+article { padding:.7rem .25rem; border-bottom:1px solid #8999b533 }
+table input, table select { margin-top:0; min-width:7rem }
+thead th { white-space:nowrap }
+.acoes { display:flex; flex-wrap:wrap; gap:.6rem; justify-content:flex-end; margin-top:1rem }
+dialog { width:min(30rem,95vw); background:var(--app-surface); color:var(--app-text) }
+dialog::backdrop { background:#08172b99 }
+@media(max-width:900px) { .grade { grid-template-columns:1fr } }

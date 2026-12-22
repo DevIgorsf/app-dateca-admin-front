@@ -1,0 +1,16 @@
+:host { display:block }
+.cabecalho { display:flex; align-items:baseline; flex-wrap:wrap; justify-content:space-between; gap:.5rem }
+h3 { font-size:1rem; font-weight:600; margin:1.5rem 0 .75rem }
+h4 { font-size:.95rem; font-weight:600; margin:1.25rem 0 .5rem }
+article { padding:.7rem .25rem; border-bottom:1px solid #8999b533; display:flex; flex-direction:column; gap:.2rem; align-items:flex-start }
+small { display:block; opacity:.85 }
+.erro { color:var(--app-danger, #df515c); font-weight:600 }
+fieldset { display:flex; flex-wrap:wrap; gap:.75rem; align-items:end; margin-top:1rem }
+legend { font-size:.95rem; font-weight:600; margin-bottom:.25rem }
+.motivo { flex:1 1 16rem }
+label { display:block }
+input, select, textarea { margin-top:.3rem }
+dialog { width:min(30rem,95vw); padding:1.25rem; border:1px solid #8999b544; border-radius:14px; background:var(--app-surface); color:var(--app-text) }
+dialog::backdrop { background:#08172b99 }
+dialog h2 { font-size:1.2rem }
+.acoes { display:flex; flex-wrap:wrap; gap:.6rem; justify-content:flex-end }

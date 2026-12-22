@@ -1,8 +1,16 @@
+import { Component, input } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { environment } from 'src/environments/environment';
+import { AcessoDaContaComponent } from '../../planos/presentation/acesso-da-conta.component';
 import { ContasComponent } from './contas.component';
+
+/** A seção de plano tem os próprios testes. */
+@Component({ selector: 'app-acesso-da-conta', template: '' })
+class AcessoDaContaFalso {
+  readonly conta = input.required<number>();
+}
 
 const url = environment.ApiUrl + '/contas';
 const conta = {
@@ -20,6 +28,8 @@ describe('ContasComponent', () => {
     TestBed.configureTestingModule({
       imports: [ContasComponent],
       providers: [provideHttpClient(), provideHttpClientTesting()],
+    }).overrideComponent(ContasComponent, {
+      remove: { imports: [AcessoDaContaComponent] }, add: { imports: [AcessoDaContaFalso] },
     });
     fixture = TestBed.createComponent(ContasComponent);
     http = TestBed.inject(HttpTestingController);

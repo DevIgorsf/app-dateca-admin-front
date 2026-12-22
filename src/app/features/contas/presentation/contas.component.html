@@ -63,8 +63,8 @@
             }
           </fieldset>
         }
-        <h3>Plano e cobrança</h3>
-        <p>Sem integração financeira. Ainda não é possível verificar plano, assinatura, faturas, cortesias ou prazos de regularização.</p>
+        <app-acesso-da-conta [conta]="c.id" />
+        <p>Sem integração financeira: ainda não há assinatura, faturas nem prazos de regularização.</p>
         <h3>Histórico de suporte</h3>
         @for (e of f.historico; track $index) {
           <article>

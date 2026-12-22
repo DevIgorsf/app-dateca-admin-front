@@ -3,10 +3,11 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ContasFachada } from '../application/contas.fachada';
 import { AcaoConta, acoesDaConta, Conta, motivoValido } from '../domain/conta';
+import { AcessoDaContaComponent } from '../../planos/presentation/acesso-da-conta.component';
 
 @Component({
   standalone: true,
-  imports: [FormsModule, DatePipe],
+  imports: [FormsModule, DatePipe, AcessoDaContaComponent],
   providers: [ContasFachada],
   templateUrl: './contas.component.html',
   styleUrl: './contas.component.scss',

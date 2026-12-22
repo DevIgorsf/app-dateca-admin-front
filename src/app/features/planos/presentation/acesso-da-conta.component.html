@@ -1,0 +1,72 @@
+<div class="cabecalho">
+  <h3>Plano e acesso</h3>
+  <button class="btn btn-sm btn-outline-primary" [disabled]="acesso.ocupado()" (click)="acesso.carregar(conta())">Atualizar</button>
+</div>
+<p role="status">{{ acesso.ocupado() ? 'Consultando…' : acesso.aviso() }}</p>
+@if (acesso.erro() && !revogando) { <p role="alert" class="erro">{{ acesso.erro() }}</p> }
+@if (acesso.diagnostico(); as d) {
+  <p>Conta comercial desde {{ d.criadaEm | date:'dd/MM/yyyy' }}. Sem pagamento: o acesso vem do plano gratuito e das liberações abaixo.</p>
+  <app-consumo-da-conta [diagnostico]="d" />
+
+  <h4>Liberações</h4>
+  @for (c of d.concessoes; track c.id) {
+    <article>
+      <span><strong>{{ c.nomePlano }}</strong> · {{ nomes[c.tipo] }} · {{ nomes[c.situacao] }}</span>
+      <small>Desde {{ c.inicio | date:'dd/MM/yyyy' }} · até {{ ultimoDia(c.fim) }}
+        @if (c.autor) { · ADMIN #{{ c.autor }} }</small>
+      @if (c.motivo) { <small>{{ c.motivo }}</small> }
+      @if (c.revogadaEm) { <small>Revogada em {{ c.revogadaEm | date:'dd/MM/yyyy HH:mm' }} · {{ c.motivoRevogacao }}</small> }
+      @if (c.tipo === 'MANUAL' && (c.situacao === 'VIGENTE' || c.situacao === 'AGENDADA')) {
+        <button class="btn btn-sm btn-outline-danger" [disabled]="acesso.ocupado()" (click)="confirmarRevogacao(c, modal)">Revogar</button>
+      }
+    </article>
+  } @empty {
+    <p>Nenhuma liberação. A conta usa só o plano gratuito.</p>
+  }
+
+  <form class="liberar" (ngSubmit)="liberar()">
+    <fieldset [disabled]="acesso.ocupado()">
+      <legend>Liberar plano</legend>
+      @if (opcoes().length) {
+        <label>Plano
+          <select class="form-select" name="plano" [(ngModel)]="plano" required>
+            <option [ngValue]="null" disabled>Escolha</option>
+            @for (p of opcoes(); track p.id) { <option [ngValue]="p.id">{{ p.nome }}</option> }
+          </select>
+        </label>
+        <label>Último dia
+          <input type="date" class="form-control" name="ate" [(ngModel)]="ate" [min]="hoje" [max]="limiteDoPrazo" required />
+        </label>
+        <label class="motivo">Motivo
+          <input class="form-control" name="motivo" [(ngModel)]="motivo" maxlength="300" required
+            placeholder="Ex.: participante do piloto de residência" />
+        </label>
+        <button class="btn btn-primary" [disabled]="!liberavel()">Liberar</button>
+      } @else {
+        <p>Nenhum plano ativo deste público para liberar. Crie um em Planos.</p>
+      }
+    </fieldset>
+  </form>
+
+  <h4>Histórico de acesso</h4>
+  @for (e of d.historico; track $index) {
+    <article>
+      <span><strong>{{ nomes[e.acao] || e.acao }}</strong> · {{ e.data | date:'dd/MM/yyyy HH:mm' }} · ADMIN #{{ e.autor }}</span>
+      <small>{{ e.anterior ? e.anterior + ' → ' : '' }}{{ e.posterior }}</small>
+    </article>
+  } @empty { <p>Nenhuma mudança registrada.</p> }
+}
+<dialog #modal aria-labelledby="titulo-revogar" (cancel)="acesso.ocupado() && $event.preventDefault()" (close)="revogando = null">
+  <form (ngSubmit)="revogar(modal)">
+    <h2 id="titulo-revogar">Revogar {{ revogando?.nomePlano }}?</h2>
+    <p>A liberação termina agora. A conta volta ao que o gratuito e as outras liberações permitem. Resultados e histórico continuam.</p>
+    <label>Motivo
+      <textarea class="form-control" rows="3" required maxlength="300" name="motivoRevogacao" [(ngModel)]="motivoRevogacao"></textarea>
+    </label>
+    <p role="alert">{{ acesso.erro() }}</p>
+    <div class="acoes">
+      <button type="button" class="btn btn-outline-secondary" [disabled]="acesso.ocupado()" (click)="modal.close()">Cancelar</button>
+      <button class="btn btn-danger" [disabled]="acesso.ocupado() || !motivoRevogacao.trim()">{{ acesso.ocupado() ? 'Aguarde…' : 'Revogar' }}</button>
+    </div>
+  </form>
+</dialog>

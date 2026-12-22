@@ -1,0 +1,149 @@
+<div class="app-page">
+  <h1 class="app-page__title">Planos</h1>
+  <p class="app-page__subtitle">Defina o que cada público recebe. As mudanças valem na hora, sem nova versão do sistema.</p>
+  <p class="observacao">Sem pagamento e em observação: o uso é medido e comparado com os limites, mas nada é bloqueado.
+    Contas criadas antes dos planos têm a Transição, sem limite e sem prazo.</p>
+
+  <div class="publicos" role="tablist" aria-label="Público">
+    @for (p of publicos; track p) {
+      <button type="button" role="tab" class="btn" [class.btn-primary]="planos.publico() === p" [class.btn-outline-primary]="planos.publico() !== p"
+        [attr.aria-selected]="planos.publico() === p" [disabled]="planos.ocupado()" (click)="planos.trocarPublico(p)">{{ nomePublico[p] }}</button>
+    }
+  </div>
+  <p role="status">{{ planos.ocupado() ? 'Atualizando…' : planos.aviso() }}</p>
+  @if (planos.erro()) { <p role="alert" class="erro">{{ planos.erro() }}</p> }
+
+  <div class="grade">
+    <section>
+      <div class="cabecalho">
+        <h2>Planos de {{ nomePublico[planos.publico()].toLowerCase() }}</h2>
+        <button class="btn btn-sm btn-outline-primary" [disabled]="planos.ocupado()" (click)="novo.showModal()">Novo plano</button>
+      </div>
+      @for (p of planos.doPublico(); track p.id) {
+        <button type="button" class="linha" [class.ativa]="planos.selecionado()?.id === p.id" [disabled]="planos.ocupado()" (click)="planos.abrir(p)">
+          <span><strong>{{ p.nome }}</strong>
+            <small>{{ p.gratuito ? 'Base de todas as contas' : 'Liberação manual' }} · {{ p.contas }} {{ p.contas === 1 ? 'conta' : 'contas' }}</small></span>
+          <span class="selo" [class.inativo]="!p.ativo">{{ p.gratuito ? 'Gratuito' : p.ativo ? 'Ativo' : 'Inativo' }}</span>
+        </button>
+      }
+
+      <h3>Simulação do gratuito</h3>
+      <p>Contas que passariam do limite do gratuito no período atual, se ele valesse para todos.</p>
+      @if (planos.simulacao(); as s) {
+        <table class="table">
+          <thead><tr><th scope="col">Recurso</th><th scope="col">Gratuito</th><th scope="col">Acima</th><th scope="col">Mantidas</th></tr></thead>
+          <tbody>
+            @for (l of planos.linhas(); track l.recurso) {
+              <tr>
+                <th scope="row">{{ l.rotulo }}</th>
+                <td>{{ limite(l.modo, l.limite, l.janela) }}</td>
+                <td>{{ l.acimaDoGratuito }} de {{ l.contas }}</td>
+                <td>{{ l.cobertasPorConcessao }}
+                  @if (l.operacoesAcima) { <small>{{ l.operacoesAcima }} {{ l.operacoesAcima === 1 ? 'operação passaria' : 'operações passariam' }} do limite atual</small> }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <small>"Mantidas" são as contas que continuam dentro do limite pela Transição ou por uma liberação. Calculada em
+          {{ s.calculadaEm | date:'dd/MM/yyyy HH:mm' }}.</small>
+      } @else {
+        <p>Simulação indisponível no momento.</p>
+      }
+    </section>
+
+    <section>
+      @if (planos.selecionado(); as p) {
+        @if (edicao; as e) {
+          <form (ngSubmit)="planos.salvar(e)">
+            <fieldset [disabled]="planos.ocupado()">
+              <h2>{{ p.nome }}</h2>
+              <label>Nome
+                <input class="form-control" name="nome" [(ngModel)]="e.nome" maxlength="80" required />
+              </label>
+              <label>Descrição
+                <textarea class="form-control" rows="2" name="descricao" [(ngModel)]="e.descricao" maxlength="300"></textarea>
+              </label>
+              @if (!p.gratuito) {
+                <label class="opcao"><input type="checkbox" name="ativo" [(ngModel)]="e.ativo" />
+                  Aceita novas liberações. Desativar não encerra as que já existem.</label>
+              }
+
+              <h3>Recursos</h3>
+              <table class="table">
+                <thead><tr><th scope="col">Recurso</th><th scope="col">Modo</th><th scope="col">Limite</th></tr></thead>
+                <tbody>
+                  @for (b of e.beneficios; track b.recurso; let i = $index) {
+                    <tr>
+                      <th scope="row">{{ b.rotulo }}<small>{{ renovacao(b.janela) }}</small></th>
+                      <td>
+                        <select class="form-select" [name]="'modo' + i" [ngModel]="b.modo" (ngModelChange)="mudarModo(i, $event)"
+                          [attr.aria-label]="'Modo de ' + b.rotulo">
+                          @for (m of modos; track m.valor) { <option [value]="m.valor">{{ m.nome }}</option> }
+                        </select>
+                      </td>
+                      <td>
+                        @if (b.modo === 'LIMITADO') {
+                          <input type="number" class="form-control" [name]="'limite' + i" [(ngModel)]="b.limite" min="1" [max]="maximo" step="1"
+                            [attr.aria-label]="'Limite de ' + b.rotulo" required />
+                        } @else { {{ limite(b.modo, b.limite, b.janela) }} }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+
+              <h3>Segmentos do banco</h3>
+              @for (s of planos.segmentos(); track s.id) {
+                <label class="opcao"><input type="checkbox" [name]="'segmento' + s.id" [ngModel]="e.segmentos.includes(s.id)"
+                  (ngModelChange)="alternarSegmento(s.id, $event)" /> {{ s.nome }}
+                  @if (s.situacao !== 'ATIVO') { <small>{{ s.situacao === 'RASCUNHO' ? 'Rascunho: ninguém vê ainda' : 'Inativo' }}</small> }
+                </label>
+              }
+
+              <div class="acoes">
+                @if (!p.gratuito) {
+                  <button type="button" class="btn btn-outline-danger" (click)="confirmar.showModal()">Excluir</button>
+                }
+                <button class="btn btn-primary" [disabled]="!edicaoValida(e)">Salvar</button>
+              </div>
+            </fieldset>
+          </form>
+        }
+        <h3>Histórico</h3>
+        @for (h of planos.historico(); track $index) {
+          <article>
+            <strong>{{ acoes[h.acao] || h.acao }}</strong> · {{ h.data | date:'dd/MM/yyyy HH:mm' }} · ADMIN #{{ h.autor }}
+            @if (h.anterior) { <small>Antes: {{ h.anterior }}</small> }
+            @if (h.posterior) { <small>Depois: {{ h.posterior }}</small> }
+          </article>
+        } @empty { <p>Nenhuma mudança registrada.</p> }
+
+        <dialog #confirmar aria-labelledby="titulo-excluir">
+          <h2 id="titulo-excluir">Excluir {{ p.nome }}?</h2>
+          <p>Só é possível excluir um plano que nunca foi liberado. Para encerrar o uso, desative-o.</p>
+          <div class="acoes">
+            <button type="button" class="btn btn-outline-secondary" (click)="confirmar.close()">Cancelar</button>
+            <button type="button" class="btn btn-danger" (click)="excluir(confirmar)">Excluir</button>
+          </div>
+        </dialog>
+      } @else {
+        <h2>Plano</h2>
+        <p>Selecione um plano para ver os limites, os segmentos e o histórico.</p>
+      }
+    </section>
+  </div>
+
+  <dialog #novo aria-labelledby="titulo-novo">
+    <form (ngSubmit)="criar(novo)">
+      <h2 id="titulo-novo">Novo plano de {{ nomePublico[planos.publico()].toLowerCase() }}</h2>
+      <p>Começa com os limites e segmentos do gratuito. Sem pagamento, ele é liberado manualmente pela ficha da conta.</p>
+      <label>Nome <input class="form-control" name="novoNome" [(ngModel)]="novoNome" maxlength="80" required /></label>
+      <label>Descrição <textarea class="form-control" rows="2" name="novaDescricao" [(ngModel)]="novaDescricao" maxlength="300"></textarea></label>
+      <div class="acoes">
+        <button type="button" class="btn btn-outline-secondary" (click)="novo.close()">Cancelar</button>
+        <button class="btn btn-primary" [disabled]="!novoNome.trim()">Criar</button>
+      </div>
+    </form>
+  </dialog>
+</div>

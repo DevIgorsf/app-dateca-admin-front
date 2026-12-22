@@ -49,7 +49,20 @@ const routes: Routes = [
         title: 'DATECA | Denúncias',
         canActivate: [adminOnly],
         loadComponent: () => import('../../features/denuncias/presentation/denuncias.component').then(m => m.DenunciasComponent),
-      },      {
+      },
+      {
+        path: 'planos',
+        title: 'DATECA | Planos',
+        canActivate: [adminOnly],
+        loadComponent: () => import('../../features/planos/presentation/planos.component').then(m => m.PlanosComponent),
+      },
+      {
+        path: 'meu-plano',
+        title: 'DATECA | Meu plano',
+        canActivate: [() => !inject(UserService).admin || inject(Router).parseUrl('/admin/planos')],
+        loadComponent: () => import('../../features/planos/presentation/meu-plano.component').then(m => m.MeuPlanoComponent),
+      },
+      {
         path: 'taxonomia',
         title: 'DATECA | Taxonomia',
         canActivate: [adminOnly],
