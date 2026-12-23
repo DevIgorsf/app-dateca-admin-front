@@ -1,87 +1,34 @@
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
+import { map } from 'rxjs';
 import { UserService } from 'src/app/service/auth/user.service';
-import { CourseService } from 'src/app/service/course/course.service';
-import { Component, OnInit, ChangeDetectionStrategy, effect, inject } from '@angular/core';
-import { ProfessorService } from 'src/app/service/professor/professor.service';
-import { QuestionService } from 'src/app/service/question/question.service';
-import { StudentService } from 'src/app/service/student/student.service';
-import { ThemeService } from 'src/app/service/theme/theme.service';
-import { QuestionResultDTO } from 'src/app/interfaces/QuestionResultaDTO';
-import { ChartConfiguration } from 'chart.js';
-import { cssToken, themedChartOptions } from 'src/app/shared/charts/chart-theme';
 
+export type Visao = 'admin' | 'professor';
+
+/**
+ * Início do painel. O professor vê o próprio painel; o administrador vê o da gestão e pode trocar para a visão do
+ * professor, com as provas que ele montou. A visão fica no endereço (?visao=professor) para o voltar do navegador.
+ */
 @Component({
-    selector: 'app-dashboard',
-    templateUrl: './dashboard.component.html',
-    styleUrls: ['./dashboard.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+  selector: 'app-dashboard',
+  templateUrl: './dashboard.component.html',
+  styleUrls: ['./dashboard.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  standalone: false,
 })
-export class DashboardComponent implements OnInit {
+export class DashboardComponent {
   readonly admin = inject(UserService).admin;
-  course: string = '0';
-  professor: string = '0';
-  question: string = '0';
-  student: string = '0';
-  questionResultDTO: QuestionResultDTO = { questoesFeitas: 0, questoesCorrect: 0 };
+  private readonly router = inject(Router);
+  private readonly rota = inject(ActivatedRoute);
+  private readonly pedida = toSignal(this.rota.queryParamMap.pipe(map(p => p.get('visao'))), { initialValue: null });
 
-  chartQuestion: ChartConfiguration<'doughnut'> = this.buildChart(0, 0);
+  readonly visao = computed<Visao>(() => !this.admin || this.pedida() === 'professor' ? 'professor' : 'admin');
 
-  private readonly theme = inject(ThemeService);
-
-  constructor(
-    private courseService: CourseService,
-    private professorService: ProfessorService,
-    private questionService: QuestionService,
-    private studentService: StudentService
-  ) {
-    // O gráfico é desenhado em <canvas>: as cores do tema são relidas a cada troca.
-    effect(() => {
-      this.theme.theme();
-      this.updateChartQuestion();
+  trocar(visao: Visao) {
+    void this.router.navigate([], {
+      relativeTo: this.rota,
+      queryParams: { visao: visao === 'professor' ? 'professor' : null },
     });
-  }
-
-  ngOnInit(): void {
-    if (!this.admin) return;
-    this.courseService.getCourseData().subscribe(data => {
-      this.course = String(data);
-    })
-    this.professorService.getProfessorData().subscribe(data => {
-      this.professor = String(data);
-    })
-    this.questionService.getQuestionData().subscribe(data => {
-      this.question = String(data);
-    })
-    this.questionService.getQuestionPorcentagem().subscribe(data => {
-      this.questionResultDTO = data;
-      this.updateChartQuestion();
-    })
-    this.studentService.getStudentData().subscribe(data => {
-      this.student = String(data);
-    })
-  }
-
-  private updateChartQuestion() {
-    const { questoesFeitas, questoesCorrect } = this.questionResultDTO;
-    this.chartQuestion = this.buildChart(questoesCorrect, questoesFeitas - questoesCorrect);
-  }
-
-  /** Monta o gráfico de rosca com as cores dos tokens CSS em vigor. */
-  private buildChart(acertos: number, erros: number): ChartConfiguration<'doughnut'> {
-    return {
-      type: 'doughnut',
-      data: {
-        labels: ['Acertos', 'Erros'],
-        datasets: [{
-          data: [acertos, erros],
-          backgroundColor: [cssToken('--app-success'), cssToken('--app-danger')],
-          borderColor: cssToken('--app-surface'),
-        }],
-      },
-      options: {
-        ...themedChartOptions<'doughnut'>('Respostas no banco de questões'),
-        cutout: '55%',
-      },
-    };
   }
 }

@@ -1,5 +1,5 @@
 import {
-  agenda, destino, FILTRO_INICIAL, filtrar, podeDuplicar, podeEditar, ProvaDoProfessor, tituloDaCopia, turmasDasProvas, vazia,
+  agenda, destino, resumo, FILTRO_INICIAL, filtrar, podeDuplicar, podeEditar, ProvaDoProfessor, tituloDaCopia, turmasDasProvas, vazia,
   versao,
 } from './provas';
 
@@ -84,5 +84,15 @@ describe('Provas do professor', () => {
     expect(tituloDaCopia('Cardiologia')).toBe('Cardiologia (cópia)');
     expect(tituloDaCopia('Cardiologia (cópia)')).toBe('Cardiologia (cópia)');
     expect(tituloDaCopia('x'.repeat(255)).length).toBe(255);
+  });
+
+  it('resume o painel só com as versões atuais', () => {
+    const r = resumo([
+      prova({ id: 'a', entregas: 4, emAndamento: 2 }),
+      prova({ id: 'b', situacao: 'Agendado' }),
+      prova({ id: 'c', situacao: 'Encerrado', entregas: 3, relatosAbertos: 1 }),
+      prova({ id: 'd', proximaVersaoId: 'c', entregas: 9, relatosAbertos: 5 }),
+    ]);
+    expect(r).toEqual({ andamento: 1, proximas: 1, entregas: 7, relatos: 1 });
   });
 });

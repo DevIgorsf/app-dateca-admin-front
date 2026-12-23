@@ -1,73 +1,34 @@
 <div class="dashboard">
-  @if (!admin) {
-    <header>
-      <h1 class="app-page__title">Área do professor</h1>
-      <p class="app-page__subtitle">Prepare avaliações e acompanhe os resultados das suas provas.</p>
-    </header>
-    <app-agenda-do-professor />
-    <nav class="dashboard__list" aria-label="Atalhos do professor">
-      <a class="app-surface p-3 text-decoration-none" routerLink="/admin/minhas-provas">
-        <strong>Minhas provas</strong><p class="mb-0">Buscar por turma, situação e versão.</p>
-      </a>
-      <a class="app-surface p-3 text-decoration-none" routerLink="/admin/montar-prova">
-        <strong>Montar prova</strong><p class="mb-0">Selecionar questões e configurar a aplicação.</p>
-      </a>
-      <a class="app-surface p-3 text-decoration-none" routerLink="/admin/questao">
-        <strong>Banco de questões</strong><p class="mb-0">Consultar questões e revisar o conteúdo.</p>
-      </a>
-      <a class="app-surface p-3 text-decoration-none" routerLink="/admin/desempenho">
-        <strong>Desempenho</strong><p class="mb-0">Acompanhar os acertos por prova e tópico.</p>
-      </a>
-    </nav>
-    <app-convites-da-conta />
-  } @else {
-  <header>
-    <h1 class="app-page__title">Dashboard</h1>
-    <p class="app-page__subtitle">Visão geral do conteúdo cadastrado e do desempenho dos alunos.</p>
-  </header>
-
-  <div class="dashboard__list">
-    <app-card
-      title="Matérias cadastradas"
-      [conteudo]="course"
-      icon="bi bi-journal-bookmark-fill"
-      accent="blue">
-    </app-card>
-
-    <app-card
-      title="Professores cadastrados"
-      [conteudo]="professor"
-      icon="bi bi-mortarboard-fill"
-      accent="green">
-    </app-card>
-
-    <app-card
-      title="Questões cadastradas"
-      [conteudo]="question"
-      icon="bi bi-list-check"
-      accent="amber">
-    </app-card>
-
-    <app-card
-      title="Alunos cadastrados"
-      [conteudo]="student"
-      icon="bi bi-person-fill"
-      accent="teal">
-    </app-card>
-  </div>
-
-  <div class="dashboard__chart">
-    <div class="dashboard__chart-item app-surface">
-      @if (questionResultDTO.questoesFeitas > 0) {
-        <canvas baseChart
-          [type]="chartQuestion.type"
-          [data]="chartQuestion.data"
-          [options]="chartQuestion.options"
-          aria-label="Proporção de acertos e erros nas questões respondidas"></canvas>
+  <header class="dashboard__cabecalho">
+    <div>
+      @if (visao() === 'admin') {
+        <h1 class="app-page__title">Dashboard</h1>
+        <p class="app-page__subtitle">Visão geral do conteúdo cadastrado e do desempenho dos alunos.</p>
       } @else {
-        <p class="dashboard__empty">Nenhuma questão respondida ainda.</p>
+        <h1 class="app-page__title">Área do professor</h1>
+        <p class="app-page__subtitle">Prepare avaliações e acompanhe os resultados das suas provas.</p>
       }
     </div>
-  </div>
+    @if (admin) {
+      <div class="dashboard__visao" role="group" aria-label="Visão do painel">
+        <button type="button" [class.atual]="visao() === 'admin'" [attr.aria-pressed]="visao() === 'admin'"
+          (click)="trocar('admin')"><i class="bi bi-shield-lock" aria-hidden="true"></i> Administração</button>
+        <button type="button" [class.atual]="visao() === 'professor'" [attr.aria-pressed]="visao() === 'professor'"
+          (click)="trocar('professor')"><i class="bi bi-mortarboard" aria-hidden="true"></i> Professor</button>
+      </div>
+    }
+  </header>
+
+  @if (visao() === 'admin') {
+    <app-painel-admin />
+  } @else {
+    @if (admin) {
+      <p class="dashboard__aviso" role="note">
+        <i class="bi bi-eye" aria-hidden="true"></i>
+        Você está vendo o painel como um professor o vê, com as provas que você montou.
+        Convites de instituição só aparecem para professores.
+      </p>
+    }
+    <app-painel-professor [previa]="admin" />
   }
 </div>

@@ -86,10 +86,10 @@ describe('Rotas do painel com as guardas e o interceptor reais', () => {
     expect(await navegar('PROFESSOR', '/admin/minha-instituicao')).toBe('/admin/dashboard');
   });
 
-  it('as próprias provas abrem para o professor e levam a administração à lista de todas', async () => {
+  it('as próprias provas abrem para o professor e para a administração, que vê o painel como o professor', async () => {
     expect(await navegar('PROFESSOR', '/admin/minhas-provas')).toBe('/admin/minhas-provas');
     TestBed.resetTestingModule();
-    expect(await navegar('ADMIN', '/admin/minhas-provas')).toBe('/admin/prova');
+    expect(await navegar('ADMIN', '/admin/minhas-provas')).toBe('/admin/minhas-provas');
   });
 
   it('aluno e visitante não entram no painel', async () => {

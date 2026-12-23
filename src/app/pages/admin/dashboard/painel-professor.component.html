@@ -1,0 +1,34 @@
+@let r = provas.resumo();
+@let pronto = !!provas.provas();
+<div class="dashboard__list">
+  <app-card title="Provas em andamento" [conteudo]="pronto ? '' + r.andamento : '–'"
+    icon="bi bi-play-circle-fill" accent="green"></app-card>
+  <app-card title="Próximas aplicações" [conteudo]="pronto ? '' + r.proximas : '–'"
+    icon="bi bi-calendar-event-fill" accent="blue"></app-card>
+  <app-card title="Entregas recebidas" [conteudo]="pronto ? '' + r.entregas : '–'"
+    icon="bi bi-inbox-fill" accent="teal"></app-card>
+  <app-card title="Relatos de alunos pendentes" [conteudo]="pronto ? '' + r.relatos : '–'"
+    icon="bi bi-chat-left-text-fill" accent="amber"></app-card>
+</div>
+
+<app-agenda-do-professor />
+
+<nav class="dashboard__list" aria-label="Atalhos do professor">
+  <a class="app-surface p-3 text-decoration-none" routerLink="/admin/minhas-provas">
+    <strong>Minhas provas</strong>
+    <p class="mb-0">Buscar por turma, situação e versão.</p>
+  </a>
+  <a class="app-surface p-3 text-decoration-none" routerLink="/admin/montar-prova">
+    <strong>Montar prova</strong><p class="mb-0">Selecionar questões e configurar a aplicação.</p>
+  </a>
+  <a class="app-surface p-3 text-decoration-none" routerLink="/admin/questao">
+    <strong>Banco de questões</strong><p class="mb-0">Consultar questões e revisar o conteúdo.</p>
+  </a>
+  <a class="app-surface p-3 text-decoration-none" routerLink="/admin/desempenho">
+    <strong>Desempenho</strong><p class="mb-0">Acompanhar os acertos por prova e tópico.</p>
+  </a>
+</nav>
+
+@if (!previa()) {
+  <app-convites-da-conta />
+}

@@ -160,7 +160,8 @@ const routes: Routes = [
       {
         path: 'minhas-provas',
         title: 'DATECA | Minhas provas',
-        canActivate: [() => !inject(UserService).admin || inject(Router).parseUrl('/admin/prova')],
+        // A administração também abre a lista, com as provas que ela mesma montou, como o professor a vê.
+        canActivate: [() => !inject(UserService).gestor || inject(Router).parseUrl('/admin/dashboard')],
         loadComponent: () => import('../../features/provas-do-professor/presentation/minhas-provas.component').then(m => m.MinhasProvasComponent),
       },
       {

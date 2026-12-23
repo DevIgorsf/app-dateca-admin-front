@@ -3,31 +3,56 @@ import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { UserService } from 'src/app/service/auth/user.service';
 
 import { DashboardComponent } from './dashboard.component';
 
 describe('DashboardComponent', () => {
   let component: DashboardComponent;
   let fixture: ComponentFixture<DashboardComponent>;
+  let http: HttpTestingController;
 
-  beforeEach(async () => {
+  async function montar(admin: boolean) {
     await TestBed.configureTestingModule({
       imports: [AdminModule],
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+        { provide: UserService, useValue: { admin, gestor: false } },
+      ],
     })
     .compileComponents();
 
     fixture = TestBed.createComponent(DashboardComponent);
     component = fixture.componentInstance;
+    http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
-  });
+  }
 
-  it('não consulta contagens administrativas sem o papel de administrador', () => {
-    TestBed.inject(HttpTestingController).expectNone(req => req.url.endsWith('/dados'));
+  const texto = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
+
+  it('professor vê o próprio painel, sem as contagens administrativas nem a troca de visão', async () => {
+    await montar(false);
+    http.expectNone(req => req.url.endsWith('/dados'));
+    http.expectOne(req => req.url.endsWith('/prova/professor'));
     expect(fixture.nativeElement.querySelector('a[href="/admin/desempenho"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('[aria-label="Visão do painel"]')).toBeNull();
+    expect(texto()).toContain('Área do professor');
   });
 
-  it('should create' , () => {
-    expect(component).toBeTruthy();
+  it('administrador abre a gestão e troca para a visão do professor com as próprias provas', async () => {
+    await montar(true);
+    expect(component.visao()).toBe('admin');
+    expect(http.match(req => req.url.endsWith('/dados')).length).toBeGreaterThan(0);
+    http.expectNone(req => req.url.endsWith('/prova/professor'));
+
+    component.trocar('professor');
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(component.visao()).toBe('professor');
+    http.expectOne(req => req.url.endsWith('/prova/professor'));
+    http.expectNone(req => req.url.includes('/convites'));
+    expect(texto()).toContain('como um professor o vê');
+    expect(fixture.nativeElement.querySelector('button[aria-pressed="true"]').textContent).toContain('Professor');
   });
 });

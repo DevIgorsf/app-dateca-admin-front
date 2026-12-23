@@ -1,0 +1,60 @@
+@use 'painel-comum';
+
+.dashboard__chart {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1.25rem;
+}
+
+.dashboard__chart-item {
+  position: relative;
+  padding: 1.25rem;
+  height: 320px;
+}
+
+.dashboard__empty {
+  color: var(--app-text-muted);
+  margin: 0;
+}
+
+.dashboard__painel {
+  padding: 1.25rem 1.5rem;
+
+  h2 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin: 0 0 .5rem;
+  }
+}
+
+.dashboard__destaque {
+  color: var(--app-text-muted);
+  margin: 0 0 .75rem;
+}
+
+.dashboard__atalhos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  li {
+    display: flex;
+    flex-direction: column;
+    gap: .15rem;
+    padding: .7rem 0;
+    border-top: 1px solid var(--app-border);
+
+    &:first-child { border-top: 0; padding-top: .25rem; }
+  }
+
+  a {
+    font-weight: 600;
+    text-decoration: none;
+    &:hover { text-decoration: underline; }
+  }
+
+  small {
+    color: var(--app-text-muted);
+    font-size: .85rem;
+  }
+}

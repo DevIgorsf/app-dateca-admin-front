@@ -2,28 +2,62 @@
   padding-bottom: 1.5rem;
 }
 
-// `auto auto auto` fixo estourava a linha em telas menores; o auto-fit acomoda
-// de 1 a 4 cards conforme a largura disponível.
-.dashboard__list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 1.25rem;
-  margin-bottom: 2rem;
+.dashboard__cabecalho {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+
+  .app-page__subtitle { margin-bottom: 0; }
 }
 
-.dashboard__chart {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 1.25rem;
+// Seletor segmentado: as duas visões lado a lado, a atual em destaque.
+.dashboard__visao {
+  display: inline-flex;
+  gap: .25rem;
+  padding: .25rem;
+  border: 1px solid var(--app-border);
+  border-radius: 999px;
+  background: var(--app-surface);
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    border: 0;
+    background: transparent;
+    color: var(--app-text-muted);
+    padding: .45rem 1rem;
+    border-radius: 999px;
+    font-size: .9rem;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background-color .15s ease, color .15s ease;
+
+    &:hover { color: var(--app-text); background: var(--app-surface-hover); }
+    &:focus-visible { outline: 2px solid var(--app-brand); outline-offset: 2px; }
+
+    &.atual {
+      background: var(--app-brand);
+      color: var(--app-brand-contrast, #fff);
+    }
+  }
 }
 
-.dashboard__chart-item {
-  position: relative;
-  padding: 1.25rem;
-  height: 320px;
-}
-
-.dashboard__empty {
+.dashboard__aviso {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .75rem 1rem;
+  margin-bottom: 1.25rem;
+  border: 1px solid var(--app-border);
+  border-left: 4px solid var(--app-brand);
+  border-radius: var(--app-radius-sm, 8px);
+  background: var(--app-surface);
   color: var(--app-text-muted);
-  margin: 0;
+
+  i { color: var(--app-brand); font-size: 1.1rem; }
 }

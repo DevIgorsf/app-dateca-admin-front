@@ -4,12 +4,14 @@ import { RouterLink } from '@angular/router';
 import { ProvasDoProfessorFachada } from '../application/provas-do-professor.fachada';
 import { destino, vazia } from '../domain/provas';
 
-/** Abertura do painel do professor: o que está em curso, o que vem e o que pede revisão. */
+/**
+ * Abertura do painel do professor: o que está em curso, o que vem e o que pede revisão. Usa a fachada da tela que
+ * a contém, para os números do painel e a agenda saírem da mesma consulta.
+ */
 @Component({
   selector: 'app-agenda-do-professor',
   imports: [DatePipe, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [ProvasDoProfessorFachada],
   template: `
     <section class="app-surface" aria-labelledby="titulo-agenda">
       <div class="cabecalho">

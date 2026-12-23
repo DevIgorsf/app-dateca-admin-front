@@ -1,0 +1,8 @@
+// `auto auto auto` fixo estourava a linha em telas menores; o auto-fit acomoda
+// de 1 a 4 cards conforme a largura disponível.
+.dashboard__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1.25rem;
+  margin-bottom: 2rem;
+}

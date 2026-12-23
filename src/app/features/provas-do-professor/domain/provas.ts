@@ -141,3 +141,22 @@ export function agenda(lista: ProvaDoProfessor[]): Agenda {
 export function vazia(a: Agenda): boolean {
   return !a.andamento.length && !a.proximas.length && !a.rascunhos.length && !a.revisar.length;
 }
+
+export interface Resumo {
+  andamento: number;
+  proximas: number;
+  entregas: number;
+  relatos: number;
+}
+
+/** Números do painel do professor, só nas versões atuais. */
+export function resumo(lista: ProvaDoProfessor[]): Resumo {
+  const atuais = lista.filter(p => p.proximaVersaoId === null);
+  const somar = (campo: 'entregas' | 'relatosAbertos') => atuais.reduce((t, p) => t + p[campo], 0);
+  return {
+    andamento: atuais.filter(p => p.situacao === 'Ativo').length,
+    proximas: atuais.filter(p => p.situacao === 'Agendado').length,
+    entregas: somar('entregas'),
+    relatos: somar('relatosAbertos'),
+  };
+}

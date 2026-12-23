@@ -1,0 +1,65 @@
+<div class="dashboard__list">
+  <app-card
+    title="Matérias cadastradas"
+    [conteudo]="course"
+    icon="bi bi-journal-bookmark-fill"
+    accent="blue">
+  </app-card>
+
+  <app-card
+    title="Professores cadastrados"
+    [conteudo]="professor"
+    icon="bi bi-mortarboard-fill"
+    accent="green">
+  </app-card>
+
+  <app-card
+    title="Questões cadastradas"
+    [conteudo]="question"
+    icon="bi bi-list-check"
+    accent="amber">
+  </app-card>
+
+  <app-card
+    title="Alunos cadastrados"
+    [conteudo]="student"
+    icon="bi bi-person-fill"
+    accent="teal">
+  </app-card>
+</div>
+
+<div class="dashboard__chart">
+  <div class="dashboard__chart-item app-surface">
+    @if (questionResultDTO.questoesFeitas > 0) {
+      <canvas baseChart
+        [type]="chartQuestion.type"
+        [data]="chartQuestion.data"
+        [options]="chartQuestion.options"
+        aria-label="Proporção de acertos e erros nas questões respondidas"></canvas>
+    } @else {
+      <p class="dashboard__empty">Nenhuma questão respondida ainda.</p>
+    }
+  </div>
+
+  <section class="dashboard__painel app-surface" aria-labelledby="titulo-gestao">
+    <h2 id="titulo-gestao">Gestão</h2>
+    @if (acerto !== null) {
+      <p class="dashboard__destaque">{{ acerto }}% de acerto em {{ questionResultDTO.questoesFeitas }}
+        {{ questionResultDTO.questoesFeitas === 1 ? 'resposta' : 'respostas' }} no banco.</p>
+    }
+    <ul class="dashboard__atalhos">
+      <li>
+        <a routerLink="/admin/denuncias">Denúncias de provas</a>
+        <small>
+          @if (denuncias === null) { Abra para conferir as denúncias. }
+          @else if (denuncias === 0) { Nenhuma denúncia aguarda decisão. }
+          @else { <strong>{{ denuncias }}</strong> {{ denuncias === 1 ? 'denúncia aguarda' : 'denúncias aguardam' }} decisão. }
+        </small>
+      </li>
+      <li><a routerLink="/admin/importacao">Importação</a><small>Trazer provas para o banco.</small></li>
+      <li><a routerLink="/admin/cobertura">Cobertura do banco</a><small>Conferir lacunas por tema.</small></li>
+      <li><a routerLink="/admin/operacao">Operação</a><small>Erros e uso nas últimas horas.</small></li>
+      <li><a routerLink="/admin/contas">Contas e suporte</a><small>Acessos, planos e senhas.</small></li>
+    </ul>
+  </section>
+</div>

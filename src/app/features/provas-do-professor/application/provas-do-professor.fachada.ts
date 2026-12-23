@@ -1,5 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { agenda, Filtro, FILTRO_INICIAL, filtrar, ProvaDoProfessor, turmasDasProvas } from '../domain/provas';
+import { agenda, Filtro, FILTRO_INICIAL, filtrar, ProvaDoProfessor, resumo, turmasDasProvas } from '../domain/provas';
 import { ProvasDoProfessorCliente } from '../infrastructure/provas-do-professor.cliente';
 import type { ResumoRascunho } from 'src/app/features/montagem/domain/montagem';
 import { MontagensCliente } from 'src/app/features/montagem/infrastructure/montagens.cliente';
@@ -19,6 +19,7 @@ export class ProvasDoProfessorFachada {
   readonly filtradas = computed(() => filtrar(this.provas() ?? [], this.filtro()));
   readonly turmas = computed(() => turmasDasProvas(this.provas() ?? []));
   readonly agenda = computed(() => agenda(this.provas() ?? []));
+  readonly resumo = computed(() => resumo(this.provas() ?? []));
 
   carregar() {
     this.ocupado.set(true);

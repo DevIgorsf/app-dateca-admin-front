@@ -5,6 +5,8 @@ import { NgModule } from '@angular/core';
 import { AsyncPipe, CommonModule, NgFor } from '@angular/common';
 import { AdminRoutingModule } from './admin-routing.module';
 import { DashboardComponent } from './dashboard/dashboard.component';
+import { PainelAdminComponent } from './dashboard/painel-admin.component';
+import { PainelProfessorComponent } from './dashboard/painel-professor.component';
 import { ProfessorsComponent } from './professors/professors.component';
 import { StudentsComponent } from './students/students.component';
 import { ProvasComponent } from './provas/provas.component';
@@ -49,6 +51,8 @@ import { AgendaDoProfessorComponent } from 'src/app/features/provas-do-professor
 @NgModule({
   declarations: [
     DashboardComponent,
+    PainelAdminComponent,
+    PainelProfessorComponent,
     ProfessorsComponent,
     StudentsComponent,
     ProvasComponent,
