@@ -107,3 +107,10 @@
   }
   &__campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .8rem; margin-bottom: 1rem; }
 }
+
+.rascunhos { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .5rem 0;
+  details { flex-basis: 100% }
+  ul { list-style: none; padding: 0; margin: .25rem 0 0 }
+  li { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap }
+  li.atual { font-weight: 600 }
+}

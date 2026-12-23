@@ -23,7 +23,7 @@ import { destino, vazia } from '../domain/provas';
       }
       @if (provas.provas()) {
         @let a = provas.agenda();
-        @if (vazia(a)) {
+        @if (vazia(a) && !provas.rascunhos().length) {
           <p class="vazio">Nada pendente. Monte uma prova para aplicá-la a uma turma.</p>
         } @else {
           @if (a.andamento.length) {
@@ -46,6 +46,13 @@ import { destino, vazia } from '../domain/provas';
             @for (p of a.revisar; track p.id) {
               <p><a routerLink="/admin/desempenho" [queryParams]="{ prova: p.id }">{{ p.titulo }}</a>
                 <small>{{ p.relatosAbertos }} {{ p.relatosAbertos === 1 ? 'relato de aluno aguarda' : 'relatos de alunos aguardam' }} parecer</small></p>
+            }
+          }
+          @if (provas.rascunhos().length) {
+            <h3>Montagens não publicadas</h3>
+            @for (r of provas.rascunhos(); track r.id) {
+              <p><a routerLink="/admin/montar-prova" [queryParams]="{ rascunho: r.id }">{{ r.titulo }}</a>
+                <small>{{ r.questoes }} {{ r.questoes === 1 ? 'questão' : 'questões' }} · salvo em {{ r.atualizadoEm | date:'dd/MM/yyyy HH:mm' }}</small></p>
             }
           }
           @if (a.rascunhos.length) {
@@ -75,5 +82,6 @@ export class AgendaDoProfessorComponent {
 
   constructor() {
     this.provas.carregar();
+    this.provas.carregarRascunhos();
   }
 }

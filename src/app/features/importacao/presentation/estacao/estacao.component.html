@@ -46,6 +46,47 @@
       } @empty {
         <small>{{ busy() ? 'Carregando…' : 'Nenhum rascunho em andamento.' }}</small>
       }
+      @if (admin) {
+        <details class="medicao" #medicao (toggle)="abrirMedicao(medicao.open)">
+          <summary>Medição das importações</summary>
+          <p>
+            A estação mede cada importação: tempo ativo, correções manuais, páginas lidas por OCR, figuras que o
+            enunciado cita mas a questão não tem e respostas do gabarito trocadas na revisão. Tempo e correções contam
+            só nas provas publicadas, por questão aprovada.
+          </p>
+          @if (falhaNaMedicao()) {
+            <p role="alert">
+              Não foi possível carregar a medição.
+              <button type="button" (click)="abrirMedicao(true, true)">Tentar de novo</button>
+            </p>
+          } @else if (!resumoDaMedicao()) {
+            <small>Carregando…</small>
+          } @else {
+            <div class="tabela">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Tipo de PDF</th><th scope="col">Importações</th><th scope="col">Publicadas</th>
+                    <th scope="col">Questões aprovadas</th><th scope="col">Minutos por questão</th>
+                    <th scope="col">Correções por questão</th><th scope="col">Figuras perdidas</th>
+                    <th scope="col">Gabaritos divergentes</th><th scope="col">Páginas com OCR</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (linha of resumoDaMedicao(); track linha.tipo) {
+                    <tr>
+                      <th scope="row">{{ rotuloDoTipo[linha.tipo] }}</th>
+                      <td>{{ linha.importacoes }}</td><td>{{ linha.publicadas }}</td><td>{{ linha.aprovadas }}</td>
+                      <td>{{ linha.minutosPorQuestao ?? '—' }}</td><td>{{ linha.correcoesPorQuestao ?? '—' }}</td>
+                      <td>{{ linha.figurasPerdidas }}</td><td>{{ linha.divergencias }}</td><td>{{ linha.paginasOcr }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </details>
+      }
     </main>
   } @else {
     <div class="rowx heading">
@@ -55,6 +96,9 @@
       <button [disabled]="busy()" aria-haspopup="dialog" (click)="organizar(organizador)">Organizar questões</button>
       <app-organizar #organizador (aplicar)="aplicarOrganizacao($event)" />
       <button (click)="add()">+ Adicionar questão</button>
+      <button [disabled]="busy() || !podeDesfazer()" (click)="desfazer()" title="Desfazer (Ctrl+Z fora dos campos)">↶ Desfazer</button>
+      <button [disabled]="busy() || !podeRefazer()" (click)="refazer()" title="Refazer (Ctrl+Shift+Z)">↷ Refazer</button>
+      <button [attr.aria-pressed]="telaCheia()" (click)="alternarTelaCheia()">{{ telaCheia() ? 'Sair da tela cheia' : 'Tela cheia' }}</button>
       <button (click)="save()">{{ provaId ? 'Salvar rascunho' : 'Salvar' }}</button>
       <button class="primary" (click)="tab = 2">Revisar prova</button>
     </div>
@@ -70,7 +114,8 @@
       }
       <span class="push">{{ completed }} / {{ draft.questions.length }} prontas</span>
     </nav>
-    <div class="desk" [class.manual]="!pdf" [class.keytab]="tab === 1" [hidden]="tab > 1">
+    <div class="desk" [class.manual]="!pdf" [class.keytab]="tab === 1" [hidden]="tab > 1"
+         [style.--largura-pdf]="larguraPdf() ? larguraPdf() + 'px' : null">
       <aside [hidden]="tab !== 0">
         @for (question of draft.questions; track question) {
           <button
@@ -86,6 +131,10 @@
       </aside>
       @if (pdf) {
         <app-documento [file]="pdf" [page]="page" (pageChange)="position($event)" (image)="attach($event)" />
+        <div #divisor class="divisor" role="separator" tabindex="0" aria-orientation="vertical"
+             aria-label="Largura do PDF. Use as setas para ajustar e Home para voltar ao padrão."
+             [attr.aria-valuenow]="larguraPdf()" (pointerdown)="arrastar($event, divisor)"
+             (keydown)="ajustarLargura($event, divisor)" (dblclick)="larguraPdf.set(null)"></div>
       }
       @if (tab === 0) {
         <section class="editor">

@@ -5,6 +5,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angul
 import { environment } from 'src/environments/environment';
 import { entrarComo, sairDaSessao } from 'src/app/testes/sessao';
 import { EstacaoComponent } from './estacao.component';
+import { EdicaoRascunho } from '../../application/edicao-rascunho';
 
 const api = environment.ApiUrl + '/importacao/provas';
 const edicao = environment.ApiUrl + '/prova/admin/p1/edicao';
@@ -29,6 +30,8 @@ describe('EstacaoComponent', () => {
 
   afterEach(() => {
     fixture.destroy();
+    // Ao sair da tela, a estação envia o que mediu. Os testes da medição conferem esse envio.
+    http.match(r => r.url.endsWith('/medicao')).forEach(r => r.flush(null));
     http.verify();
     sairDaSessao();
     sessionStorage.removeItem('dateca-pos-j1');
@@ -37,6 +40,7 @@ describe('EstacaoComponent', () => {
   /** Deixa correr as promessas entre uma resposta e a próxima requisição. */
   const passo = () => new Promise(r => setTimeout(r));
   const mostrar = async () => { await passo(); fixture.detectChanges(); };
+  const servico = () => fixture.debugElement.injector.get(EdicaoRascunho);
 
   async function criar(prova?: string, consulta = {}) {
     entrarComo('ADMIN');
@@ -85,6 +89,27 @@ describe('EstacaoComponent', () => {
     pedido.flush(rascunho());
     expect(await salvo).toBeTrue();
     expect(estacao.status()).toBe('Salvo');
+  });
+
+  it('desfaz e refaz pelo atalho fora dos campos e salva o resultado', async () => {
+    await continuar();
+    expect(estacao.podeDesfazer()).toBeFalse();
+    estacao.q.statement = 'Novo';
+    estacao.q.correctAlternativeLabel = 'B';
+    estacao.changed();
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true }));
+    expect(estacao.q.statement).toBe('Enunciado');
+    expect(estacao.q.correctAlternativeLabel).toBe('A');
+    expect(estacao.q.id).toBe('q1');
+    expect(estacao.podeRefazer()).toBeTrue();
+    expect(estacao.message()).toContain('Alteração desfeita.');
+    estacao.refazer();
+    expect(estacao.q.statement).toBe('Novo');
+    const salvo = estacao.save();
+    const pedido = http.expectOne({ method: 'PUT', url: api + '/j1/rascunho' });
+    expect(pedido.request.body.questions[0]).toEqual(jasmine.objectContaining({ id: 'q1', statement: 'Novo' }));
+    pedido.flush(rascunho());
+    expect(await salvo).toBeTrue();
   });
 
   it('salva sozinho após a pausa e reenvia o que mudou durante o salvamento', async () => {
@@ -181,6 +206,53 @@ describe('EstacaoComponent', () => {
     pedido.flush({ examId: 'e1', provaId: 'p9' });
     await fim;
     expect(navegar).toHaveBeenCalledOnceWith(['/admin/prova', 'p9'], { queryParams: {} });
+    const medicao = http.expectOne({ method: 'PUT', url: api + '/j1/medicao' });
+    expect(medicao.request.body).toEqual(jasmine.objectContaining({ questoes: 1, aprovadas: 1, comPdf: false }));
+    medicao.flush(null);
+  });
+
+  it('mede o trabalho da sessão e envia ao sair, sem repetir o que já foi enviado', async () => {
+    await continuar();
+    const agora = Date.now();
+    servico().medicao.tocar(agora - 90_000);
+    servico().medicao.tocar(agora - 30_000);
+    servico().medicao.aplicouGabarito(new Map([[1, 'A']]));
+    estacao.q.correctAlternativeLabel = 'B';
+    estacao.q.statement = 'Observe a figura abaixo.';
+    estacao.changed();
+    estacao.desfazer();
+    estacao.refazer();
+    servico().enviarMedicao();
+    const medicao = http.expectOne({ method: 'PUT', url: api + '/j1/medicao' });
+    expect(medicao.request.body).toEqual(jasmine.objectContaining({
+      correcoes: 2, questoes: 1, figurasPerdidas: 1, divergencias: 1, aprovadas: null, comPdf: false,
+    }));
+    expect(medicao.request.body.segundos).toBeGreaterThanOrEqual(60);
+    medicao.flush(null);
+    servico().enviarMedicao();
+    http.expectNone(api + '/j1/medicao');
+  });
+
+  it('mostra a medição por tipo de PDF quando a administração abre o quadro', async () => {
+    await criar();
+    http.expectOne(api).flush([resumo]);
+    await mostrar();
+    const quadro = fixture.nativeElement.querySelector('details.medicao') as HTMLDetailsElement;
+    expect(quadro).toBeTruthy();
+    estacao.abrirMedicao(true);
+    http.expectOne(environment.ApiUrl + '/importacao/medicao').flush([
+      { tipo: 'DIGITALIZADO', importacoes: 2, publicadas: 1, aprovadas: 40, minutosPorQuestao: 1.5,
+        correcoesPorQuestao: 2.3, figurasPerdidas: 3, divergencias: 1, paginasOcr: 37 },
+      { tipo: 'TEXTUAL', importacoes: 0, publicadas: 0, aprovadas: 0, minutosPorQuestao: null,
+        correcoesPorQuestao: null, figurasPerdidas: 0, divergencias: 0, paginasOcr: 0 },
+    ]);
+    await mostrar();
+    const linhas = [...quadro.querySelectorAll('tbody tr')].map(tr =>
+      [...tr.children].map(celula => celula.textContent?.trim()).join(' '));
+    expect(linhas[0]).toBe('PDF digitalizado (OCR) 2 1 40 1.5 2.3 3 1 37');
+    expect(linhas[1]).toContain('—');
+    estacao.abrirMedicao(true);
+    http.expectNone(environment.ApiUrl + '/importacao/medicao');
   });
 
   it('ADMIN só publica depois de escolher entre os segmentos', async () => {

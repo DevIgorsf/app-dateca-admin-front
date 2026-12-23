@@ -42,6 +42,7 @@ import { SegmentoDaProvaComponent } from 'src/app/features/segmentos/presentatio
 import { GabaritoConferidoComponent } from 'src/app/features/cobertura/presentation/gabarito-conferido.component';
 import { ConvitesDaContaComponent } from 'src/app/features/instituicoes/presentation/convites-da-conta.component';
 import { SinoDeAvisosComponent } from 'src/app/features/avisos/presentation/sino-de-avisos.component';
+import { ModelosDeProvaComponent } from 'src/app/features/montagem/presentation/modelos-de-prova.component';
 import { AgendaDoProfessorComponent } from 'src/app/features/provas-do-professor/presentation/agenda-do-professor.component';
 
 
@@ -68,7 +69,7 @@ import { AgendaDoProfessorComponent } from 'src/app/features/provas-do-professor
     ProfileComponent,
   ],
   imports: [EditorialComponent, ExportarComponent,
-    ProvaRelatorioComponent, SegmentoDaProvaComponent, GabaritoConferidoComponent, RascunhosProfessoresComponent, ConvitesDaContaComponent, SinoDeAvisosComponent, AgendaDoProfessorComponent,
+    ProvaRelatorioComponent, SegmentoDaProvaComponent, GabaritoConferidoComponent, RascunhosProfessoresComponent, ConvitesDaContaComponent, SinoDeAvisosComponent, AgendaDoProfessorComponent, ModelosDeProvaComponent,
     CommonModule,
     AdminRoutingModule,
     FormsModule,

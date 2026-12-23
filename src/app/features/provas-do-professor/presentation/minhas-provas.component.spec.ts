@@ -9,6 +9,7 @@ import { AgendaDoProfessorComponent } from './agenda-do-professor.component';
 import { MinhasProvasComponent } from './minhas-provas.component';
 
 const API = environment.ApiUrl + '/prova/professor';
+const RASCUNHOS = environment.ApiUrl + '/prova/montagens/rascunhos';
 const texto = (el: Element) => (el.textContent ?? '').replace(/\s+/g, ' ').trim();
 
 describe('Minhas provas do professor', () => {
@@ -23,10 +24,11 @@ describe('Minhas provas do professor', () => {
 
   afterEach(() => http.verify());
 
-  function abrir<T>(componente: Type<T>, lista: ReturnType<typeof prova>[]) {
+  function abrir<T>(componente: Type<T>, lista: ReturnType<typeof prova>[], rascunhos: unknown[] = []) {
     const fixture = TestBed.createComponent(componente);
     fixture.detectChanges();
     http.expectOne(API).flush(lista);
+    http.match(RASCUNHOS).forEach(r => r.flush(rascunhos));
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
@@ -98,6 +100,15 @@ describe('Minhas provas do professor', () => {
     expect(texto(tela)).toContain('2 respondendo agora');
     expect(texto(tela)).toContain('abre em 05/01/2027');
     expect(texto(tela)).toContain('2 relatos de alunos aguardam parecer');
+  });
+
+  it('a agenda leva de volta às montagens salvas como rascunho', () => {
+    const tela = abrir(AgendaDoProfessorComponent, [prova({ situacao: 'Encerrado' })],
+      [{ id: 'r1', titulo: 'Cardio', questoes: 3, destino: '', atualizadoEm: '2026-12-22T13:05:00' }]);
+    expect(tela.querySelector('.vazio')).toBeNull();
+    expect([...tela.querySelectorAll('h3')].map(texto)).toEqual(['Montagens não publicadas']);
+    expect(tela.querySelector('a[href="/admin/montar-prova?rascunho=r1"]')?.textContent).toBe('Cardio');
+    expect(texto(tela)).toContain('3 questões · salvo em 22/12/2026 13:05');
   });
 
   it('a agenda sem pendências convida a montar uma prova', () => {

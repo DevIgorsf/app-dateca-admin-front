@@ -3,6 +3,8 @@ import { inject, Injectable, OnDestroy, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { comparar } from '../domain/comparacao';
 import { conferir, Conferencia, QuestaoRevisao, Rascunho } from '../domain/conferencia';
+import { HistoricoDoRascunho } from '../domain/historico';
+import { MedicaoDaEstacao, ResumoDeMedicao } from '../domain/medicao';
 import type { ExamDraftReviewView, ResultadoPublicacao, ResumoRascunho } from '../domain/importacao';
 import { BancoQuestoesCliente } from '../infrastructure/banco-questoes.cliente';
 import { EdicaoProvaCliente } from '../infrastructure/edicao-prova.cliente';
@@ -12,6 +14,8 @@ import { SegmentosCliente } from '../../segmentos/infrastructure/segmentos.clien
 import type { OrigemRascunho } from '../infrastructure/origem-rascunho';
 
 const PAUSA_PARA_SALVAR_MS = 1000;
+/** Digitação contínua vira um passo só do desfazer. */
+const PAUSA_PARA_PASSO_MS = 500;
 
 /**
  * Rascunho aberto na estação: carregamento, salvamento automático, figuras e publicação.
@@ -43,6 +47,15 @@ export class EdicaoRascunho implements OnDestroy {
   private sujo = false;
   private espera?: ReturnType<typeof setTimeout>;
   private emCurso?: Promise<boolean>;
+  private historico = new HistoricoDoRascunho();
+  private esperaPasso?: ReturnType<typeof setTimeout>;
+  readonly podeDesfazer = signal(false);
+  readonly podeRefazer = signal(false);
+  /** Trabalho desta sessão. Só a importação é medida; a edição de prova publicada fica de fora. */
+  readonly medicao = new MedicaoDaEstacao();
+  private medindo = false;
+  readonly resumoDaMedicao = signal<ResumoDeMedicao[] | null>(null);
+  readonly falhaNaMedicao = signal(false);
 
   get comparacao() {
     if (!this.publicada || !this.draft) return undefined;
@@ -106,6 +119,11 @@ export class EdicaoRascunho implements OnDestroy {
     this.ocupado.set(true);
     try {
       this.draft = await carregar();
+      this.medindo = !this.provaId;
+      this.medicao.reiniciar();
+      this.historico = new HistoricoDoRascunho();
+      this.historico.iniciar(this.draft);
+      this.atualizarHistorico();
       this.invalidar();
       this.sujo = false;
       this.situacao.set('Salvo');
@@ -137,6 +155,47 @@ export class EdicaoRascunho implements OnDestroy {
 
   /** Registra uma edição e agenda o salvamento. */
   alterado() {
+    this.medicao.tocar();
+    clearTimeout(this.esperaPasso);
+    this.esperaPasso = setTimeout(() => this.registrarPasso(), PAUSA_PARA_PASSO_MS);
+    this.podeDesfazer.set(true);
+    this.agendarSalvamento();
+  }
+
+  private registrarPasso() {
+    clearTimeout(this.esperaPasso);
+    if (this.draft && this.historico.registrar(this.draft)) this.medicao.corrigiu();
+    this.atualizarHistorico();
+  }
+
+  private atualizarHistorico() {
+    this.podeDesfazer.set(this.historico.podeDesfazer);
+    this.podeRefazer.set(this.historico.podeRefazer);
+  }
+
+  /** Volta o texto, o gabarito, a ordem e os dados ao passo anterior. As figuras não mudam. */
+  desfazer(): boolean {
+    return this.voltar(() => this.historico.desfazer(this.draft!));
+  }
+
+  refazer(): boolean {
+    return this.voltar(() => this.historico.refazer(this.draft!));
+  }
+
+  private voltar(passo: () => boolean): boolean {
+    clearTimeout(this.esperaPasso);
+    if (!this.draft || !passo()) {
+      this.atualizarHistorico();
+      return false;
+    }
+    this.atualizarHistorico();
+    this.medicao.tocar();
+    this.medicao.corrigiu();
+    this.agendarSalvamento();
+    return true;
+  }
+
+  private agendarSalvamento() {
     this.invalidar();
     this.sujo = true;
     this.situacao.set('Alterações pendentes');
@@ -201,6 +260,8 @@ export class EdicaoRascunho implements OnDestroy {
     const anteriores = new Set(q.images.map(img => img.id));
     const salvo = await firstValueFrom(this.origem!.anexar(q.id, png, letra));
     q.images.push(...salvo.questions.find(x => x.id === q.id)!.images.filter(img => !anteriores.has(img.id)));
+    this.medicao.anexou();
+    this.medicao.tocar();
     this.invalidar();
   }
 
@@ -220,11 +281,34 @@ export class EdicaoRascunho implements OnDestroy {
   }
 
   /** Publica o rascunho salvo. Na edição de uma prova, cria a versão seguinte. */
-  publicar(paraAlunos: boolean): Promise<ResultadoPublicacao> {
-    return firstValueFrom(this.origem!.publicar(comando(this.draft!), paraAlunos));
+  async publicar(paraAlunos: boolean): Promise<ResultadoPublicacao> {
+    const resultado = await firstValueFrom(this.origem!.publicar(comando(this.draft!), paraAlunos));
+    this.enviarMedicao(this.draft!.questions.filter(q => !q.annulled).length);
+    return resultado;
+  }
+
+  /**
+   * Envia o que a sessão mediu, sem esperar a resposta: a medição nunca atrasa nem impede o trabalho. Na publicação,
+   * `aprovadas` leva as questões que seguiram para o banco.
+   */
+  enviarMedicao(aprovadas: number | null = null) {
+    const draft = this.draft;
+    if (!this.medindo || !draft || (!this.medicao.pendente && aprovadas === null)) return;
+    const envio = this.medicao.retirar(draft.questions, !!this.pdf, aprovadas);
+    this.importacao.medir(draft.importJobId, envio).subscribe({ error: () => this.medicao.devolver(envio) });
+  }
+
+  async carregarMedicao() {
+    this.falhaNaMedicao.set(false);
+    try {
+      this.resumoDaMedicao.set(await firstValueFrom(this.importacao.resumoDaMedicao()));
+    } catch {
+      this.falhaNaMedicao.set(true);
+    }
   }
 
   fechar() {
+    this.enviarMedicao();
     this.liberar();
     this.draft = undefined;
     this.pdf = undefined;
@@ -232,7 +316,9 @@ export class EdicaoRascunho implements OnDestroy {
 
   ngOnDestroy() {
     this.encerrada = true;
+    this.enviarMedicao();
     clearTimeout(this.espera);
+    clearTimeout(this.esperaPasso);
     this.liberar();
   }
 

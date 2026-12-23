@@ -8,6 +8,7 @@ import {
   ResumoRascunho,
   UpdateExamDraftCommand,
 } from '../domain/importacao';
+import type { EnvioDeMedicao, ResumoDeMedicao } from '../domain/medicao';
 import { formularioDaFigura, OrigemRascunho } from './origem-rascunho';
 
 const API = environment.ApiUrl;
@@ -60,5 +61,13 @@ export class ImportacaoCliente {
    */
   getDraftImageBlob(jobId: string, imageId: string): Observable<Blob> {
     return this.http.get(`${API}/importacao/provas/${jobId}/rascunho/imagens/${imageId}`, { responseType: 'blob' });
+  }
+
+  medir(jobId: string, envio: EnvioDeMedicao): Observable<void> {
+    return this.http.put<void>(`${API}/importacao/provas/${jobId}/medicao`, envio);
+  }
+
+  resumoDaMedicao(): Observable<ResumoDeMedicao[]> {
+    return this.http.get<ResumoDeMedicao[]>(`${API}/importacao/medicao`);
   }
 }

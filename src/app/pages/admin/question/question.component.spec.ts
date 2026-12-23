@@ -2,15 +2,27 @@ import { provideHttpClient } from '@angular/common/http';
 import { EditorialComponent } from './editorial.component';
 import { TurmasService } from '../turmas/turmas.service';
 import { ExportarComponent } from 'src/app/shared/exportacao/exportar.component';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { MatPaginatorModule } from '@angular/material/paginator';
 import { MatSortModule } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideRouter, RouterLink } from '@angular/router';
+import { provideRouter, Router, RouterLink } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { ProvasDoProfessorCliente } from 'src/app/features/provas-do-professor/infrastructure/provas-do-professor.cliente';
 import { Composicao } from 'src/app/features/provas-do-professor/domain/provas';
+import { MontagensCliente } from 'src/app/features/montagem/infrastructure/montagens.cliente';
+import { ModelosDeProvaComponent } from 'src/app/features/montagem/presentation/modelos-de-prova.component';
+import type { RascunhoDeMontagem } from 'src/app/features/montagem/domain/montagem';
+
+function montagensFalsas() {
+  const m = jasmine.createSpyObj<MontagensCliente>('MontagensCliente',
+    ['rascunhos', 'rascunho', 'criarRascunho', 'salvarRascunho', 'excluirRascunho', 'modelos', 'sortear', 'assuntos']);
+  m.rascunhos.and.returnValue(of([]));
+  m.modelos.and.returnValue(of([]));
+  m.excluirRascunho.and.returnValue(of(undefined));
+  return m;
+}
 import { BehaviorSubject, of, throwError } from 'rxjs';
 import { QuestaoBanco } from 'src/app/interfaces/banco-questoes';
 import { NotificationService } from 'src/app/service/notification.service';
@@ -44,8 +56,10 @@ describe('QuestionComponent', () => {
   let turmas: jasmine.SpyObj<TurmasService>;
   let toastr: jasmine.SpyObj<NotificationService>;
   let usuario: BehaviorSubject<{ role: string }>;
+  let montagens: jasmine.SpyObj<MontagensCliente>;
 
   beforeEach(async () => {
+    montagens = montagensFalsas();
     service = jasmine.createSpyObj<QuestionService>('QuestionService', ['getBanco', 'excluir', 'publicarProva']);
     service.getBanco.and.returnValue(of({
       content: BANCO.slice(0, 10), totalElements: 12, number: 0, size: 10,
@@ -58,9 +72,11 @@ describe('QuestionComponent', () => {
 
     await TestBed.configureTestingModule({
       declarations: [QuestionComponent],
-      imports: [EditorialComponent, ExportarComponent, MatTableModule, MatSortModule, MatPaginatorModule, RouterLink],
+      imports: [EditorialComponent, ExportarComponent, MatTableModule, MatSortModule, MatPaginatorModule, RouterLink,
+        ModelosDeProvaComponent],
       providers: [
         provideRouter([]), provideHttpClient(),
+        { provide: MontagensCliente, useValue: montagens },
         { provide: TurmasService, useValue: turmas },
         { provide: UserService, useValue: { retornaUsuario: () => usuario } },
         provideNoopAnimations(),
@@ -183,6 +199,83 @@ describe('QuestionComponent', () => {
     expect(component.turmaPublicada()).toBe('t1');
   });
 
+  function preencher(titulo: string) {
+    fixture.detectChanges();
+    const form: HTMLFormElement = fixture.nativeElement.querySelector('.montagem form');
+    form.querySelector<HTMLInputElement>('[name=titulo]')!.value = titulo;
+    form.querySelector<HTMLInputElement>('[name=disciplina]')!.value = 'Redes';
+    return form;
+  }
+
+  function salvo(id: string, dados: RascunhoDeMontagem['dados']): RascunhoDeMontagem {
+    return { id, dados, atualizadoEm: '2026-12-23T10:32:00' };
+  }
+
+  it('salva a montagem como rascunho no servidor e marca o endereço para voltar depois', async () => {
+    const router = TestBed.inject(Router);
+    spyOn(router, 'navigate').and.resolveTo(true);
+    component.montando.set(true);
+    component.alternar(BANCO[2]);
+    component.alternar(BANCO[0]);
+    preencher('Prova de BD');
+    montagens.criarRascunho.and.callFake(dados => of(salvo('r1', dados)));
+    await component.salvarRascunho();
+    const enviado = montagens.criarRascunho.calls.mostRecent().args[0];
+    expect(enviado).toEqual(jasmine.objectContaining({ titulo: 'Prova de BD', disciplina: 'Redes', dificuldade: 'Médio',
+      embaralhar: true, gabaritoAoFinal: false, destino: '', duracaoMinutos: null }));
+    expect(enviado.questoes.map(x => [x.origem, x.id])).toEqual([['PROVA', 'p0'], ['AVULSA', '1']]);
+    expect(component.rascunhoId()).toBe('r1');
+    expect(component.estadoRascunho()).toMatch(/^Rascunho salvo às \d\d:\d\d\.$/);
+    expect(router.navigate).toHaveBeenCalledWith([], jasmine.objectContaining({
+      queryParams: { rascunho: 'r1', duplicar: null }, replaceUrl: true }));
+    expect(montagens.rascunhos).toHaveBeenCalledTimes(2);
+  });
+
+  it('depois do primeiro salvamento, salva sozinho após uma pausa', fakeAsync(() => {
+    spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    component.montando.set(true);
+    component.rascunhoId.set('r1');
+    preencher('Prova');
+    montagens.salvarRascunho.and.callFake((id, dados) => of(salvo(id, dados)));
+    component.alternar(BANCO[1]);
+    component.alternar(BANCO[0]);
+    expect(component.estadoRascunho()).toBe('Alterações não salvas…');
+    tick(1000);
+    expect(montagens.salvarRascunho).not.toHaveBeenCalled();
+    tick(600);
+    expect(montagens.salvarRascunho).toHaveBeenCalledTimes(1);
+    expect(montagens.salvarRascunho.calls.mostRecent().args[1].questoes.map(x => x.id)).toEqual(['2', '1']);
+  }));
+
+  it('não salva rascunho vazio e explica o que falta', async () => {
+    component.montando.set(true);
+    preencher('');
+    await component.salvarRascunho();
+    expect(montagens.criarRascunho).not.toHaveBeenCalled();
+    expect(component.estadoRascunho()).toBe('Escolha questões ou dê um título antes de salvar o rascunho.');
+  });
+
+  it('publicar a partir do rascunho apaga o rascunho', () => {
+    spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    component.montando.set(true);
+    component.rascunhoId.set('r1');
+    component.alternar(BANCO[0]);
+    const form = preencher('P1');
+    component.escolher('todos');
+    fixture.detectChanges();
+    service.publicarProva.and.returnValue(of({ id: 'p1', titulo: 'P1', totalQuestoes: 1 }));
+    component.publicar(form);
+    expect(montagens.excluirRascunho).toHaveBeenCalledWith('r1');
+    expect(component.rascunhoId()).toBeNull();
+  });
+
+  it('o modelo sorteado substitui a seleção', () => {
+    component.alternar(BANCO[0]);
+    component.aplicarModelo({ modelo: 'Básico', faltas: [], questoes: [
+      { id: 'q9', origem: 'PROVA', numero: 3, provaId: 'p', tituloProva: 'Banco', enunciado: 'E', materia: 'Redes' }] });
+    expect(component.selecionadas().map(x => x.id)).toEqual(['q9']);
+  });
+
   it('lista as matérias sem repetir, em ordem alfabética', () => {
     expect(component.materias()).toEqual(['Algoritmos', 'Banco de dados', 'Redes']);
   });
@@ -216,7 +309,10 @@ describe('QuestionComponent duplicando uma prova', () => {
       tituloProva: 'Cardiologia', enunciado: 'Pergunta ' + (i + 1), materia: 'Clínica' })),
   };
 
-  async function abrir(resposta: ReturnType<ProvasDoProfessorCliente['composicao']>) {
+  let montagens: jasmine.SpyObj<MontagensCliente>;
+
+  async function abrir(resposta: ReturnType<ProvasDoProfessorCliente['composicao']>, url = '/montar-prova?duplicar=p9') {
+    montagens ??= montagensFalsas();
     const service = jasmine.createSpyObj<QuestionService>('QuestionService', ['getBanco', 'excluir', 'publicarProva']);
     service.getBanco.and.returnValue(of({ content: [], totalElements: 0, number: 0, size: 10, materias: [], totalQuestoes: 0 }));
     const turmas = jasmine.createSpyObj<TurmasService>('TurmasService', ['listar', 'detalhe', 'aplicar']);
@@ -225,7 +321,7 @@ describe('QuestionComponent duplicando uma prova', () => {
     provas.composicao.and.returnValue(resposta);
     await TestBed.configureTestingModule({
       declarations: [QuestionComponent],
-      imports: [EditorialComponent, ExportarComponent, MatTableModule, MatSortModule, MatPaginatorModule, RouterLink],
+      imports: [EditorialComponent, ExportarComponent, MatTableModule, MatSortModule, MatPaginatorModule, RouterLink, ModelosDeProvaComponent],
       providers: [
         provideRouter([{ path: 'montar-prova', component: QuestionComponent, data: { montar: true } }]),
         provideHttpClient(), provideNoopAnimations(),
@@ -234,12 +330,13 @@ describe('QuestionComponent duplicando uma prova', () => {
         { provide: QuestionService, useValue: service },
         { provide: NotificationService, useValue: jasmine.createSpyObj('NotificationService', ['success', 'error']) },
         { provide: ProvasDoProfessorCliente, useValue: provas },
+        { provide: MontagensCliente, useValue: montagens },
       ],
     }).compileComponents();
     const harness = await RouterTestingHarness.create();
-    const component = await harness.navigateByUrl('/montar-prova?duplicar=p9', QuestionComponent);
+    const component = await harness.navigateByUrl(url, QuestionComponent);
     harness.detectChanges();
-    expect(provas.composicao).toHaveBeenCalledWith('p9');
+    if (url.includes('duplicar')) expect(provas.composicao).toHaveBeenCalledWith('p9');
     return { component, tela: harness.routeNativeElement as HTMLElement, service };
   }
 
@@ -256,6 +353,27 @@ describe('QuestionComponent duplicando uma prova', () => {
     expect(campo('modo').checked).toBeTrue();
     expect(campo('abertura').value).toBe('');
     expect(tela.textContent).toContain('A prova original não muda.');
+  });
+
+  it('reabre o rascunho do endereço depois de recarregar a página', async () => {
+    montagens = montagensFalsas();
+    montagens.rascunho.and.returnValue(of({ id: 'r1', atualizadoEm: '2026-12-23T10:00:00', dados: {
+      titulo: 'Cardio', disciplina: 'Clínica', dificuldade: 'Fácil', abertura: '2030-01-10', encerramento: '2030-01-20',
+      duracaoMinutos: 45, embaralhar: false, gabaritoAoFinal: false, destino: 'todos',
+      questoes: [{ id: 'q1', origem: 'PROVA', numero: 1, provaId: 'p', tituloProva: 'Banco', enunciado: 'Primeira', materia: 'Clínica' }],
+    } }));
+    const { component, tela } = await abrir(of(COMPOSICAO), '/montar-prova?rascunho=r1');
+    expect(montagens.rascunho).toHaveBeenCalledWith('r1');
+    expect(component.rascunhoId()).toBe('r1');
+    expect(component.selecionadas().map(q => q.enunciado)).toEqual(['Primeira']);
+    expect(component.destino()).toBe('todos');
+    const campo = (nome: string) => tela.querySelector<HTMLInputElement>(`.montagem [name=${nome}]`)!;
+    expect(campo('titulo').value).toBe('Cardio');
+    expect(campo('abertura').value).toBe('2030-01-10');
+    expect(campo('fim').value).toBe('2030-01-20');
+    expect(campo('duracao').value).toBe('45');
+    expect(campo('embaralhar').checked).toBeFalse();
+    expect(tela.textContent).toContain('As alterações são salvas automaticamente.');
   });
 
   it('explica quando a prova não pode ser duplicada', async () => {

@@ -1,4 +1,4 @@
-import { Component, HostListener, OnDestroy, ViewChild, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, ViewChild, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -12,12 +12,27 @@ import type { } from '../../domain/importacao';
 import { baixar, xlsx } from 'src/app/shared/exportacao/planilha';
 import { lerArquivo } from '../../infrastructure/arquivos';
 import { limparMargens, LeitorOcr } from '../../infrastructure/leitura-pdf';
+import { ROTULO_DO_TIPO } from '../../domain/medicao';
 import { OrganizarComponent } from './organizar.component';
 import { TextoBaseComponent } from './texto-base.component';
 import { ConferenciaComponent } from './conferencia.component';
 import { buscarFiguras, FiguraPdf } from '../../infrastructure/figuras';
 import { DocumentoComponent } from './documento.component';
 import { prepararPaginas, separarGabarito, separarQuestao, separarQuestoes } from '../../domain/extracao';
+
+const CHAVE_LARGURA = 'dateca-estacao-largura-pdf';
+const LARGURA_MINIMA_PDF = 240;
+const LARGURA_MINIMA_EDITOR = 320;
+
+function lerLargura(): number | null {
+  const valor = Number(localStorage.getItem(CHAVE_LARGURA));
+  return Number.isFinite(valor) && valor >= LARGURA_MINIMA_PDF ? valor : null;
+}
+
+function guardarLargura(largura: number | null) {
+  if (largura === null) localStorage.removeItem(CHAVE_LARGURA);
+  else localStorage.setItem(CHAVE_LARGURA, String(largura));
+}
 
 type Sugestao = FiguraPdf & {
   url: string;
@@ -52,6 +67,15 @@ export class EstacaoComponent implements OnDestroy {
   readonly busy = this.edicao.ocupado;
   readonly status = this.edicao.situacao;
   readonly images = this.edicao.imagens;
+  readonly podeDesfazer = this.edicao.podeDesfazer;
+  readonly podeRefazer = this.edicao.podeRefazer;
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  readonly telaCheia = signal(false);
+  readonly resumoDaMedicao = this.edicao.resumoDaMedicao;
+  readonly falhaNaMedicao = this.edicao.falhaNaMedicao;
+  readonly rotuloDoTipo = ROTULO_DO_TIPO;
+  /** Largura do PDF em pixels, arrastada no divisor; nula segue a proporção padrão. */
+  readonly larguraPdf = signal<number | null>(lerLargura());
   file?: File;
   title = '';
   tab = 0;
@@ -155,6 +179,7 @@ export class EstacaoComponent implements OnDestroy {
       sessionStorage.setItem('dateca-pos-' + this.draft.importJobId, [this.index, page].join(','));
   }
   select(index: number) {
+    this.edicao.medicao.tocar();
     this.index = index;
     this.tab = 0;
     this.paste = null;
@@ -182,12 +207,21 @@ export class EstacaoComponent implements OnDestroy {
   }
   @HostListener('document:keydown', ['$event'])
   atalho(event: KeyboardEvent) {
+    if (this.draft) this.edicao.medicao.tocar();
     if (!this.draft || this.busy() || event.isComposing || event.defaultPrevented ||
         document.querySelector('dialog[open], .cdk-overlay-pane') || this.paste !== null) return;
     const tecla = event.key.toLowerCase();
     if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && tecla === 's') {
       event.preventDefault();
       void this.save();
+      return;
+    }
+    // Dentro de um campo de texto, Ctrl+Z continua sendo o desfazer do próprio navegador.
+    const campo = (event.target as HTMLElement | null)?.closest?.('input, textarea, select, [contenteditable]');
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && !campo && (tecla === 'z' || tecla === 'y')) {
+      event.preventDefault();
+      if (tecla === 'y' || event.shiftKey) this.refazer();
+      else this.desfazer();
       return;
     }
     if (!event.altKey || event.shiftKey || event.ctrlKey || event.metaKey ||
@@ -398,6 +432,7 @@ export class EstacaoComponent implements OnDestroy {
           texto = await leitor.reconhecer(await viewer.pdf.getPage(n), this.duasColunas);
           if (versao !== this.versaoLeitura) return;
           this.paginasOcr.push(n);
+          this.edicao.medicao.leuComOcr();
         }
         paginas.push(texto);
         if (versao !== this.versaoLeitura) return;
@@ -514,6 +549,7 @@ export class EstacaoComponent implements OnDestroy {
       return;
     }
     if (!confirm('Aplicar ' + map.size + ' respostas e substituir os gabaritos desses números?')) return;
+    this.edicao.medicao.aplicouGabarito(map);
     for (const [n, l] of map)
       this.answer(
         qs.find((q) => q.number === n)!,
@@ -524,6 +560,72 @@ export class EstacaoComponent implements OnDestroy {
   }
   changed() {
     this.edicao.alterado();
+  }
+  desfazer() {
+    if (this.busy() || !this.edicao.desfazer()) return;
+    this.depoisDeVoltar('Alteração desfeita.');
+  }
+  refazer() {
+    if (this.busy() || !this.edicao.refazer()) return;
+    this.depoisDeVoltar('Alteração refeita.');
+  }
+  private depoisDeVoltar(aviso: string) {
+    const questoes = this.draft!.questions;
+    if (!questoes.length) this.add();
+    this.index = Math.min(this.index, this.draft!.questions.length - 1);
+    this.paste = null;
+    this.message.set(aviso + ' As figuras anexadas não entram no desfazer.');
+  }
+
+  async alternarTelaCheia() {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await this.host.nativeElement.requestFullscreen();
+    } catch {
+      this.message.set('O navegador não permitiu a tela cheia.');
+    }
+  }
+  @HostListener('document:fullscreenchange')
+  mudouTelaCheia() {
+    this.telaCheia.set(document.fullscreenElement === this.host.nativeElement);
+  }
+
+  /** Arrasta o divisor entre o PDF e o editor. A largura fica guardada neste navegador. */
+  arrastar(inicio: PointerEvent, divisor: HTMLElement) {
+    const mesa = divisor.parentElement!;
+    const documento = divisor.previousElementSibling as HTMLElement;
+    divisor.setPointerCapture?.(inicio.pointerId);
+    const mover = (e: PointerEvent) => this.definirLargura(e.clientX - documento.getBoundingClientRect().left, mesa);
+    const soltar = () => {
+      divisor.removeEventListener('pointermove', mover);
+      divisor.removeEventListener('pointerup', soltar);
+      divisor.removeEventListener('pointercancel', soltar);
+      guardarLargura(this.larguraPdf());
+    };
+    divisor.addEventListener('pointermove', mover);
+    divisor.addEventListener('pointerup', soltar);
+    divisor.addEventListener('pointercancel', soltar);
+  }
+  ajustarLargura(evento: KeyboardEvent, divisor: HTMLElement) {
+    const mesa = divisor.parentElement!;
+    const documento = divisor.previousElementSibling as HTMLElement;
+    const atual = this.larguraPdf() ?? documento.getBoundingClientRect().width;
+    if (evento.key === 'ArrowLeft' || evento.key === 'ArrowRight') {
+      evento.preventDefault();
+      this.definirLargura(atual + (evento.key === 'ArrowLeft' ? -40 : 40), mesa);
+    } else if (evento.key === 'Home') {
+      evento.preventDefault();
+      this.larguraPdf.set(null);
+    } else return;
+    guardarLargura(this.larguraPdf());
+  }
+  private definirLargura(largura: number, mesa: HTMLElement) {
+    const maximo = mesa.getBoundingClientRect().width - LARGURA_MINIMA_EDITOR - 90;
+    this.larguraPdf.set(Math.round(Math.max(LARGURA_MINIMA_PDF, Math.min(largura, maximo))));
+  }
+  /** A medição só carrega quando a administração abre o quadro. */
+  abrirMedicao(aberta: boolean, deNovo = false) {
+    if (aberta && (deNovo || !this.resumoDaMedicao())) void this.edicao.carregarMedicao();
   }
   carregarSegmentos() {
     return this.edicao.carregarSegmentos();

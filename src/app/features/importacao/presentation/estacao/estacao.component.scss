@@ -180,6 +180,42 @@ small {
   margin: auto;
   padding: 28px 18px;
 }
+.medicao {
+  margin-top: 30px;
+  padding: 14px 18px;
+  border: 1px solid #dae2ed;
+  border-radius: 10px;
+  summary {
+    font-weight: 600;
+    cursor: pointer;
+  }
+  p {
+    color: #516580;
+    font-size: 14px;
+  }
+  .tabela {
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th,
+  td {
+    padding: 6px 8px;
+    border-bottom: 1px solid #e6ebf2;
+    text-align: right;
+  }
+  th:first-child {
+    text-align: left;
+  }
+  thead th {
+    color: #516580;
+    font-weight: 500;
+    vertical-align: bottom;
+  }
+}
 .panel {
   padding: 22px;
   background: #f7f9fc;
@@ -274,7 +310,28 @@ nav button.active {
 }
 .desk {
   display: grid;
-  grid-template-columns: 76px 1.15fr 1fr;
+  grid-template-columns: 76px var(--largura-pdf, minmax(0, 1.15fr)) 10px minmax(320px, 1fr);
+}
+.divisor {
+  cursor: col-resize;
+  touch-action: none;
+  background: linear-gradient(to right, transparent 4px, #dbe2ec 4px, #dbe2ec 6px, transparent 6px);
+}
+.divisor:hover,
+.divisor:focus-visible {
+  background: linear-gradient(to right, transparent 3px, #368bfa 3px, #368bfa 7px, transparent 7px);
+  outline: none;
+}
+:host:fullscreen {
+  display: block;
+  overflow: auto;
+  background: var(--app-bg, #fff);
+  padding: 8px 12px;
+}
+:host:fullscreen aside,
+:host:fullscreen .editor,
+:host:fullscreen .keys {
+  max-height: calc(100vh - 150px);
 }
 .desk.manual {
   grid-template-columns: 76px 1fr;
@@ -282,7 +339,7 @@ nav button.active {
   margin: auto;
 }
 .desk.keytab {
-  grid-template-columns: 1.15fr 1fr;
+  grid-template-columns: var(--largura-pdf, minmax(0, 1.15fr)) 10px minmax(320px, 1fr);
 }
 .desk.manual.keytab {
   display: block;
@@ -370,6 +427,9 @@ img {
   .desk.manual,
   .desk.keytab {
     display: block;
+  }
+  .divisor {
+    display: none;
   }
   .editor,
   .keys {

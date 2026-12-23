@@ -1,8 +1,8 @@
 import { questoes as planilha } from 'src/app/shared/exportacao/dados';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { UserService } from 'src/app/service/auth/user.service';
-import { Component, computed, inject, signal, ViewChild } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { Component, computed, DestroyRef, ElementRef, inject, signal, ViewChild } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MatPaginator } from '@angular/material/paginator';
 import { TabelaPaginada } from 'src/app/shared/tabela-paginada';
 import { Dificuldade, QuestaoBanco } from 'src/app/interfaces/banco-questoes';
@@ -11,9 +11,15 @@ import { NotificationService } from 'src/app/service/notification.service';
 import { TurmasService, Detalhe, Turma } from '../turmas/turmas.service';
 import { BancoPagina, Montagem, QuestionService } from 'src/app/service/question/question.service';
 import { Composicao, tituloDaCopia } from 'src/app/features/provas-do-professor/domain/provas';
+import { comoQuestaoDoBanco, DadosDaMontagem, paraRascunho, ResumoRascunho } from 'src/app/features/montagem/domain/montagem';
+import { MontagensCliente } from 'src/app/features/montagem/infrastructure/montagens.cliente';
+import type { Sorteado } from 'src/app/features/montagem/presentation/modelos-de-prova.component';
 import { ProvasDoProfessorCliente } from 'src/app/features/provas-do-professor/infrastructure/provas-do-professor.cliente';
 
 type Origem = '' | QuestaoBanco['origem'];
+/** Valores iniciais do formulário do montador, vindos de uma cópia ou de um rascunho. */
+type Preenchimento = Omit<DadosDaMontagem, 'questoes' | 'destino'>;
+const PAUSA_PARA_SALVAR_MS = 1500;
 type Acervo = '' | 'OFICIAL' | 'PROPRIA';
 
 @Component({
@@ -57,10 +63,27 @@ export class QuestionComponent {
   /** Prova que está sendo duplicada: o montador já vem com as questões e os dados, para revisar e publicar. */
   readonly copia = signal<Composicao | null>(null);
   private readonly provasDoProfessor = inject(ProvasDoProfessorCliente);
+  readonly preenchido = signal<Preenchimento | null>(null);
+  @ViewChild('formulario') private formulario?: ElementRef<HTMLFormElement>;
+
+  // Rascunho: salvo no servidor, volta depois de recarregar a página e em outro aparelho.
+  private readonly montagens = inject(MontagensCliente);
+  private readonly router = inject(Router);
+  private readonly rota = inject(ActivatedRoute);
+  readonly rascunhos = signal<ResumoRascunho[]>([]);
+  readonly rascunhoId = signal<string | null>(null);
+  readonly estadoRascunho = signal('');
+  private espera?: ReturnType<typeof setTimeout>;
+  private salvando?: Promise<void>;
 
   constructor() {
-    const duplicar = inject(ActivatedRoute).snapshot.queryParamMap.get('duplicar');
+    const parametros = this.rota.snapshot.queryParamMap;
+    const duplicar = parametros.get('duplicar');
+    const rascunho = parametros.get('rascunho');
     if (duplicar) this.duplicar(duplicar);
+    else if (rascunho) this.abrirRascunho(rascunho);
+    this.carregarRascunhos();
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.espera));
     this.turmasApi.listar().subscribe({
       next: lista => {
         this.turmas.set(lista.filter(t => t.ativa));
@@ -76,18 +99,146 @@ export class QuestionComponent {
     this.provasDoProfessor.composicao(id).subscribe({
       next: prova => {
         this.ocupada.set(false);
-        this.copia.set({ ...prova, titulo: tituloDaCopia(prova.titulo) });
-        this.adiar.set(prova.gabaritoAoFinal);
-        this.selecionadas.set(prova.questoes.map(q => ({
-          ...q, dificuldadeDeclarada: null, dificuldadeCalibrada: null, dificuldadeEfetiva: null,
-          respostas: 0, acertos: 0, taxaAcerto: null,
-        })));
+        const titulo = tituloDaCopia(prova.titulo);
+        this.copia.set({ ...prova, titulo });
+        this.preencher({ titulo, disciplina: prova.disciplina, dificuldade: prova.dificuldade, abertura: null,
+          encerramento: null, duracaoMinutos: prova.duracaoMinutos, embaralhar: prova.embaralharAlternativas,
+          gabaritoAoFinal: prova.gabaritoAoFinal });
+        this.selecionadas.set(prova.questoes.map(comoQuestaoDoBanco));
       },
       error: erro => {
         this.ocupada.set(false);
         this.aviso.set(erro.error?.message || 'Não foi possível abrir a prova para duplicar.');
       },
     });
+  }
+
+  private preencher(dados: Preenchimento) {
+    this.preenchido.set(dados);
+    this.adiar.set(dados.gabaritoAoFinal);
+    this.inicio.set(dados.abertura ?? '');
+  }
+
+  carregarRascunhos() {
+    this.montagens.rascunhos().subscribe({ next: lista => this.rascunhos.set(lista), error: () => this.rascunhos.set([]) });
+  }
+
+  abrirRascunho(id: string) {
+    if (this.ocupada()) return;
+    clearTimeout(this.espera);
+    this.montando.set(true);
+    this.ocupada.set(true);
+    this.aviso.set('');
+    this.copia.set(null);
+    this.montagens.rascunho(id).subscribe({
+      next: ({ dados }) => {
+        this.ocupada.set(false);
+        this.rascunhoId.set(id);
+        this.preencher(dados);
+        this.selecionadas.set(dados.questoes.map(comoQuestaoDoBanco));
+        this.escolher(dados.destino);
+        this.estadoRascunho.set('Rascunho aberto. As alterações são salvas automaticamente.');
+        this.marcarNaUrl(id);
+      },
+      error: erro => {
+        this.ocupada.set(false);
+        this.marcarNaUrl(null);
+        this.aviso.set(erro.error?.message || 'Não foi possível abrir o rascunho.');
+      },
+    });
+  }
+
+  /** O endereço guarda o rascunho aberto: recarregar a página volta para ele. */
+  private marcarNaUrl(id: string | null) {
+    void this.router.navigate([], { relativeTo: this.rota, queryParams: { rascunho: id, duplicar: null },
+      queryParamsHandling: 'merge', replaceUrl: true });
+  }
+
+  /** Dados atuais do formulário e da seleção, no formato do rascunho. */
+  dadosAtuais(): DadosDaMontagem | null {
+    const form = this.formulario?.nativeElement;
+    if (!form) return null;
+    const dados = new FormData(form);
+    const campo = (nome: string) => String(dados.get(nome) ?? '').trim();
+    const duracao = Number(campo('duracao'));
+    return {
+      titulo: campo('titulo'), disciplina: campo('disciplina'), dificuldade: (campo('nivel') || 'Médio') as Dificuldade,
+      abertura: campo('abertura') || null, encerramento: campo('fim') || null,
+      duracaoMinutos: Number.isInteger(duracao) && duracao > 0 ? duracao : null,
+      embaralhar: dados.has('embaralhar'), gabaritoAoFinal: dados.has('modo'), destino: this.destino(),
+      questoes: this.selecionadas().map(paraRascunho),
+    };
+  }
+
+  /** Chamado a cada alteração. Depois do primeiro salvamento, o rascunho se salva sozinho após uma pausa. */
+  alterou() {
+    if (!this.rascunhoId()) return;
+    clearTimeout(this.espera);
+    this.estadoRascunho.set('Alterações não salvas…');
+    this.espera = setTimeout(() => void this.salvarRascunho(), PAUSA_PARA_SALVAR_MS);
+  }
+
+  async salvarRascunho(): Promise<void> {
+    clearTimeout(this.espera);
+    if (this.salvando) await this.salvando;
+    const dados = this.dadosAtuais();
+    if (!dados) return;
+    if (!dados.titulo && !dados.questoes.length) {
+      this.estadoRascunho.set('Escolha questões ou dê um título antes de salvar o rascunho.');
+      return;
+    }
+    const id = this.rascunhoId();
+    this.estadoRascunho.set('Salvando…');
+    this.salvando = new Promise<void>(fim => {
+      (id ? this.montagens.salvarRascunho(id, dados) : this.montagens.criarRascunho(dados)).subscribe({
+        next: salvo => {
+          this.rascunhoId.set(salvo.id);
+          const hora = new Date(salvo.atualizadoEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+          this.estadoRascunho.set(`Rascunho salvo às ${hora}.`);
+          if (!id) this.marcarNaUrl(salvo.id);
+          this.carregarRascunhos();
+          fim();
+        },
+        error: erro => {
+          this.estadoRascunho.set(erro.error?.message || 'Não foi possível salvar o rascunho. Suas alterações continuam na tela.');
+          fim();
+        },
+      });
+    });
+    await this.salvando;
+    this.salvando = undefined;
+  }
+
+  excluirRascunho(r: ResumoRascunho) {
+    if (!confirm(`Excluir o rascunho “${r.titulo}”?`)) return;
+    this.montagens.excluirRascunho(r.id).subscribe({
+      next: () => {
+        if (this.rascunhoId() === r.id) this.novaMontagem();
+        this.carregarRascunhos();
+      },
+      error: erro => this.aviso.set(erro.error?.message || 'Não foi possível excluir o rascunho.'),
+    });
+  }
+
+  /** Fecha o rascunho aberto e começa uma montagem em branco. O rascunho continua salvo. */
+  novaMontagem() {
+    clearTimeout(this.espera);
+    this.rascunhoId.set(null);
+    this.estadoRascunho.set('');
+    this.copia.set(null);
+    this.preenchido.set(null);
+    this.selecionadas.set([]);
+    this.formulario?.nativeElement.reset();
+    this.adiar.set(false);
+    this.inicio.set('');
+    this.escolher('');
+    this.marcarNaUrl(null);
+  }
+
+  aplicarModelo(sorteado: Sorteado) {
+    this.aviso.set('');
+    this.selecionadas.set(sorteado.questoes.map(comoQuestaoDoBanco));
+    this.alterou();
   }
 
   escolher(id: string) {
@@ -117,6 +268,7 @@ export class QuestionComponent {
     } else {
       this.aviso.set('A prova pode ter até 100 questões.');
     }
+    this.alterou();
   }
 
   mover(i: number, delta: number) {
@@ -124,6 +276,7 @@ export class QuestionComponent {
     const [q] = lista.splice(i, 1);
     lista.splice(i + delta, 0, q);
     this.selecionadas.set(lista);
+    this.alterou();
   }
 
   sortear(size: number) {
@@ -143,6 +296,7 @@ export class QuestionComponent {
           return;
         }
         this.selecionadas.set(pagina.content);
+        this.alterou();
       },
       error: () => {
         this.ocupada.set(false);
@@ -186,7 +340,17 @@ export class QuestionComponent {
         this.montando.set(false);
         this.selecionadas.set([]);
         this.copia.set(null);
+        this.preenchido.set(null);
         form.reset();
+        const publicadoDe = this.rascunhoId();
+        if (publicadoDe) {
+          clearTimeout(this.espera);
+          this.rascunhoId.set(null);
+          this.estadoRascunho.set('');
+          this.marcarNaUrl(null);
+          this.montagens.excluirRascunho(publicadoDe).subscribe({
+            next: () => this.carregarRascunhos(), error: () => this.carregarRascunhos() });
+        }
         this.inicio.set('');
         this.adiar.set(false);
         this.tabela.recarregar();
