@@ -132,12 +132,12 @@
       </a>
     </li>
     <li class="sidebar-item sidebar-item--pink" [ngClass]="{ 'active': prova.isActive }">
-      <a class="sidebar-link" [routerLink]="usuario()?.role === 'PROFESSOR' ? '/admin/montar-prova' : '/admin/prova'" routerLinkActive #prova="routerLinkActive">
+      <a class="sidebar-link" [routerLink]="usuario()?.role === 'PROFESSOR' ? '/admin/minhas-provas' : '/admin/prova'" routerLinkActive #prova="routerLinkActive">
         <span class="sidebar-item__icon">
           <i class="bi bi-file-earmark-text-fill"></i>
         </span>
         <span [ngClass]="{'sidebar-item__title': sidebarExpanded, 'sidebar-item__title--none': !sidebarExpanded}">
-          {{ usuario()?.role === 'PROFESSOR' ? 'Montar prova' : 'Provas' }}
+          {{ usuario()?.role === 'PROFESSOR' ? 'Minhas provas' : 'Provas' }}
         </span>
       </a>
     </li>

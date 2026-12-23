@@ -16,9 +16,9 @@ import { entrarComo, sairDaSessao } from 'src/app/testes/sessao';
 
 const id = '12345678-abcd-abcd-abcd-123456789abc';
 const doAdmin = ['contas', 'operacao', 'segmentos', 'taxonomia', 'professor', 'professor/adicionar-professor',
-  'professor/editar-professor/1', 'aluno', 'prova', 'prova/' + id, 'prova/' + id + '/editar',
+  'professor/editar-professor/1', 'aluno', 'prova', 'prova/' + id,
   'materia/adicionar-materia', 'materia/editar-materia/1'];
-const dosDois = ['importacao', 'turmas', 'questao', 'montar-prova', 'materia', 'perfil', 'notificacoes'];
+const dosDois = ['prova/' + id + '/editar', 'importacao', 'turmas', 'questao', 'montar-prova', 'materia', 'perfil', 'notificacoes'];
 
 describe('Rotas do painel com as guardas e o interceptor reais', () => {
   let router: Router;
@@ -84,6 +84,12 @@ describe('Rotas do painel com as guardas e o interceptor reais', () => {
     expect(await navegar('GESTOR', '/admin/notificacoes')).toBe('/admin/notificacoes');
     TestBed.resetTestingModule();
     expect(await navegar('PROFESSOR', '/admin/minha-instituicao')).toBe('/admin/dashboard');
+  });
+
+  it('as próprias provas abrem para o professor e levam a administração à lista de todas', async () => {
+    expect(await navegar('PROFESSOR', '/admin/minhas-provas')).toBe('/admin/minhas-provas');
+    TestBed.resetTestingModule();
+    expect(await navegar('ADMIN', '/admin/minhas-provas')).toBe('/admin/prova');
   });
 
   it('aluno e visitante não entram no painel', async () => {

@@ -4,7 +4,7 @@
   }
   @if (provaId && !draft) {
     <main class="home">
-      <a [routerLink]="['/admin/prova', provaId]">‹ Voltar à prova</a>
+      <a [routerLink]="voltar">{{ admin ? '‹ Voltar à prova' : '‹ Minhas provas' }}</a>
       @if (busy()) { <p role="status">Abrindo a prova para edição…</p> }
     </main>
   } @else if (!draft) {
@@ -49,7 +49,7 @@
     </main>
   } @else {
     <div class="rowx heading">
-      <button (click)="close()">{{ provaId ? '‹ Voltar à prova' : '‹ Provas' }}</button>
+      <button (click)="close()">{{ provaId ? (admin ? '‹ Voltar à prova' : '‹ Minhas provas') : '‹ Provas' }}</button>
       <h1>{{ draft.title }}</h1>
       <small class="push" role="status">{{ busy() ? 'Aguarde…' : status() }}</small>
       <button [disabled]="busy()" aria-haspopup="dialog" (click)="organizar(organizador)">Organizar questões</button>
@@ -112,7 +112,7 @@
               <button [disabled]="!viewer?.pdf" (click)="abrirLote(lote, true)" aria-haspopup="dialog">Ler PDF inteiro</button>
               <button [disabled]="!viewer?.pdf" (click)="procurarFiguras(galeria)" aria-haspopup="dialog">Buscar figuras</button>
             }
-            <button aria-haspopup="dialog" (click)="bancoModal.showModal(); pesquisar()">Banco de questões</button>
+            @if (usaBanco) { <button aria-haspopup="dialog" (click)="bancoModal.showModal(); pesquisar()">Banco de questões</button> }
             <button (click)="paste = ''">Colar questão</button>
             <button aria-label="Excluir questão" aria-haspopup="dialog" (click)="exclusao.showModal()">
               <mat-icon>delete_outline</mat-icon>
@@ -310,7 +310,7 @@
                 ></textarea>
               </label>
               <div class="rowx">
-                <button aria-haspopup="dialog" (click)="bancoModal.showModal(); pesquisar()">Banco de questões</button>
+                @if (usaBanco) { <button aria-haspopup="dialog" (click)="bancoModal.showModal(); pesquisar()">Banco de questões</button> }
             <button (click)="paste = null">Cancelar</button
                 ><button class="primary" (click)="apply()">Substituir enunciado e alternativas</button>
               </div>

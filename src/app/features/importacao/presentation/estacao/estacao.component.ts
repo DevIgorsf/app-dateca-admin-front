@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { NotificationService } from 'src/app/service/notification.service';
+import { UserService } from 'src/app/service/auth/user.service';
 import type { Candidato } from 'src/app/interfaces/banco-questoes';
 import { EdicaoRascunho, mensagemDaApi } from '../../application/edicao-rascunho';
 import type { QuestaoRevisao as Question } from '../../domain/conferencia';
@@ -39,6 +40,11 @@ export class EstacaoComponent implements OnDestroy {
   private notifications = inject(NotificationService);
   private readonly retomar = inject(ActivatedRoute).snapshot.queryParamMap.get('rascunho');
   readonly provaId = inject(ActivatedRoute).snapshot.paramMap.get('id');
+  /** O professor edita só as próprias provas importadas e volta para Minhas provas. */
+  readonly admin = inject(UserService).admin;
+  /** Copiar questões do banco para o editor continua com a administração. */
+  get usaBanco() { return this.admin || !this.provaId; }
+  get voltar() { return this.admin ? ['/admin/prova', this.provaId] : ['/admin/minhas-provas']; }
   @ViewChild(DocumentoComponent) viewer?: DocumentoComponent;
   readonly tabs = ['Questões', 'Gabarito', 'Revisão', 'Dados da prova'];
   readonly drafts = this.edicao.lista;
@@ -618,7 +624,7 @@ export class EstacaoComponent implements OnDestroy {
       if (this.provaId) {
         const nova = publish ? await this.edicao.publicar(true) : null;
         this.busy.set(false);
-        await this.router.navigate(['/admin/prova', nova?.provaId ?? this.provaId]);
+        await this.router.navigate(this.admin ? ['/admin/prova', nova?.provaId ?? this.provaId] : this.voltar);
         if (nova) this.notifications.success('Versão ' + (this.versao + 1) + ' publicada. O histórico foi preservado.');
         return;
       }

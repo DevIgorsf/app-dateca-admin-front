@@ -25,8 +25,8 @@ describe('SidebarComponent', () => {
     fixture.detectChanges();
   });
 
-  it('abre o montador no menu do professor sem oferecer a administração de provas', () => {
-    expect(fixture.nativeElement.querySelector('a[href="/admin/montar-prova"]')).toBeTruthy();
+  it('abre as próprias provas no menu do professor sem oferecer a administração de provas', () => {
+    expect(fixture.nativeElement.querySelector('a[href="/admin/minhas-provas"]')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('a[href="/admin/prova"]')).toBeNull();
     expect(fixture.nativeElement.querySelector('a[href="/admin/importacao"]')).toBeNull();
     expect(fixture.nativeElement.querySelector('a[href="/admin/professor"]')).toBeNull();

@@ -4,7 +4,11 @@
       <h1 class="app-page__title">Área do professor</h1>
       <p class="app-page__subtitle">Prepare avaliações e acompanhe os resultados das suas provas.</p>
     </header>
+    <app-agenda-do-professor />
     <nav class="dashboard__list" aria-label="Atalhos do professor">
+      <a class="app-surface p-3 text-decoration-none" routerLink="/admin/minhas-provas">
+        <strong>Minhas provas</strong><p class="mb-0">Buscar por turma, situação e versão.</p>
+      </a>
       <a class="app-surface p-3 text-decoration-none" routerLink="/admin/montar-prova">
         <strong>Montar prova</strong><p class="mb-0">Selecionar questões e configurar a aplicação.</p>
       </a>

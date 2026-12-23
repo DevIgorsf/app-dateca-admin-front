@@ -90,6 +90,11 @@
       </div>
     </div>
     <p>Marque questões na tabela ou sorteie entre todas as que atendem aos filtros. O sorteio substitui a seleção.</p>
+    @if (copia(); as c) {
+      <p class="alert alert-info" role="status">Cópia de “{{ c.questoes[0]?.tituloProva }}” com {{ c.questoes.length }}
+        {{ c.questoes.length === 1 ? 'questão' : 'questões' }}. Revise as questões, as datas e os destinatários antes de publicar.
+        A prova original não muda.</p>
+    }
     @if (selecionadas().length) {
       <ol>
         @for (q of selecionadas(); track q.origem + q.id; let i = $index) {
@@ -105,17 +110,17 @@
     <form #formulario ngNoForm (submit)="$event.preventDefault(); publicar(formulario)">
       <fieldset [disabled]="ocupada()">
         <div class="montagem__campos">
-          <label>Título<input class="form-control" name="titulo" required maxlength="255"></label>
-          <label>Disciplina<input class="form-control" name="disciplina" required maxlength="255"></label>
+          <label>Título<input class="form-control" name="titulo" required maxlength="255" [value]="copia()?.titulo ?? ''"></label>
+          <label>Disciplina<input class="form-control" name="disciplina" required maxlength="255" [value]="copia()?.disciplina ?? ''"></label>
           <label>Dificuldade<select class="form-select" name="nivel">
-            <option>Fácil</option><option selected>Médio</option><option>Difícil</option>
+            @for (d of dificuldades; track d) { <option [selected]="d === (copia()?.dificuldade ?? 'Médio')">{{ d }}</option> }
           </select></label>
           <label>Abertura<input class="form-control" name="abertura" type="date" #abertura (change)="inicio.set(abertura.value)"></label>
           <label>Encerramento<input class="form-control" name="fim" type="date" [min]="inicio()" [required]="adiar()"></label>
-          <label>Duração em minutos<input class="form-control" name="duracao" type="number" min="1" max="600" placeholder="Sem limite"></label>
+          <label>Duração em minutos<input class="form-control" name="duracao" type="number" min="1" max="600" placeholder="Sem limite" [value]="copia()?.duracaoMinutos ?? ''"></label>
         </div>
-        <label><input type="checkbox" name="embaralhar" checked> Embaralhar alternativas por aluno</label>
-        <label><input type="checkbox" name="modo" #modo (change)="adiar.set(modo.checked)"> Liberar nota e gabarito só após o encerramento</label>
+        <label><input type="checkbox" name="embaralhar" [checked]="copia()?.embaralharAlternativas ?? true"> Embaralhar alternativas por aluno</label>
+        <label><input type="checkbox" name="modo" #modo [checked]="adiar()" (change)="adiar.set(modo.checked)"> Liberar nota e gabarito só após o encerramento</label>
         <label>Destinatários
           <select class="form-select" required name="destino" (change)="escolher($any($event.target).value)">
             <option value="" [selected]="!destino()">Escolha o público</option>

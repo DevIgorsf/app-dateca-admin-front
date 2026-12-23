@@ -152,8 +152,15 @@ const routes: Routes = [
         component: ProvasComponent,
       },
       {
+        path: 'minhas-provas',
+        title: 'DATECA | Minhas provas',
+        canActivate: [() => !inject(UserService).admin || inject(Router).parseUrl('/admin/prova')],
+        loadComponent: () => import('../../features/provas-do-professor/presentation/minhas-provas.component').then(m => m.MinhasProvasComponent),
+      },
+      {
         path: 'prova/:id/editar',
-        canActivate: [adminOnly],
+        // P1: o professor também edita as próprias provas importadas; a API confere a autoria.
+        canActivate: [() => !inject(UserService).gestor || inject(Router).parseUrl('/admin/dashboard')],
         canDeactivate: [(editor: {leave: () => Promise<boolean>}) => editor.leave()],
         loadComponent: () =>
           import('../../features/importacao/presentation/estacao/estacao.component').then((m) => m.EstacaoComponent),

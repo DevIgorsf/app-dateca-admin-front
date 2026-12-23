@@ -10,6 +10,8 @@ import { isServicoIndisponivel } from 'src/app/service/http-error.util';
 import { NotificationService } from 'src/app/service/notification.service';
 import { TurmasService, Detalhe, Turma } from '../turmas/turmas.service';
 import { BancoPagina, Montagem, QuestionService } from 'src/app/service/question/question.service';
+import { Composicao, tituloDaCopia } from 'src/app/features/provas-do-professor/domain/provas';
+import { ProvasDoProfessorCliente } from 'src/app/features/provas-do-professor/infrastructure/provas-do-professor.cliente';
 
 type Origem = '' | QuestaoBanco['origem'];
 type Acervo = '' | 'OFICIAL' | 'PROPRIA';
@@ -52,14 +54,39 @@ export class QuestionComponent {
   readonly destino = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('turma') ?? '');
   readonly previa = signal<Detalhe | null>(null);
   readonly erroTurma = signal('');
+  /** Prova que está sendo duplicada: o montador já vem com as questões e os dados, para revisar e publicar. */
+  readonly copia = signal<Composicao | null>(null);
+  private readonly provasDoProfessor = inject(ProvasDoProfessorCliente);
 
   constructor() {
+    const duplicar = inject(ActivatedRoute).snapshot.queryParamMap.get('duplicar');
+    if (duplicar) this.duplicar(duplicar);
     this.turmasApi.listar().subscribe({
       next: lista => {
         this.turmas.set(lista.filter(t => t.ativa));
         if (this.destino()) this.escolher(this.destino());
       },
       error: () => this.erroTurma.set('Não foi possível carregar as turmas. Recarregue a página.'),
+    });
+  }
+
+  private duplicar(id: string) {
+    this.montando.set(true);
+    this.ocupada.set(true);
+    this.provasDoProfessor.composicao(id).subscribe({
+      next: prova => {
+        this.ocupada.set(false);
+        this.copia.set({ ...prova, titulo: tituloDaCopia(prova.titulo) });
+        this.adiar.set(prova.gabaritoAoFinal);
+        this.selecionadas.set(prova.questoes.map(q => ({
+          ...q, dificuldadeDeclarada: null, dificuldadeCalibrada: null, dificuldadeEfetiva: null,
+          respostas: 0, acertos: 0, taxaAcerto: null,
+        })));
+      },
+      error: erro => {
+        this.ocupada.set(false);
+        this.aviso.set(erro.error?.message || 'Não foi possível abrir a prova para duplicar.');
+      },
     });
   }
 
@@ -158,6 +185,7 @@ export class QuestionComponent {
         this.publicada.set(prova.titulo);
         this.montando.set(false);
         this.selecionadas.set([]);
+        this.copia.set(null);
         form.reset();
         this.inicio.set('');
         this.adiar.set(false);

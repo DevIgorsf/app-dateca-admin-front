@@ -42,6 +42,7 @@ import { SegmentoDaProvaComponent } from 'src/app/features/segmentos/presentatio
 import { GabaritoConferidoComponent } from 'src/app/features/cobertura/presentation/gabarito-conferido.component';
 import { ConvitesDaContaComponent } from 'src/app/features/instituicoes/presentation/convites-da-conta.component';
 import { SinoDeAvisosComponent } from 'src/app/features/avisos/presentation/sino-de-avisos.component';
+import { AgendaDoProfessorComponent } from 'src/app/features/provas-do-professor/presentation/agenda-do-professor.component';
 
 
 @NgModule({
@@ -67,7 +68,7 @@ import { SinoDeAvisosComponent } from 'src/app/features/avisos/presentation/sino
     ProfileComponent,
   ],
   imports: [EditorialComponent, ExportarComponent,
-    ProvaRelatorioComponent, SegmentoDaProvaComponent, GabaritoConferidoComponent, RascunhosProfessoresComponent, ConvitesDaContaComponent, SinoDeAvisosComponent,
+    ProvaRelatorioComponent, SegmentoDaProvaComponent, GabaritoConferidoComponent, RascunhosProfessoresComponent, ConvitesDaContaComponent, SinoDeAvisosComponent, AgendaDoProfessorComponent,
     CommonModule,
     AdminRoutingModule,
     FormsModule,

@@ -8,6 +8,9 @@ import { MatSortModule } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter, RouterLink } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { ProvasDoProfessorCliente } from 'src/app/features/provas-do-professor/infrastructure/provas-do-professor.cliente';
+import { Composicao } from 'src/app/features/provas-do-professor/domain/provas';
 import { BehaviorSubject, of, throwError } from 'rxjs';
 import { QuestaoBanco } from 'src/app/interfaces/banco-questoes';
 import { NotificationService } from 'src/app/service/notification.service';
@@ -202,5 +205,62 @@ describe('QuestionComponent', () => {
     await fixture.whenStable();
     expect(service.excluir).toHaveBeenCalledWith(2);
     expect(component.paginator.length).toBe(11);
+  });
+});
+
+describe('QuestionComponent duplicando uma prova', () => {
+  const COMPOSICAO: Composicao = {
+    titulo: 'Cardiologia', disciplina: 'Clínica', dificuldade: 'Difícil', duracaoMinutos: 90,
+    embaralharAlternativas: false, gabaritoAoFinal: true,
+    questoes: ['q1', 'q2'].map((id, i) => ({ id, origem: 'PROVA' as const, numero: i + 1, provaId: 'p9',
+      tituloProva: 'Cardiologia', enunciado: 'Pergunta ' + (i + 1), materia: 'Clínica' })),
+  };
+
+  async function abrir(resposta: ReturnType<ProvasDoProfessorCliente['composicao']>) {
+    const service = jasmine.createSpyObj<QuestionService>('QuestionService', ['getBanco', 'excluir', 'publicarProva']);
+    service.getBanco.and.returnValue(of({ content: [], totalElements: 0, number: 0, size: 10, materias: [], totalQuestoes: 0 }));
+    const turmas = jasmine.createSpyObj<TurmasService>('TurmasService', ['listar', 'detalhe', 'aplicar']);
+    turmas.listar.and.returnValue(of([]));
+    const provas = jasmine.createSpyObj<ProvasDoProfessorCliente>('ProvasDoProfessorCliente', ['composicao']);
+    provas.composicao.and.returnValue(resposta);
+    await TestBed.configureTestingModule({
+      declarations: [QuestionComponent],
+      imports: [EditorialComponent, ExportarComponent, MatTableModule, MatSortModule, MatPaginatorModule, RouterLink],
+      providers: [
+        provideRouter([{ path: 'montar-prova', component: QuestionComponent, data: { montar: true } }]),
+        provideHttpClient(), provideNoopAnimations(),
+        { provide: TurmasService, useValue: turmas },
+        { provide: UserService, useValue: { retornaUsuario: () => new BehaviorSubject({ role: 'PROFESSOR' }) } },
+        { provide: QuestionService, useValue: service },
+        { provide: NotificationService, useValue: jasmine.createSpyObj('NotificationService', ['success', 'error']) },
+        { provide: ProvasDoProfessorCliente, useValue: provas },
+      ],
+    }).compileComponents();
+    const harness = await RouterTestingHarness.create();
+    const component = await harness.navigateByUrl('/montar-prova?duplicar=p9', QuestionComponent);
+    harness.detectChanges();
+    expect(provas.composicao).toHaveBeenCalledWith('p9');
+    return { component, tela: harness.routeNativeElement as HTMLElement, service };
+  }
+
+  it('abre o montador com as questões e os dados da prova, para revisar antes de publicar', async () => {
+    const { component, tela } = await abrir(of(COMPOSICAO));
+    expect(component.montando()).toBeTrue();
+    expect(component.selecionadas().map(q => [q.id, q.origem])).toEqual([['q1', 'PROVA'], ['q2', 'PROVA']]);
+    const campo = (nome: string) => tela.querySelector<HTMLInputElement>(`.montagem [name=${nome}]`)!;
+    expect(campo('titulo').value).toBe('Cardiologia (cópia)');
+    expect(campo('disciplina').value).toBe('Clínica');
+    expect(tela.querySelector<HTMLSelectElement>('.montagem [name=nivel]')!.value).toBe('Difícil');
+    expect(campo('duracao').value).toBe('90');
+    expect(campo('embaralhar').checked).toBeFalse();
+    expect(campo('modo').checked).toBeTrue();
+    expect(campo('abertura').value).toBe('');
+    expect(tela.textContent).toContain('A prova original não muda.');
+  });
+
+  it('explica quando a prova não pode ser duplicada', async () => {
+    const { component } = await abrir(throwError(() => ({ status: 403, error: { message: 'Acesso negado' } })));
+    expect(component.selecionadas()).toEqual([]);
+    expect(component.aviso()).toBe('Acesso negado');
   });
 });
