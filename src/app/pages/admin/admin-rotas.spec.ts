@@ -18,7 +18,7 @@ const id = '12345678-abcd-abcd-abcd-123456789abc';
 const doAdmin = ['contas', 'operacao', 'segmentos', 'taxonomia', 'professor', 'professor/adicionar-professor',
   'professor/editar-professor/1', 'aluno', 'prova', 'prova/' + id, 'prova/' + id + '/editar',
   'materia/adicionar-materia', 'materia/editar-materia/1'];
-const dosDois = ['importacao', 'turmas', 'questao', 'montar-prova', 'materia', 'perfil'];
+const dosDois = ['importacao', 'turmas', 'questao', 'montar-prova', 'materia', 'perfil', 'notificacoes'];
 
 describe('Rotas do painel com as guardas e o interceptor reais', () => {
   let router: Router;
@@ -74,12 +74,14 @@ describe('Rotas do painel com as guardas e o interceptor reais', () => {
     expect(await navegar('ADMIN', '/admin/importacao/' + id + '/revisao')).toBe('/admin/importacao?rascunho=' + id);
   });
 
-  it('o gestor só abre a área da própria instituição', async () => {
+  it('o gestor só abre a área da própria instituição e as notificações', async () => {
     for (const rota of ['dashboard', 'contas', 'questao', 'instituicoes', 'perfil']) {
       expect(await navegar('GESTOR', '/admin/' + rota)).toBe('/admin/minha-instituicao');
       TestBed.resetTestingModule();
     }
     expect(await navegar('GESTOR', '/admin/minha-instituicao')).toBe('/admin/minha-instituicao');
+    TestBed.resetTestingModule();
+    expect(await navegar('GESTOR', '/admin/notificacoes')).toBe('/admin/notificacoes');
     TestBed.resetTestingModule();
     expect(await navegar('PROFESSOR', '/admin/minha-instituicao')).toBe('/admin/dashboard');
   });

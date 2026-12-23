@@ -41,6 +41,7 @@ import { provideAppCharts } from 'src/app/shared/charts/chart-theme';
 import { SegmentoDaProvaComponent } from 'src/app/features/segmentos/presentation/segmento-da-prova.component';
 import { GabaritoConferidoComponent } from 'src/app/features/cobertura/presentation/gabarito-conferido.component';
 import { ConvitesDaContaComponent } from 'src/app/features/instituicoes/presentation/convites-da-conta.component';
+import { SinoDeAvisosComponent } from 'src/app/features/avisos/presentation/sino-de-avisos.component';
 
 
 @NgModule({
@@ -66,7 +67,7 @@ import { ConvitesDaContaComponent } from 'src/app/features/instituicoes/presenta
     ProfileComponent,
   ],
   imports: [EditorialComponent, ExportarComponent,
-    ProvaRelatorioComponent, SegmentoDaProvaComponent, GabaritoConferidoComponent, RascunhosProfessoresComponent, ConvitesDaContaComponent,
+    ProvaRelatorioComponent, SegmentoDaProvaComponent, GabaritoConferidoComponent, RascunhosProfessoresComponent, ConvitesDaContaComponent, SinoDeAvisosComponent,
     CommonModule,
     AdminRoutingModule,
     FormsModule,

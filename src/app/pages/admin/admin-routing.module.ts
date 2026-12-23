@@ -20,9 +20,10 @@ import { ActivatedRouteSnapshot, Router, RouterModule, Routes } from '@angular/r
 
 
 const adminOnly = () => inject(UserService).admin || inject(Router).parseUrl('/admin/dashboard');
-/** O gestor de instituição só vê a área da própria instituição. */
+/** O gestor de instituição só vê a área da própria instituição e as próprias notificações. */
 const gestorNaPropriaArea = (rota: ActivatedRouteSnapshot) =>
-  !inject(UserService).gestor || rota.routeConfig?.path === 'minha-instituicao' || inject(Router).parseUrl('/admin/minha-instituicao');
+  !inject(UserService).gestor || ['minha-instituicao', 'notificacoes'].includes(rota.routeConfig?.path ?? '')
+  || inject(Router).parseUrl('/admin/minha-instituicao');
 
 const routes: Routes = [
   {
@@ -47,6 +48,11 @@ const routes: Routes = [
         title: 'DATECA | Segmentos',
         canActivate: [adminOnly],
         loadComponent: () => import('../../features/segmentos/presentation/segmentos.component').then(m => m.SegmentosComponent),
+      },
+      {
+        path: 'notificacoes',
+        title: 'DATECA | Notificações',
+        loadComponent: () => import('../../features/avisos/presentation/notificacoes.component').then(m => m.NotificacoesComponent),
       },
       {
         path: 'faculdades',
