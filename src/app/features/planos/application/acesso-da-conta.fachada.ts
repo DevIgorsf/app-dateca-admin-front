@@ -1,7 +1,7 @@
 import type { HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Diagnostico, Plano } from '../domain/plano';
+import { Diagnostico, GrupoDaConta, Plano } from '../domain/plano';
 import { PlanosCliente } from '../infrastructure/planos.cliente';
 
 /** Plano, consumo e liberações de uma conta. Fornecida pela ficha. */
@@ -10,6 +10,7 @@ export class AcessoDaContaFachada {
   private readonly cliente = inject(PlanosCliente);
   readonly diagnostico = signal<Diagnostico | null>(null);
   readonly planos = signal<Plano[]>([]);
+  readonly grupo = signal<GrupoDaConta | null>(null);
   readonly ocupado = signal(false);
   readonly aviso = signal('');
   readonly erro = signal('');
@@ -18,6 +19,7 @@ export class AcessoDaContaFachada {
   carregar(conta: number) {
     this.conta = conta;
     this.diagnostico.set(null);
+    this.grupo.set(null);
     this.limpar();
     this.ocupado.set(true);
     this.cliente.conta(conta).subscribe({
@@ -25,6 +27,12 @@ export class AcessoDaContaFachada {
       error: (e: HttpErrorResponse) => this.falha(e, 'Não foi possível consultar o plano desta conta.'),
     });
     this.cliente.listar().subscribe({ next: p => this.planos.set(p), error: () => this.planos.set([]) });
+    this.carregarGrupo();
+  }
+
+  private carregarGrupo() {
+    const conta = this.conta;
+    this.cliente.grupo(conta).subscribe({ next: g => { if (this.conta === conta) this.grupo.set(g ?? null); }, error: () => this.grupo.set(null) });
   }
 
   liberar(plano: number, ate: string, motivo: string): Observable<boolean> {
@@ -47,6 +55,7 @@ export class AcessoDaContaFachada {
       pedido.subscribe({
         next: d => {
           this.concluir(d, aviso);
+          this.carregarGrupo();
           saida.next(true);
           saida.complete();
         },

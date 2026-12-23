@@ -31,6 +31,11 @@ describe('AcessoDaContaComponent', () => {
     tela = fixture.nativeElement;
     fixture.detectChanges();
     http.expectOne(api + '/contas/7').flush(diagnostico);
+    http.expectOne(api + '/contas/7/grupo').flush({
+      posicao: 'TITULAR', titular: 'Ana Souza', planos: ['Turma 5'], vigente: true, fim: '2027-02-01T03:00:00Z', pessoas: 2, maximo: 5,
+      integrantes: [{ conta: 7, nome: 'Ana Souza', titular: true, entrouEm: null },
+        { conta: 8, nome: 'Bia Lima', titular: false, entrouEm: '2026-12-22T12:00:00Z' }],
+    });
     http.expectOne(api + '/planos').flush([
       { id: 1, publico: 'ALUNO', nome: 'Gratuito', gratuito: true, ativo: true },
       { id: 5, publico: 'ALUNO', nome: 'Piloto', gratuito: false, ativo: true },
@@ -41,7 +46,10 @@ describe('AcessoDaContaComponent', () => {
     fixture.detectChanges();
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.match(api + '/contas/7/grupo').forEach(r => r.flush(null, { status: 204, statusText: 'Sem grupo' }));
+    http.verify();
+  });
 
   it('explica de onde vem cada acesso', () => {
     expect(tela.textContent).toContain('12, sem limite');
@@ -52,6 +60,8 @@ describe('AcessoDaContaComponent', () => {
     expect(tela.textContent).toContain('Hospital Escola (vaga)');
     const opcoes = [...tela.querySelectorAll('select[name=plano] option')].map(o => o.textContent?.trim());
     expect(opcoes).toEqual(['Escolha', 'Piloto']);
+    expect(tela.textContent).toContain('Titular do grupo: Turma 5 até 31/01/2027. 2 de 5 pessoas.');
+    expect(tela.textContent).toContain('Bia Lima · conta #8 · desde 22/12/2026');
   });
 
   it('libera um plano com prazo e motivo', async () => {

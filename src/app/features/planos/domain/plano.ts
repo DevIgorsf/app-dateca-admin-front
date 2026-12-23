@@ -1,7 +1,7 @@
 export type Publico = 'ALUNO' | 'PROFESSOR';
 export type Modo = 'LIVRE' | 'LIMITADO' | 'BLOQUEADO';
 export type Janela = 'DIA' | 'MES' | 'TOTAL';
-export type TipoOrigem = 'GRATUITO' | 'LEGADO' | 'MANUAL' | 'INSTITUICAO';
+export type TipoOrigem = 'GRATUITO' | 'LEGADO' | 'MANUAL' | 'INSTITUICAO' | 'GRUPO';
 
 export interface Beneficio {
   recurso: string;
@@ -20,6 +20,8 @@ export interface Plano {
   ativo: boolean;
   /** Plano do piloto: as contas com liberação vigente entram no acompanhamento. */
   piloto: boolean;
+  /** Plano em grupo de aluno: o titular da liberação compartilha os benefícios com até 4 colegas. */
+  grupo: boolean;
   /** Versão exibida. A API recusa a edição se o plano mudou depois dela. */
   revisao: number;
   beneficios: Beneficio[];
@@ -33,6 +35,7 @@ export interface EdicaoPlano {
   descricao: string;
   ativo: boolean;
   piloto: boolean;
+  grupo: boolean;
   beneficios: Beneficio[];
   segmentos: number[];
 }
@@ -182,7 +185,29 @@ export function explicar(r: RecursoDaConta): string {
     case 'INSTITUICAO':
       return `Pela vaga na instituição ${r.origem.nome}, até ${ultimoDia(r.origem.fim)}. No gratuito seria ${base}`
         + (r.excedidoNoGratuito ? ', e o uso atual já passaria do limite.' : '.');
+    case 'GRUPO':
+      return `Pelo grupo do plano ${r.origem.nome}, liberado ao titular até ${ultimoDia(r.origem.fim)}. No gratuito seria ${base}`
+        + (r.excedidoNoGratuito ? ', e o uso atual já passaria do limite.' : '.');
   }
+}
+
+/** Resposta de GET /acessos/contas/{id}/grupo. O código fica de fora no painel. */
+export interface GrupoDaConta {
+  posicao: 'TITULAR' | 'MEMBRO';
+  titular: string;
+  planos: string[];
+  vigente: boolean;
+  fim: string | null;
+  pessoas: number;
+  maximo: number;
+  integrantes: { conta: number; nome: string; titular: boolean; entrouEm: string | null }[];
+}
+
+/** O grupo do plano da conta, em uma frase. */
+export function descreverGrupo(g: GrupoDaConta): string {
+  const papel = g.posicao === 'TITULAR' ? 'Titular do grupo' : `Membro do grupo de ${g.titular}`;
+  const plano = g.vigente ? `: ${g.planos.join(', ')} até ${ultimoDia(g.fim)}` : ', sem plano em grupo vigente: os membros estão sem os benefícios';
+  return `${papel}${plano}. ${g.pessoas} de ${g.maximo} pessoas.`;
 }
 
 /** A vaga da conta numa instituição, em uma frase. */
@@ -198,7 +223,7 @@ export function edicaoValida(e: EdicaoPlano): boolean {
 }
 
 export function edicaoDe(p: Plano): EdicaoPlano {
-  return { nome: p.nome, descricao: p.descricao, ativo: p.ativo, piloto: p.piloto, beneficios: p.beneficios.map(b => ({ ...b })),
+  return { nome: p.nome, descricao: p.descricao, ativo: p.ativo, piloto: p.piloto, grupo: p.grupo, beneficios: p.beneficios.map(b => ({ ...b })),
     segmentos: [...p.segmentos] };
 }
 

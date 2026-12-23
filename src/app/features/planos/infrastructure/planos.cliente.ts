@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { environment } from 'src/environments/environment';
-import { Diagnostico, EdicaoPlano, EventoAcesso, Plano, Publico, SegmentoDoBanco, Simulacao } from '../domain/plano';
+import { Diagnostico, EdicaoPlano, EventoAcesso, GrupoDaConta, Plano, Publico, SegmentoDoBanco, Simulacao } from '../domain/plano';
 
 const API = environment.ApiUrl + '/acessos';
 
@@ -27,7 +27,7 @@ export class PlanosCliente {
 
   editar(plano: Plano, e: EdicaoPlano) {
     return this.http.put<Plano>(`${API}/planos/${plano.id}`, {
-      nome: e.nome, descricao: e.descricao, ativo: e.ativo, piloto: e.piloto, revisao: plano.revisao, segmentos: e.segmentos,
+      nome: e.nome, descricao: e.descricao, ativo: e.ativo, piloto: e.piloto, grupo: e.grupo, revisao: plano.revisao, segmentos: e.segmentos,
       beneficios: e.beneficios.map(b => ({ recurso: b.recurso, modo: b.modo, limite: b.modo === 'LIMITADO' ? b.limite : null })),
     });
   }
@@ -42,6 +42,11 @@ export class PlanosCliente {
 
   conta(id: number) {
     return this.http.get<Diagnostico>(`${API}/contas/${id}`);
+  }
+
+  /** Nulo quando a conta não é titular nem membro de um grupo (204). */
+  grupo(id: number) {
+    return this.http.get<GrupoDaConta | null>(`${API}/contas/${id}/grupo`);
   }
 
   liberar(conta: number, plano: number, ate: string, motivo: string) {

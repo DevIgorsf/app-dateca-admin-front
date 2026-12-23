@@ -9,6 +9,16 @@
   @if (d.instituicao; as v) { <p class="vaga" [class.sem-contrato]="!v.vigente">{{ vaga(v) }}</p> }
   <app-consumo-da-conta [diagnostico]="d" />
 
+  @if (acesso.grupo(); as g) {
+    <h4>Plano em grupo</h4>
+    <p class="vaga" [class.sem-contrato]="!g.vigente">{{ descreverGrupo(g) }}</p>
+    <ul class="grupo">
+      @for (i of g.integrantes; track i.conta) {
+        <li>{{ i.nome }} · conta #{{ i.conta }}{{ i.titular ? ' · titular' : ' · desde ' + (i.entrouEm | date:'dd/MM/yyyy') }}</li>
+      }
+    </ul>
+  }
+
   <h4>Liberações</h4>
   @for (c of d.concessoes; track c.id) {
     <article>
@@ -52,7 +62,7 @@
   <h4>Histórico de acesso</h4>
   @for (e of d.historico; track $index) {
     <article>
-      <span><strong>{{ nomes[e.acao] || e.acao }}</strong> · {{ e.data | date:'dd/MM/yyyy HH:mm' }} · ADMIN #{{ e.autor }}</span>
+      <span><strong>{{ nomes[e.acao] || e.acao }}</strong> · {{ e.data | date:'dd/MM/yyyy HH:mm' }} · {{ e.acao.startsWith('GRUPO_') ? 'conta' : 'ADMIN' }} #{{ e.autor }}</span>
       <small>{{ e.anterior ? e.anterior + ' → ' : '' }}{{ e.posterior }}</small>
     </article>
   } @empty { <p>Nenhuma mudança registrada.</p> }

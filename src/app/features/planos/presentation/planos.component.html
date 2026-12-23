@@ -23,6 +23,7 @@
         <button type="button" class="linha" [class.ativa]="planos.selecionado()?.id === p.id" [disabled]="planos.ocupado()" (click)="planos.abrir(p)">
           <span><strong>{{ p.nome }}</strong>
             <small>{{ p.gratuito ? 'Base de todas as contas' : 'Liberação manual' }} · {{ p.contas }} {{ p.contas === 1 ? 'conta' : 'contas' }}</small></span>
+          @if (p.grupo) { <span class="selo piloto">Em grupo</span> }
           @if (p.piloto) { <span class="selo piloto">Piloto</span> }
           <span class="selo" [class.inativo]="!p.ativo">{{ p.gratuito ? 'Gratuito' : p.ativo ? 'Ativo' : 'Inativo' }}</span>
         </button>
@@ -71,6 +72,8 @@
                 @if (p.publico === 'ALUNO') {
                   <label class="opcao"><input type="checkbox" name="piloto" [(ngModel)]="e.piloto" />
                     Plano do piloto. Quem tiver uma liberação vigente entra no acompanhamento do piloto.</label>
+                  <label class="opcao"><input type="checkbox" name="grupo" [(ngModel)]="e.grupo" />
+                    Plano em grupo. Quem recebe a liberação compartilha os benefícios com até 4 colegas pelo código do grupo.</label>
                 }
               }
 

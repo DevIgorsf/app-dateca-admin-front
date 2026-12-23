@@ -34,11 +34,11 @@ describe('plano', () => {
 
   it('valida a edição e lista só os planos liberáveis do público', () => {
     const b = { recurso: 'QUIZ', rotulo: 'Quiz', janela: 'DIA' as const, modo: 'LIMITADO' as const, limite: 0 };
-    expect(edicaoValida({ nome: 'X', descricao: '', ativo: true, piloto: false, beneficios: [b], segmentos: [] })).toBeFalse();
-    expect(edicaoValida({ nome: 'X', descricao: '', ativo: true, piloto: false, beneficios: [{ ...b, limite: 5 }], segmentos: [] })).toBeTrue();
-    expect(edicaoValida({ nome: ' ', descricao: '', ativo: true, piloto: false, beneficios: [], segmentos: [] })).toBeFalse();
+    expect(edicaoValida({ nome: 'X', descricao: '', ativo: true, piloto: false, grupo: false, beneficios: [b], segmentos: [] })).toBeFalse();
+    expect(edicaoValida({ nome: 'X', descricao: '', ativo: true, piloto: false, grupo: false, beneficios: [{ ...b, limite: 5 }], segmentos: [] })).toBeTrue();
+    expect(edicaoValida({ nome: ' ', descricao: '', ativo: true, piloto: false, grupo: false, beneficios: [], segmentos: [] })).toBeFalse();
     const plano = (id: number, mudancas: Partial<Plano>): Plano => ({ id, publico: 'ALUNO', nome: 'P', descricao: '', gratuito: false,
-      ativo: true, piloto: false, revisao: 0, beneficios: [], segmentos: [], contas: 0, ...mudancas });
+      ativo: true, piloto: false, grupo: false, revisao: 0, beneficios: [], segmentos: [], contas: 0, ...mudancas });
     expect(liberaveis([plano(1, { gratuito: true }), plano(2, {}), plano(3, { ativo: false }), plano(4, { publico: 'PROFESSOR' })], 'ALUNO')
       .map(p => p.id)).toEqual([2]);
   });

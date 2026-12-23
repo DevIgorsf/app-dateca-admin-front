@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, input, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AcessoDaContaFachada } from '../application/acesso-da-conta.fachada';
-import { Concessao, dataDoCampo, descreverVaga, liberaveis, ultimoDia } from '../domain/plano';
+import { Concessao, dataDoCampo, descreverGrupo, descreverVaga, liberaveis, ultimoDia } from '../domain/plano';
 import { ConsumoDaContaComponent } from './consumo-da-conta.component';
 
 /** Seção "Plano e acesso" da ficha de Contas e suporte. */
@@ -18,6 +18,7 @@ export class AcessoDaContaComponent {
   readonly acesso = inject(AcessoDaContaFachada);
   readonly ultimoDia = ultimoDia;
   readonly vaga = descreverVaga;
+  readonly descreverGrupo = descreverGrupo;
   readonly opcoes = computed(() => {
     const d = this.acesso.diagnostico();
     return d ? liberaveis(this.acesso.planos(), d.publico) : [];
@@ -27,6 +28,7 @@ export class AcessoDaContaComponent {
   readonly nomes: Record<string, string> = {
     VIGENTE: 'Vigente', AGENDADA: 'Agendada', ENCERRADA: 'Encerrada', REVOGADA: 'Revogada',
     LEGADO: 'Transição', MANUAL: 'Liberação manual', LIBERAR: 'Liberação', REVOGAR: 'Revogação',
+    GRUPO_ENTRAR: 'Entrada no grupo', GRUPO_SAIR: 'Saída do grupo', GRUPO_REMOVER: 'Remoção do grupo', GRUPO_CODIGO: 'Novo código do grupo',
   };
   plano: number | null = null;
   ate = dataDoCampo(new Date(Date.now() + 30 * 86400000));
