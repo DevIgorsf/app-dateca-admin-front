@@ -1,0 +1,23 @@
+.tools,
+article {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 18px 0;
+}
+article {
+  border-top: 1px solid #8094b44d;
+  overflow-wrap: anywhere;
+}
+article div {
+  flex: 1 1 210px;
+  min-width: 0;
+}
+.form-select {
+  width: auto;
+  max-width: 100%;
+}
+.tools {
+  align-items: end;
+}

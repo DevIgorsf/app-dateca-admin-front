@@ -38,6 +38,12 @@ const routes: Routes = [
         loadComponent: () => import('../../features/contas/presentation/contas.component').then(m => m.ContasComponent),
       },
       {
+        path: 'leads',
+        title: 'DATECA | Pedidos de demonstração',
+        canActivate: [adminOnly],
+        loadComponent: () => import('./leads/leads.component').then(m => m.LeadsComponent),
+      },
+      {
         path: 'operacao',
         title: 'DATECA | Operação',
         canActivate: [adminOnly],

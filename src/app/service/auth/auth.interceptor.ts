@@ -17,6 +17,7 @@ export class AuthInterceptor implements HttpInterceptor {
     const prefix = environment.ApiUrl + '/';
     if (!request.url.startsWith(prefix)) return next.handle(request);
     const path = request.url.slice(prefix.length).split('?')[0];
+    if ((path === 'api/leads' && request.method === 'POST') || path === 'api/leads/aviso') return next.handle(request);
     if (path === 'login' || path.startsWith('login/') || path === 'aluno/cadastrar') {
       return next.handle(request);
     }

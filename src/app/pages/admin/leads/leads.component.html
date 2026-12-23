@@ -1,0 +1,75 @@
+<div class="app-page">
+  <h1 class="app-page__title">Pedidos de demonstração</h1>
+  <p class="app-page__subtitle">
+    Use os dados somente para atender à solicitação. Exclua o contato se a pessoa retirar a autorização.
+  </p>
+  <div class="tools">
+    <label
+      >Situação
+      <select class="form-select" [(ngModel)]="filtro" (ngModelChange)="carregar(0)" [disabled]="ocupado()">
+        <option value="">Todas</option>
+        @for (e of opcoes; track e) {
+          <option [value]="e">{{ etapas[e] }}</option>
+        }
+      </select></label
+    >
+    <button class="btn btn-primary" [disabled]="ocupado()" (click)="carregar()">Atualizar</button>
+  </div>
+  @if (erro()) {
+    <p role="alert">{{ erro() }}</p>
+  }
+  @if (ocupado()) {
+    <p role="status">Atualizando…</p>
+  }
+  @for (c of contatos().slice(0, 20); track c.id) {
+    <article>
+      <div>
+        <strong>{{ c.nome }}</strong
+        ><br />{{ c.instituicao }}<br /><small
+          >{{ c.criadoEm | date: "dd/MM/yyyy HH:mm" }} · {{ c.origem }}</small
+        >
+      </div>
+      <div>
+        <a [href]="'mailto:' + c.email">{{ c.email }}</a>
+        @if (c.telefone) {
+          <br /><a [href]="'tel:' + (c.telefone.length > 11 ? '+' : '') + c.telefone">{{ c.telefone }}</a>
+        }
+      </div>
+      <select
+        class="form-select"
+        #situacao
+        [attr.aria-label]="'Situação de ' + c.nome"
+        (change)="alterar(c, situacao)"
+        [disabled]="ocupado()"
+      >
+        @for (e of opcoes; track e) {
+          <option [value]="e" [selected]="e === c.situacao">{{ etapas[e] }}</option>
+        }
+      </select>
+      <button class="btn btn-outline-danger" [disabled]="ocupado()" (click)="excluir(c)">Excluir</button>
+    </article>
+  } @empty {
+    @if (!ocupado() && !erro()) {
+      <p>Nenhuma solicitação nesta seleção.</p>
+    }
+  }
+  @if (pagina || contatos().length > 20) {
+    <div class="tools">
+      <button
+        class="btn btn-outline-primary"
+        [disabled]="!pagina || ocupado()"
+        (click)="carregar(pagina - 1)"
+      >
+        Anterior
+      </button>
+      <span>Página {{ pagina + 1 }}</span
+      ><button
+        class="btn btn-outline-primary"
+        [disabled]="contatos().length <= 20 || ocupado()"
+        (click)="carregar(pagina + 1)"
+      >
+        Próxima
+      </button>
+    </div>
+  }
+</div>

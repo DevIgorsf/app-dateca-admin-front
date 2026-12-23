@@ -1,0 +1,70 @@
+@if (enviado()) {
+  <div role="status">
+    <h3>Solicitação recebida</h3>
+    <p>A equipe DATECA usará o contato informado para combinar a demonstração.</p>
+  </div>
+} @else if (dias()) {
+  <form #form="ngForm" (ngSubmit)="enviar(form)">
+    <label
+      >Nome<input
+        name="nome"
+        ngModel
+        required
+        minlength="2"
+        maxlength="100"
+        pattern=".*\S.*\S.*"
+        autocomplete="name"
+    /></label>
+    <label
+      >Instituição<input
+        name="instituicao"
+        ngModel
+        required
+        minlength="2"
+        maxlength="160"
+        pattern=".*\S.*\S.*"
+        autocomplete="organization"
+        placeholder="Escola, curso ou autônomo"
+    /></label>
+    <label
+      >E-mail<input
+        name="email"
+        type="email"
+        ngModel
+        required
+        email
+        pattern=".+@.+[.].+"
+        maxlength="254"
+        autocomplete="email"
+    /></label>
+    <label
+      >Telefone (opcional)<input
+        name="telefone"
+        type="tel"
+        ngModel
+        maxlength="20"
+        pattern="([+]55 ?)?[(]?[1-9][0-9][)]? ?[0-9]{4,5}[- ]?[0-9]{4}"
+        placeholder="(11) 99999-9999"
+        autocomplete="tel"
+    /></label>
+    <input hidden tabindex="-1" name="website" ngModel autocomplete="off" />
+    <label class="consent"
+      ><input type="checkbox" name="consentimento" ngModel required />Autorizo a DATECA a usar estes dados
+      para entrar em contato sobre a demonstração. O acesso fica restrito à administração por até
+      {{ dias() }} dias. Posso retirar a autorização e pedir a exclusão ao responder ao contato.</label
+    >
+    @if (form.submitted && form.invalid) {
+      <p role="alert">
+        Confira os campos destacados, o DDD do telefone, se informado, e a autorização de contato.
+      </p>
+    }
+    <button [disabled]="enviando()">{{ enviando() ? "Enviando…" : "Solicitar demonstração →" }}</button>
+  </form>
+} @else if (erro()) {
+  <button type="button" (click)="aviso()">Tentar novamente</button>
+} @else {
+  <p role="status">Carregando formulário…</p>
+}
+@if (erro()) {
+  <p role="alert">{{ erro() }}</p>
+}

@@ -1,70 +1,152 @@
-<header id="inicio">
+<header tabindex="-1" id="inicio" (keydown.escape)="menu.set(false); trigger.focus()">
   <div class="wrap bar">
-    <a class="brand" href="#inicio" aria-label="Dateca, início"><i class="bi bi-stack"></i>DATECA</a>
-    <nav aria-label="Navegação principal">
-      <a href="#recursos">Recursos</a>
-      <a href="#como-funciona">Como funciona</a>
-      <a href="#duvidas">Dúvidas</a>
+    <a class="brand" href="#inicio" aria-label="Dateca, início">
+      <svg width="34" height="34" viewBox="0 0 32 32" fill="#599aff" aria-hidden="true">
+        <path d="M16 1 32 9 16 17 0 9ZM0 16l4-2 12 6 12-6 4 2-16 8ZM0 23l4-2 12 6 12-6 4 2-16 8Z" />
+      </svg>
+      DATECA
+    </a>
+    <nav id="links" [class.open]="menu()" aria-label="Principal">
+      <a href="#recursos" (click)="menu.set(false)">Recursos</a
+      ><a href="#como-funciona" (click)="menu.set(false)">Como funciona</a
+      ><a href="#diferenciais" (click)="menu.set(false)">Diferenciais</a
+      ><a href="#duvidas" (click)="menu.set(false)">Dúvidas</a>
     </nav>
-    <a class="action" routerLink="/login"><i class="bi bi-box-arrow-in-right"></i> Entrar</a>
+    <a routerLink="/login">Entrar</a><a class="cta" href="#contato">Solicitar demonstração</a>
+    <button #trigger aria-controls="links" [attr.aria-expanded]="menu()" (click)="menu.set(!menu())">
+      Menu
+    </button>
   </div>
 </header>
 <main>
   <section class="hero">
     <div class="wrap split">
       <div>
-        <span class="label"><i class="bi bi-mortarboard"></i> Para professores e gestores</span>
-        <h1>Monte a prova.<br><span>Entenda os resultados.</span></h1>
-        <p>Selecione questões do banco oficial ou cadastre as suas. Com a correção automática, você vê quais tópicos retomar na próxima aula.</p>
+        <small>Para professores e instituições</small>
+        <h1>Menos tempo corrigindo.<br /><em>Mais tempo ensinando.</em></h1>
+        <p>
+          Monte provas, acompanhe os acertos por tópico e envie uma revisão só aos alunos que erraram aquele
+          conteúdo.
+        </p>
         <div class="actions">
-          <a class="action" href="#como-funciona">Como funciona</a>
-          <button class="action primary" (click)="answer.set(null); demo.showModal()"><i class="bi bi-play-circle"></i> Testar uma questão</button>
+          <a class="cta" href="#contato">Solicitar demonstração →</a> <a href="#demo">Montar prova de exemplo ↓</a>
         </div>
       </div>
       <app-preview />
     </div>
   </section>
-  <section id="recursos" class="wrap block">
+  <section class="wrap block" id="recursos">
     <small>Recursos</small>
-    <h2>Da criação da prova à análise dos resultados</h2>
-    <div class="grid">
-      @for (item of resources; track item.title) {
-        <article>
-          <i class="bi bi-{{item.icon}}"></i>
-          <h3>{{item.title}}</h3><p>{{item.text}}</p>
-        </article>
-      }
+    <h2>A média da turma esconde onde cada aluno travou.</h2>
+    <div class="compare"><b>Sem a DATECA</b><b>Com a DATECA</b></div>
+    <div class="compare">
+      <strong>Reescrever questões a cada prova</strong
+      ><span>Combine questões do banco oficial com as suas. Defina o tempo e embaralhe as alternativas.</span>
+    </div>
+    <div class="compare">
+      <strong>Conferir gabaritos à mão</strong
+      ><span
+        >A correção automática mostra a média, a mediana e as questões com mais erros. Exporte o ranking em
+        CSV ou Excel.</span
+      >
+    </div>
+    <div class="compare">
+      <strong>Passar a mesma lista para todos</strong
+      ><span>No relatório da turma, escolha um tópico e envie questões só a quem errou aquele conteúdo.</span>
     </div>
   </section>
-  <section id="como-funciona" class="wrap block">
-    <small>Como funciona</small>
-    <h2>Como aplicar uma avaliação na Dateca</h2>
-    <ol>
-      <li><strong>Escolha as questões</strong>Filtre o banco por matéria e dificuldade ou cadastre as suas questões.</li>
-      <li><strong>Defina as regras</strong>Escolha as datas de abertura e encerramento, o tempo de prova e quando os alunos poderão ver a nota.</li>
-      <li><strong>Planeje a revisão</strong>Compare os acertos por tópico e veja qual alternativa incorreta mais atraiu os alunos em cada questão.</li>
-    </ol>
+  <section class="band" id="diferenciais">
+    <div class="wrap split block">
+      <div>
+        <small>Diferenciais</small>
+        <h2>Uma turma, revisões diferentes.</h2>
+        <p>
+          Imagine que seis alunos erraram frações. Você escolhe esse tópico no relatório e envia uma nova
+          lista para os seis. Os colegas que acertaram podem seguir em frente.
+        </p>
+        <strong>Prova → Tópico → Revisão dirigida</strong>
+      </div>
+      <div id="demo">
+        <small>Demonstração · Dados de exemplo</small>
+        @if (!report()) {
+          <h3>Monte uma prova de matemática</h3>
+          <p>Escolha uma ou mais questões.</p>
+          @for (item of questions; track item.topic) {
+            <label
+              ><input type="checkbox" [checked]="selected().includes(item)" (change)="toggle(item)" /><span
+                ><strong>{{ item.topic }}</strong
+                ><br />{{ item.text }}</span
+              ></label
+            >
+          }
+          <button class="cta" [disabled]="!selected().length" (click)="report.set(true)">
+            Simular resultados ({{ selected().length }})
+          </button>
+        } @else {
+          <div role="status">
+            <h3>Acertos da turma · 10 alunos</h3>
+            @for (item of selected(); track item.topic) {
+              <p>{{ item.topic }} · {{ item.rate }}%</p>
+              <progress max="100" [value]="item.rate" [attr.aria-label]="item.topic"></progress>
+            }
+            <p>
+              Comece por {{ selected()[0].topic }}. Neste exemplo, {{ 10 - selected()[0].rate / 10 }} de 10
+              alunos erraram essa questão.
+            </p>
+          </div>
+          <button class="cta" (click)="report.set(false)">Editar seleção</button>
+        }
+      </div>
+    </div>
   </section>
-  <section id="duvidas" class="wrap block">
-    <small>Dúvidas</small>
+  <section class="wrap block" id="como-funciona">
+    <small>Como funciona</small>
+    <h2>Da primeira prova à próxima aula</h2>
+    <ol>
+      <li>Organize a turma</li>
+      <li>Escolha as questões</li>
+      <li>Aplique a prova</li>
+      <li>Envie a revisão</li>
+    </ol>
+    <a href="#demo">Simular uma prova ↑</a>
+  </section>
+  <section class="wrap block split" id="duvidas">
     <h2>Perguntas frequentes</h2>
-    <details><summary>Quem pode acessar o painel?</summary><p>Professores e administradores entram com o login e a senha fornecidos pela instituição. Alunos usam o aplicativo do aluno.</p></details>
-    <details><summary>De onde vêm as questões do banco?</summary><p>A equipe da Dateca importa e revisa provas anteriores. Você também pode cadastrar questões, que ficam só no seu banco.</p></details>
-    <details><summary>Como a Dateca calcula a dificuldade das questões?</summary><p>A dificuldade é recalculada com base na taxa de acertos dos alunos. No banco, você pode consultar a origem da classificação de cada questão.</p></details>
-    <details><summary>Posso liberar o gabarito só no fim da prova?</summary><p>Sim. Ao montar a prova, defina uma data de encerramento e selecione a opção de liberar a nota e o gabarito após essa data.</p></details>
+    <div>
+      <details>
+        <summary>Como acesso o painel?</summary>
+        <p>
+          Entre com sua conta de professor ou gestor. Se recebeu um convite da instituição, abra o link
+          enviado para concluir o acesso.
+        </p>
+      </details>
+      <details>
+        <summary>Posso importar arquivos de provas?</summary>
+        <p>
+          A administração faz a importação. Como professor, você pode cadastrar questões próprias e aproveitar
+          as do banco oficial.
+        </p>
+      </details>
+      <details>
+        <summary>Dá para usar a DATECA durante a aula?</summary>
+        <p>Sim. Na aula ao vivo, você projeta a questão e os alunos respondem pelo aplicativo.</p>
+      </details>
+      <details>
+        <summary>Como acompanho a turma ao longo do tempo?</summary>
+        <p>Filtre o desempenho por prova e período para comparar a taxa de acerto de cada tópico.</p>
+      </details>
+    </div>
+  </section>
+  <section class="end" id="contato">
+    <div class="wrap split block">
+      <div><small>Para professores e instituições</small>
+      <h2>Quer ver a DATECA na sua escola?</h2>
+      <p>Solicite uma demonstração para conversar sobre as suas turmas, a montagem de provas e a análise de resultados.</p></div>
+      <app-contato />
+    </div>
   </section>
 </main>
-<footer class="wrap bar"><a class="brand" href="#inicio"><i class="bi bi-stack"></i>DATECA</a><a routerLink="/login">Entrar no painel</a></footer>
-<dialog #demo aria-labelledby="question">
-  <button class="close" aria-label="Fechar" (click)="demo.close()"><i class="bi bi-x-lg"></i></button>
-  <small>Quiz de demonstração</small>
-  <h3 id="question">Em uma prova de 20 questões, Ana acertou 15. Qual foi seu percentual de acertos?</h3>
-  @for (option of options; track option) {
-    <button class="action" [attr.aria-pressed]="answer() === $index" (click)="answer.set($index)">{{option}}</button>
-  }
-  <div aria-live="polite">
-    @if (answer() !== null) {
-      <p>{{answer() === 2 ? 'Correto! 15 ÷ 20 × 100 = 75%.' : 'Tente novamente. Divida os acertos pelo total e multiplique por 100.'}}</p>
-    }
-  </div>
-</dialog>
+<footer class="wrap bar">
+  <a href="#inicio">DATECA ↑</a><a href="#recursos">Recursos</a><a routerLink="/login">Entrar</a
+  ><a href="https://app-dateca-client-front.vercel.app">Sou aluno ↗</a>
+</footer>

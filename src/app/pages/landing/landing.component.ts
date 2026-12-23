@@ -1,23 +1,29 @@
+import { ContatoComponent } from './contato.component';
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PreviewComponent } from './preview.component';
 
 @Component({
   selector: 'app-landing',
-  imports: [RouterLink, PreviewComponent],
+  imports: [RouterLink, PreviewComponent, ContatoComponent],
   templateUrl: './landing.component.html',
   styleUrls: ['./landing.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LandingComponent {
-  readonly answer = signal<number | null>(null);
-  readonly options = ['25%', '60%', '75%', '85%'];
-  readonly resources = [
-    { icon: 'collection', title: 'Banco de questões', text: 'Encontre questões avulsas ou de provas anteriores e selecione as que vão entrar na nova avaliação.' },
-    { icon: 'pencil-square', title: 'Questões próprias', text: 'Cadastre suas questões e combine com as do banco oficial. Só você as encontra na busca.' },
-    { icon: 'shuffle', title: 'Regras da prova', text: 'Limite o tempo de resposta e embaralhe a ordem das alternativas para cada aluno.' },
-    { icon: 'clipboard-data', title: 'Relatório por prova', text: 'Consulte a média e a mediana de acertos e identifique as questões que geraram mais erros.' },
-    { icon: 'bar-chart', title: 'Desempenho por tópico', text: 'Filtre por prova e período para descobrir em quais conteúdos a turma tem mais dificuldade.' },
-    { icon: 'download', title: 'Exportação de resultados', text: 'Baixe o relatório, o ranking da prova ou os dados por tópico em CSV ou Excel.' }
+  readonly menu = signal(false);
+  readonly questions = [
+    { topic: 'Frações', text: 'Quanto é metade de 3/4?', rate: 40 },
+    { topic: 'Porcentagem', text: 'Quanto é 15% de 200?', rate: 70 },
+    { topic: 'Geometria', text: 'Qual é a área de um quadrado de lado 5 cm?', rate: 90 },
   ];
+  readonly selected = signal(this.questions.slice(0, 2));
+  readonly report = signal(false);
+  toggle(item: (typeof this.questions)[number]) {
+    this.selected.update((items) =>
+      items.includes(item)
+        ? items.filter((i) => i !== item)
+        : [...items, item].sort((a, b) => a.rate - b.rate),
+    );
+  }
 }

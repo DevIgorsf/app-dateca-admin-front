@@ -54,6 +54,12 @@
       </a>
     </li>
     @if (usuario()?.role === 'ADMIN') {
+      <li class="sidebar-item sidebar-item--green" [ngClass]="{ 'active': leads.isActive }">
+        <a class="sidebar-link" routerLink="/admin/leads" routerLinkActive #leads="routerLinkActive" aria-label="Demonstrações">
+          <span class="sidebar-item__icon"><i class="bi bi-envelope"></i></span>
+          @if (sidebarExpanded) { <span class="sidebar-item__title">Demonstrações</span> }
+        </a>
+      </li>
       <li class="sidebar-item sidebar-item--green" [ngClass]="{ 'active': operacao.isActive }">
         <a class="sidebar-link" routerLink="/admin/operacao" routerLinkActive #operacao="routerLinkActive" aria-label="Operação">
           <span class="sidebar-item__icon"><i class="bi bi-activity"></i></span>
