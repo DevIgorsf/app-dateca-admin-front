@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { environment } from 'src/environments/environment';
 import { prova } from '../domain/provas.spec';
+import { ProvasDoProfessorFachada } from '../application/provas-do-professor.fachada';
 import { AgendaDoProfessorComponent } from './agenda-do-professor.component';
 import { MinhasProvasComponent } from './minhas-provas.component';
 
@@ -16,8 +17,9 @@ describe('Minhas provas do professor', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
+    // A agenda usa a fachada da tela que a contém.
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), ProvasDoProfessorFachada],
     });
     http = TestBed.inject(HttpTestingController);
   });

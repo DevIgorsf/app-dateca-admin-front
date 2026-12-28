@@ -54,6 +54,13 @@
       </a>
     </li>
     @if (usuario()?.role === 'ADMIN') {
+      <li class="sidebar-item sidebar-item--green" [ngClass]="{ 'active': chamados.isActive }">
+        <a class="sidebar-link" routerLink="/admin/chamados" routerLinkActive #chamados="routerLinkActive">
+          <span class="sidebar-item__icon"><i class="bi bi-life-preserver" aria-hidden="true"></i></span>
+          <span [class]="sidebarExpanded ? 'sidebar-item__title' : 'visually-hidden'">Chamados</span>
+          <app-contador-de-chamados [class.contador-recolhido]="!sidebarExpanded" />
+        </a>
+      </li>
       <li class="sidebar-item sidebar-item--green" [ngClass]="{ 'active': leads.isActive }">
         <a class="sidebar-link" routerLink="/admin/leads" routerLinkActive #leads="routerLinkActive" aria-label="Demonstrações">
           <span class="sidebar-item__icon"><i class="bi bi-envelope"></i></span>

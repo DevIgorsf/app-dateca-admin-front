@@ -38,6 +38,18 @@ const routes: Routes = [
         loadComponent: () => import('../../features/contas/presentation/contas.component').then(m => m.ContasComponent),
       },
       {
+        path: 'chamados',
+        title: 'DATECA | Chamados',
+        canActivate: [adminOnly],
+        loadComponent: () => import('../../features/chamados/presentation/fila-de-chamados.component').then(m => m.FilaDeChamadosComponent),
+      },
+      {
+        path: 'chamados/:id',
+        title: 'DATECA | Chamado',
+        canActivate: [adminOnly],
+        loadComponent: () => import('../../features/chamados/presentation/chamado.component').then(m => m.ChamadoComponent),
+      },
+      {
         path: 'leads',
         title: 'DATECA | Pedidos de demonstração',
         canActivate: [adminOnly],

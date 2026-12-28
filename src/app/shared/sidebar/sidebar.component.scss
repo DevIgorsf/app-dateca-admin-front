@@ -136,6 +136,10 @@
   }
 }
 
+// Recolhido, só o ícone cabe: o número vai no canto dele.
+.sidebar-link { position: relative; }
+.contador-recolhido { position: absolute; top: 0; right: 2px; }
+
 .sidebar-item--red    { --item-accent: var(--app-accent-red); }
 .sidebar-item--blue   { --item-accent: var(--app-accent-blue); }
 .sidebar-item--amber  { --item-accent: var(--app-accent-amber); }

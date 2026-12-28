@@ -1,0 +1,135 @@
+<div class="app-page">
+  <a routerLink="/admin/chamados" queryParamsHandling="preserve">← Chamados</a>
+  @if (fachada.chamado(); as c) {
+    <div class="cabecalho">
+      <div>
+        <h1 class="app-page__title">Chamado #{{ c.id }}</h1>
+        <p class="app-page__subtitle">{{ tipos[c.tipo] }} · aberto em {{ c.criadoEm | date: 'dd/MM/yyyy HH:mm' }}</p>
+      </div>
+      <span class="selo" [class.selo--aberto]="c.status === 'ABERTO'">{{ status[c.status] }}</span>
+    </div>
+    @if (fachada.erro()) {
+      <p role="alert" class="alert alert-warning">{{ fachada.erro() }}
+        <button type="button" class="btn btn-link" (click)="carregar()">Atualizar chamado</button></p>
+    }
+
+    <div class="colunas">
+      <div class="principal">
+        @if (c.questao; as q) {
+          <section>
+            <h2><a [routerLink]="['/admin/prova', q.prova]">{{ q.titulo }} · questão {{ q.numero }}</a></h2>
+            <p>{{ q.trecho }}</p>
+            <p>Motivo: <strong>{{ motivos[c.motivo ?? ''] }}</strong>
+              @if (c.situacaoDaCorrecao) { · Central de correções: {{ c.situacaoDaCorrecao.toLowerCase() }} }</p>
+            @if (c.outrosAbertos) {
+              <p class="alta">{{ c.outrosAbertos === 1 ? 'Há mais 1 chamado aberto' : 'Há mais ' + c.outrosAbertos + ' chamados abertos' }} sobre esta questão.</p>
+            }
+          </section>
+        } @else if (c.tipo === 'ERRO_QUESTAO') {
+          <section><p>A questão não existe mais. Motivo: <strong>{{ motivos[c.motivo ?? ''] }}</strong></p></section>
+        }
+
+        <section aria-labelledby="titulo-conversa">
+          <h2 id="titulo-conversa">Conversa</h2>
+          <ol class="conversa">
+            @for (m of c.mensagens; track m.id) {
+              <li [class.interna]="m.interna" [class.nossa]="m.daAdministracao && !m.interna">
+                <p class="quem"><strong>{{ m.autor }}</strong> · {{ m.criadaEm | date: 'dd/MM/yyyy HH:mm' }}
+                  @if (m.interna) { <span class="selo">Nota interna</span> }</p>
+                <p class="texto">{{ m.texto }}</p>
+                @for (a of m.anexos; track a.id) { <app-imagem-do-chamado [anexo]="a.id" [descricao]="'Imagem ' + ($index + 1) + ' da mensagem'" /> }
+              </li>
+            }
+          </ol>
+        </section>
+
+        @if (c.status === 'RESOLVIDO') {
+          <p>Chamado resolvido em {{ c.resolvidoEm | date: 'dd/MM/yyyy HH:mm' }}. O aluno pode reabri-lo em até 7 dias.</p>
+        } @else {
+          <form (ngSubmit)="responder()">
+            @if (c.gabaritoRetido) {
+              <p class="alert alert-info">O gabarito desta questão ainda está protegido para o aluno. Ele só verá a sua resposta quando o gabarito for liberado.</p>
+            }
+            <label>Resposta ao aluno
+              <textarea class="form-control" name="resposta" rows="5" [maxlength]="maximo" [ngModel]="texto()" (ngModelChange)="texto.set($event)"></textarea>
+            </label>
+            <label>Imagens (até 3, PNG, JPG ou WebP de 5 MB)
+              <input #campo class="form-control" type="file" multiple accept="image/png,image/jpeg,image/webp" (change)="escolher(campo)">
+            </label>
+            @if (recusa()) { <p role="alert" class="recusa">{{ recusa() }}</p> }
+            @for (imagem of imagens(); track $index) {
+              <p>{{ imagem.name }} <button type="button" class="btn btn-link p-0" [attr.aria-label]="'Retirar ' + imagem.name" (click)="retirar($index)">Retirar</button></p>
+            }
+            @if (c.status !== 'AGUARDANDO_ALUNO') {
+              <label class="opcao"><input type="checkbox" name="aguardar" [ngModel]="aguardar()" (ngModelChange)="aguardar.set($event)">
+                Preciso de uma resposta do aluno</label>
+            }
+            <button class="btn btn-primary" [disabled]="!texto().trim() || fachada.ocupado()">{{ fachada.ocupado() ? 'Enviando…' : 'Responder' }}</button>
+          </form>
+        }
+
+        <form class="nota" (ngSubmit)="anotar()">
+          <label>Nota interna, visível só para a administração
+            <textarea class="form-control" name="nota" rows="2" [maxlength]="maximo" [ngModel]="nota()" (ngModelChange)="nota.set($event)"></textarea>
+          </label>
+          <button class="btn btn-outline-secondary" [disabled]="!nota().trim() || fachada.ocupado()">Salvar nota</button>
+        </form>
+      </div>
+
+      <aside>
+        <section aria-label="Atendimento">
+          @if (proximos[c.status].length) {
+            <div class="acoes">
+              @for (p of proximos[c.status]; track p.novo) {
+                <button type="button" class="btn" [class]="p.novo === 'RESOLVIDO' ? 'btn-success' : 'btn-outline-primary'"
+                  [disabled]="fachada.ocupado()" (click)="fachada.mudar('status', p.novo)">{{ p.rotulo }}</button>
+              }
+            </div>
+          }
+          <label>Prioridade
+            <select #prioridade class="form-select" [disabled]="fachada.ocupado()" (change)="mudar('prioridade', prioridade)">
+              @for (p of prioridades | keyvalue: naOrdem; track p.key) { <option [value]="p.key" [selected]="c.prioridade === p.key">{{ p.value }}</option> }
+            </select>
+          </label>
+          <label>Responsável
+            <select #responsavel class="form-select" [disabled]="fachada.ocupado()" (change)="mudar('responsavel', responsavel)">
+              <option value="" [selected]="!c.responsavel">Sem responsável</option>
+              @for (r of fachada.responsaveis(); track r.conta) { <option [value]="r.conta" [selected]="c.responsavel?.conta === r.conta">{{ r.nome }}</option> }
+            </select>
+          </label>
+        </section>
+        <section>
+          <h2>Aluno</h2>
+          <p>{{ c.aluno.nome }}<br>
+            @if (c.aluno.matricula) { Matrícula {{ c.aluno.matricula }}<br> }
+            @if (c.aluno.email) { {{ c.aluno.email }}<br> }
+            Conta {{ c.aluno.conta }}</p>
+        </section>
+        @if (c.tipo === 'PROBLEMA_PLATAFORMA') {
+          <section>
+            <h2>Dados técnicos</h2>
+            <dl>
+              <dt>Tela</dt><dd>{{ c.tecnicos.rota ?? 'Não informada' }}</dd>
+              <dt>Navegador</dt><dd>{{ c.tecnicos.navegador ?? 'Não informado' }}</dd>
+              <dt>Tamanho</dt><dd>{{ c.tecnicos.tela ?? 'Não informado' }}</dd>
+              <dt>Versão do app</dt><dd>{{ c.tecnicos.versaoApp ?? 'Não informada' }}</dd>
+            </dl>
+          </section>
+        }
+        <section>
+          <h2>Histórico</h2>
+          <ul>
+            @for (h of c.historico; track $index) {
+              <li>{{ status[h.novo] }} <small>{{ h.autor }} · {{ h.data | date: 'dd/MM/yyyy HH:mm' }}</small></li>
+            }
+          </ul>
+        </section>
+      </aside>
+    </div>
+  } @else if (fachada.erroAoCarregar()) {
+    <p role="alert" class="alert alert-warning">{{ fachada.erroAoCarregar() }}
+      <button type="button" class="btn btn-link" (click)="carregar()">Tentar novamente</button></p>
+  } @else {
+    <p role="status">Carregando chamado…</p>
+  }
+</div>

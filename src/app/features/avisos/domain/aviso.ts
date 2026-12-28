@@ -28,6 +28,7 @@ const ICONES: Record<string, string> = {
   DENUNCIA_DE_PROVA: 'bi-flag',
   FACULDADE_SUGERIDA: 'bi-mortarboard',
   CONVITE_ACEITO: 'bi-envelope-check',
+  CHAMADO_RECEBIDO: 'bi-life-preserver',
 };
 
 export function iconeDoAviso(tipo: string): string {

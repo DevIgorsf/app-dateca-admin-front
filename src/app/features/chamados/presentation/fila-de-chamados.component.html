@@ -1,0 +1,89 @@
+<div class="app-page">
+  <div class="cabecalho">
+    <div>
+      <h1 class="app-page__title">Chamados</h1>
+      <p class="app-page__subtitle">Problemas, erros em questões e dúvidas de uso enviados pelos alunos.</p>
+    </div>
+    <button type="button" class="btn btn-outline-secondary" [disabled]="fachada.ocupado()" (click)="fachada.listar(filtros())">Atualizar</button>
+  </div>
+
+  <form class="filtros" role="search" (submit)="$event.preventDefault(); filtrar('busca', busca.value)">
+    <label class="filtros__busca">Buscar
+      <span class="input-group">
+        <input #busca class="form-control" type="search" maxlength="100" placeholder="Número, aluno, matrícula ou texto" [value]="filtros().busca ?? ''">
+        <button class="btn btn-outline-primary">Buscar</button>
+      </span>
+    </label>
+    <label>Tipo
+      <select class="form-select" #tipo (change)="filtrar('tipo', tipo.value)">
+        <option value="">Todos</option>
+        @for (t of tipos | keyvalue: naOrdem; track t.key) { <option [value]="t.key" [selected]="filtros().tipo === t.key">{{ t.value }}</option> }
+      </select>
+    </label>
+    <label>Status
+      <select class="form-select" #estado (change)="filtrar('status', estado.value)">
+        <option value="">Todos</option>
+        @for (s of status | keyvalue: naOrdem; track s.key) { <option [value]="s.key" [selected]="filtros().status === s.key">{{ s.value }}</option> }
+      </select>
+    </label>
+    <label>Prioridade
+      <select class="form-select" #prioridade (change)="filtrar('prioridade', prioridade.value)">
+        <option value="">Todas</option>
+        @for (p of prioridades | keyvalue: naOrdem; track p.key) { <option [value]="p.key" [selected]="filtros().prioridade === p.key">{{ p.value }}</option> }
+      </select>
+    </label>
+    <label>Responsável
+      <select class="form-select" #responsavel (change)="filtrar('responsavel', responsavel.value)">
+        <option value="">Todos</option>
+        <option [value]="semResponsavel" [selected]="filtros().responsavel === semResponsavel">Sem responsável</option>
+        @for (r of fachada.responsaveis(); track r.conta) { <option [value]="r.conta" [selected]="filtros().responsavel === '' + r.conta">{{ r.nome }}</option> }
+      </select>
+    </label>
+    <label>Abertos de
+      <input class="form-control" type="date" #de [value]="filtros().de ?? ''" [max]="filtros().ate ?? ''" (change)="filtrar('de', de.value)">
+    </label>
+    <label>até
+      <input class="form-control" type="date" #ate [value]="filtros().ate ?? ''" [min]="filtros().de ?? ''" (change)="filtrar('ate', ate.value)">
+    </label>
+    <label>Ordem
+      <select class="form-select" #ordem (change)="filtrar('ordem', ordem.value)">
+        @for (o of ordens | keyvalue: naOrdem; track o.key) { <option [value]="o.key" [selected]="(filtros().ordem ?? 'PRIORIDADE') === o.key">{{ o.value }}</option> }
+      </select>
+    </label>
+    @if (filtrando()) { <button type="button" class="btn btn-link" (click)="limpar()">Limpar filtros</button> }
+  </form>
+
+  @if (fachada.erroAoCarregar()) {
+    <p role="alert" class="alert alert-warning">{{ fachada.erroAoCarregar() }}
+      <button type="button" class="btn btn-link" (click)="fachada.listar(filtros())">Tentar novamente</button></p>
+  } @else if (fachada.fila(); as fila) {
+    <div class="table-responsive" [attr.aria-busy]="fachada.ocupado()">
+      <table class="table align-middle">
+        <thead>
+          <tr><th scope="col">Chamado</th><th scope="col">Aluno</th><th scope="col">Status</th><th scope="col">Prioridade</th><th scope="col">Responsável</th><th scope="col">Aberto em</th></tr>
+        </thead>
+        <tbody>
+          @for (c of fila; track c.id) {
+            <tr>
+              <td class="assunto">
+                <a [routerLink]="['/admin/chamados', c.id]" [queryParams]="filtros()">#{{ c.id }} · {{ tipos[c.tipo] }}</a>
+                <small>{{ c.trecho }}</small>
+              </td>
+              <td>{{ c.aluno }}</td>
+              <td><span class="selo" [class.selo--aberto]="c.status === 'ABERTO'">{{ status[c.status] }}</span></td>
+              <td><span [class.alta]="c.prioridade === 'ALTA' || c.prioridade === 'URGENTE'">{{ prioridades[c.prioridade] }}</span></td>
+              <td>{{ c.responsavel?.nome ?? 'Sem responsável' }}</td>
+              <td>{{ c.criadoEm | date: 'dd/MM/yyyy HH:mm' }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6">{{ filtrando() ? 'Nenhum chamado com estes filtros.' : 'Nenhum chamado recebido.' }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <mat-paginator [length]="fachada.total()" [pageIndex]="pagina()" [pageSize]="tamanho()" [pageSizeOptions]="[10, 20, 50]"
+      showFirstLastButtons (page)="paginar($event)" aria-label="Paginação" />
+  } @else {
+    <p role="status">Carregando chamados…</p>
+  }
+</div>
