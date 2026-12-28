@@ -23,7 +23,8 @@ export interface TopicoEvolucao {
 export interface Evolucao {
   semanaInicial: string;
   semanaFinal: string;
-  totais: { respondidas: number; acertos: number; taxa: number | null };
+  /** `emBranco`: entregues sem resposta. Não entram em `respondidas` nem na taxa. */
+  totais: { respondidas: number; acertos: number; taxa: number | null; emBranco?: number };
   topicos: TopicoEvolucao[];
   pontosFracos: { topico: string; total: number; taxa: number; tendencia: Tendencia }[];
 }

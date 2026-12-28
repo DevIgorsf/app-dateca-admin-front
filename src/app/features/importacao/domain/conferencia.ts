@@ -13,6 +13,22 @@ function normalizar(texto: string) {
   return texto.normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
+/** A palavra interrompida com "…" antes da quebra: o próprio PDF cortou a linha. No fim do texto pode ser do autor. */
+const LINHA_CORTADA = /\p{L}(?:…|\.{3})[ \t]*\r?\n\s*\S/u;
+const REPETICAO = 20;
+
+/** O mesmo trecho colado duas vezes. A API recusa pelos mesmos critérios (ConferenciaDoTexto). */
+function trechoRepetido(texto: string) {
+  const palavras = texto.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const vistos = new Set<string>();
+  for (let i = 0; i + REPETICAO <= palavras.length; i++) {
+    const trecho = palavras.slice(i, i + REPETICAO).join(' ');
+    if (vistos.has(trecho)) return true;
+    vistos.add(trecho);
+  }
+  return false;
+}
+
 export function conferir(questoes: QuestaoRevisao[]) {
   const numeros = new Map<number, number>();
   const iguais = new Map<string, number[]>();
@@ -54,6 +70,9 @@ export function conferir(questoes: QuestaoRevisao[]) {
     }
     if (q.needsReview) erros.push('Marcada para revisar');
     if (!textos[indice]) erros.push('Sem enunciado');
+    if ([q.statement, ...q.alternatives.map(a => a.text)].some(s => LINHA_CORTADA.test(s)))
+      erros.push('Linha cortada com “…”. Complete pelo PDF');
+    if (trechoRepetido(q.statement)) erros.push('Trecho repetido no enunciado');
     const grupo = iguais.get(chaves[indice]);
     if (grupo && grupo.length > 1) {
       const outro = grupo[0] === indice ? grupo[1] : grupo[0];
@@ -76,7 +95,7 @@ export function conferir(questoes: QuestaoRevisao[]) {
     if (!q.images.length && partes.some(s =>
       /\b(?:figura|imagem|gráfico|tabela|ilustração|radiografia|fotografia|traçado|eletrocardiograma)\s+(?:a seguir|abaixo|acima|anex[oa]|apresentad[oa]|mostrad[oa]|\d+)|\b(?:observe|analise|veja|conforme)\s+(?:a|o)\s+(?:figura|imagem|gráfico|tabela|ilustração|radiografia|traçado)\b/iu.test(s)))
       avisos.push('Possível referência a figura sem anexo');
-    if (partes.some(s => /(?:\p{L}[-‐]|[,;]|(?:^|\s)(?:de|do|da|dos|das|que|para|com|ou|uma|por|em|no|na))\s*$/iu.test(s)))
+    if (partes.some(s => /(?:\p{L}[-‐…]|[,;]|(?:^|\s)(?:de|do|da|dos|das|que|para|com|ou|uma|por|em|no|na))\s*$/iu.test(s)))
       avisos.push('Possível trecho cortado');
     if (partes.some(s => /(?:p[áa]ginas?\s*\d+\s*(?:\/|de)\s*\d+|^.{0,65}\b(?:19|20)\d{2}\b.{0,45}\|\s*R\d+\s*$|^\s*quest[aã]o\s+\d+[.:)]?\s*$)/im.test(s)))
       avisos.push('Possível cabeçalho ou rodapé');

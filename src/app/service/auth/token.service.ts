@@ -7,6 +7,11 @@ const KEY = 'token';
 })
 export class TokenService {
 
+  constructor() {
+    // Versões antigas guardavam o token aqui, sem prazo para sair.
+    localStorage.removeItem(KEY);
+  }
+
   retornaToken() {
     return sessionStorage.getItem(KEY) ?? '';
   }

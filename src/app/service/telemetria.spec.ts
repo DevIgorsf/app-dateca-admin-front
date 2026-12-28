@@ -2,7 +2,7 @@ import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from 'src/environments/environment';
-import { telemetria } from './telemetria';
+import { enviarSinais, telemetria } from './telemetria';
 
 describe('Etapas da telemetria neste aplicativo', () => {
   const api = environment.ApiUrl;
@@ -16,10 +16,12 @@ describe('Etapas da telemetria neste aplicativo', () => {
   });
 
   function sinais(metodo: string, rota: string, resposta: object = {}) {
+    enviarSinais();
     envio.calls.reset();
     TestBed.inject(HttpClient).request(metodo, api + rota).subscribe();
     TestBed.inject(HttpTestingController).expectOne(api + rota).flush(resposta);
-    return envio.calls.allArgs().map(([, opcoes]) => JSON.parse(opcoes.body))
+    enviarSinais();
+    return envio.calls.allArgs().flatMap(([, opcoes]) => JSON.parse(opcoes.body).eventos)
       .map(s => { expect(s.app).toBe('PROFESSOR'); return s.etapa + ' ' + s.estado; });
   }
 

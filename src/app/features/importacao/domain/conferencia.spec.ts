@@ -71,6 +71,14 @@ describe('Central de conferência', () => {
     expect(r.itens[0].erros.length).toBe(6);
   });
 
+  it('impede publicar linha cortada pelo PDF e caso colado duas vezes', () => {
+    const cortada = questao(1, 'Notifica o caso e prescreve penicili…\nbenzatina por semana.');
+    const caso = 'Paciente do sexo masculino, vítima de colisão entre dois caminhões, ficou preso nas ferragens. '
+      + 'A respiração estava agônica e com ferimento de 1cm no hemitórax esquerdo.';
+    const r = conferir([cortada, questao(2, caso + '\n' + caso + ' Qual a conduta?'), questao(3, caso + ' A conduta é...')]);
+    expect(r.itens.map(i => i.erros)).toEqual([['Linha cortada com “…”. Complete pelo PDF'], ['Trecho repetido no enunciado'], []]);
+  });
+
   it('sinaliza resíduos, referências sem anexo e cortes sem impedir a publicação', () => {
     const q = questao(1, 'Observe a figura abaixo.\nPágina 4/7\nTexto interrompido de');
     expect(conferir([q]).itens[0].avisos.length).toBe(3);

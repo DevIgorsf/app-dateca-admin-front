@@ -73,22 +73,22 @@
             <div class="control">
               <input [id]="campo.key" class="form-item" [formControlName]="campo.key"
                 [type]="campo.visivel ? 'text' : 'password'" [placeholder]="campo.placeholder"
-                autocomplete="new-password" [readonly]="alterando" required>
+                [autocomplete]="campo.key === 'atual' ? 'current-password' : 'new-password'" [readonly]="alterando" required>
               <button type="button" (click)="campo.visivel = !campo.visivel"
-                [attr.aria-label]="(campo.visivel ? 'Ocultar' : 'Mostrar') + (campo.key === 'password' ? ' nova senha' : ' confirmação da senha')">
+                [attr.aria-label]="(campo.visivel ? 'Ocultar' : 'Mostrar') + { atual: ' senha atual', password: ' nova senha', confirmation: ' confirmação da senha' }[campo.key]">
                 <i class="bi" [class.bi-eye]="!campo.visivel" [class.bi-eye-slash]="campo.visivel" aria-hidden="true"></i>
               </button>
             </div>
             @if (senha.controls[campo.key].touched) {
               @if (senha.controls[campo.key].invalid) {
-                <small role="alert">{{ campo.key === 'password' ? 'Digite uma nova senha.' : 'Confirme a nova senha.' }}</small>
+                <small role="alert">{{ campo.key === 'atual' ? 'Informe a senha atual.' : campo.key === 'password' ? (senha.controls.password.hasError('longa') ? 'A senha excede o limite de 72 bytes.' : 'Digite pelo menos 12 caracteres, sem usar apenas espaços.') : 'Confirme a nova senha.' }}</small>
               } @else if (campo.key === 'confirmation' && senha.hasError('diferentes')) {
                 <small role="alert">As senhas não coincidem.</small>
               }
             }
           </div>
         }
-        <p>Use uma senha longa e exclusiva para a sua conta DATECA.</p>
+        <p>Use pelo menos 12 caracteres. Depois da troca, todas as sessões abertas são encerradas.</p>
         <footer>
           <button type="submit" class="button-adicionar" [disabled]="alterando || senha.pristine">
             {{ alterando ? 'Alterando…' : 'Alterar senha' }}

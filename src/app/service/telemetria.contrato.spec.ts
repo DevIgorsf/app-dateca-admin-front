@@ -2,7 +2,7 @@ import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from 'src/environments/environment';
-import { telemetria } from './telemetria';
+import { enviarSinais, telemetria } from './telemetria';
 
 // Contrato comum: este arquivo é idêntico no painel e no aplicativo do aluno. Altere os dois juntos (ADR 0005).
 // Os valores aceitos pela API são fixados em ContratosDosAplicativosTest, no app-dateca-backend.
@@ -15,6 +15,8 @@ describe('Contrato dos sinais de telemetria', () => {
 
   beforeEach(() => {
     envio = spyOn(window, 'fetch').and.rejectWith(new Error('sem rede'));
+    enviarSinais();
+    envio.calls.reset();
     TestBed.configureTestingModule({
       providers: [provideHttpClient(withInterceptors([telemetria])), provideHttpClientTesting()],
     });
@@ -23,7 +25,10 @@ describe('Contrato dos sinais de telemetria', () => {
   });
   afterEach(() => http.verify());
 
-  const sinais = () => envio.calls.allArgs().map(([, opcoes]) => JSON.parse(opcoes.body));
+  const sinais = () => {
+    enviarSinais();
+    return envio.calls.allArgs().flatMap(([, opcoes]) => JSON.parse(opcoes.body).eventos);
+  };
   const estados = () => sinais().map(s => s.estado);
 
   it('envia só os campos do contrato, sem URL, dados ou credenciais', () => {
@@ -45,7 +50,7 @@ describe('Contrato dos sinais de telemetria', () => {
     expect(req.request.headers.get('X-Request-Id')).toBe(fim.requisicao);
     expect(req.request.headers.get('X-Operation-Id')).toBe(fim.operacao);
     const [url, opcoes] = envio.calls.mostRecent().args;
-    expect(url).toBe(api + '/operacao/eventos');
+    expect(url).toBe(api + '/operacao/eventos/lote');
     expect(opcoes.credentials).toBe('omit');
     expect(opcoes.headers).toEqual({ 'Content-Type': 'application/json' });
     expect(JSON.stringify(envio.calls.allArgs())).not.toMatch(/20260001|senha|segredo|secreto|origem/);
@@ -73,6 +78,23 @@ describe('Contrato dos sinais de telemetria', () => {
       expect(req.request.headers.has('X-Request-Id')).withContext(url).toBeFalse();
       req.flush({});
     }
+    expect(sinais().length).toBe(2);
+  });
+
+  it('junta os sinais e manda em lotes de até 20', () => {
+    const pedir = (vezes: number) => {
+      for (let i = 0; i < vezes; i++) {
+        cliente.get(api + '/turmas').subscribe();
+        http.expectOne(api + '/turmas').flush({});
+      }
+    };
+    pedir(9);
+    expect(envio).not.toHaveBeenCalled();
+    pedir(2);
+    expect(envio).toHaveBeenCalledTimes(1);
+    enviarSinais();
+    expect(envio.calls.allArgs().map(([, opcoes]) => JSON.parse(opcoes.body).eventos.length)).toEqual([20, 2]);
+    enviarSinais();
     expect(envio).toHaveBeenCalledTimes(2);
   });
 });

@@ -64,7 +64,7 @@ export class ProfessorService {
     return this.http.get<LinhaRanking[]>(`${API}/professor/ranking`);
   }
 
-  updatePassword(newPassword: string): Observable<void> {
-    return this.http.post<void>(`${API}/professor/updatePassword`, newPassword);
+  updatePassword(senhaAtual: string, novaSenha: string): Observable<void> {
+    return this.http.post<void>(`${API}/professor/updatePassword`, { senhaAtual, novaSenha });
   }
 }

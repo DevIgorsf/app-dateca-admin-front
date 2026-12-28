@@ -8,15 +8,29 @@ const api = environment.ApiUrl.replace(/\/$/, '');
 const operacao = new HttpContextToken(() => crypto.randomUUID());
 type Estado = 'INICIO' | 'SUCESSO' | 'FALHA' | 'REJEICAO' | 'ABANDONO';
 
+const LOTE = 20;
+const fila: object[] = [];
+let espera: ReturnType<typeof setTimeout> | undefined;
+
+/** Manda juntos os sinais dos últimos segundos. Ao sair da página, vai o que estiver na fila. */
+export function enviarSinais() {
+  clearTimeout(espera);
+  espera = undefined;
+  while (fila.length) {
+    void fetch(api + '/operacao/eventos/lote', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ eventos: fila.splice(0, LOTE) }),
+      keepalive: true, credentials: 'omit', referrerPolicy: 'no-referrer',
+    }).catch(() => undefined);
+  }
+}
+
 function iniciar(etapa: string, id = crypto.randomUUID(), requisicao = crypto.randomUUID()) {
   const inicio = performance.now();
   function enviar(estado: Estado) {
     const ms = Math.min(3600000, Math.round(performance.now() - inicio));
-    const body = JSON.stringify({ app: 'PROFESSOR', versao: '2026.12.20', etapa, estado, operacao: id, requisicao, ms });
-    void fetch(api + '/operacao/eventos', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body,
-      keepalive: true, credentials: 'omit', referrerPolicy: 'no-referrer',
-    }).catch(() => undefined);
+    fila.push({ app: 'PROFESSOR', versao: '2026.12.20', etapa, estado, operacao: id, requisicao, ms });
+    if (fila.length >= LOTE) enviarSinais();
+    else espera ??= setTimeout(enviarSinais, 2000);
   }
   enviar('INICIO');
   return enviar;
@@ -80,7 +94,9 @@ export const telemetria: HttpInterceptorFn = (req, next) => {
 };
 
 export function falhaInicial() {
-  if (typeof crypto.randomUUID === 'function') iniciar('CARREGAMENTO')('FALHA');
+  if (typeof crypto.randomUUID !== 'function') return;
+  iniciar('CARREGAMENTO')('FALHA');
+  enviarSinais();
 }
 
 class Erros extends ErrorHandler {
@@ -95,6 +111,8 @@ export const monitoramento = [
   provideAppInitializer(() => {
     if (!crypto.randomUUID) return;
     window.addEventListener('error', e => iniciar(e.target === window ? 'JAVASCRIPT' : 'CARREGAMENTO')('FALHA'), true);
+    window.addEventListener('pagehide', enviarSinais);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') enviarSinais(); });
     window.addEventListener('unhandledrejection', () => iniciar('JAVASCRIPT')('FALHA'));
     const ativas = new Map<number, ReturnType<typeof iniciar>>();
     inject(Router).events.subscribe(e => {

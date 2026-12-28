@@ -72,6 +72,7 @@
         <div class="kpi app-surface">
           <span class="kpi__rotulo">Respostas</span>
           <span class="kpi__valor">{{ dados.totais.respondidas }}</span>
+          @if (dados.totais.emBranco) { <span class="kpi__rotulo">{{ dados.totais.emBranco }} em branco, fora da taxa</span> }
         </div>
         <div class="kpi app-surface">
           <span class="kpi__rotulo">Taxa de acerto</span>
