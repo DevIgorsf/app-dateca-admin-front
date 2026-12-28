@@ -1,60 +1,368 @@
-@use 'painel-comum';
-
-.dashboard__chart {
+// Duas colunas a partir de 1024px (cabe em 1366px sem rolagem horizontal); uma no celular.
+.painel {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
+
+  @media (min-width: 1024px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
-.dashboard__chart-item {
-  position: relative;
-  padding: 1.25rem;
-  height: 320px;
+.painel__barra {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .75rem;
+  margin-top: -.5rem;
+
+  .bi { margin-right: .25rem; }
 }
 
-.dashboard__empty {
-  color: var(--app-text-muted);
+.painel__hora {
   margin: 0;
+  color: var(--app-text-muted);
+  font-size: .9rem;
 }
 
-.dashboard__painel {
+.painel__secao {
   padding: 1.25rem 1.5rem;
+  min-width: 0;
 
   h2 {
     font-size: 1.1rem;
     font-weight: 600;
-    margin: 0 0 .5rem;
+    margin: 0;
+
+    small { font-size: .8rem; font-weight: 400; color: var(--app-text-muted); margin-left: .35rem; }
   }
 }
 
-.dashboard__destaque {
-  color: var(--app-text-muted);
-  margin: 0 0 .75rem;
+.painel__secao--larga { grid-column: 1 / -1; }
+
+.painel__cabeca {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+  margin-bottom: 1rem;
 }
 
-.dashboard__atalhos {
+.painel__nota {
+  margin: .2rem 0 0;
+  color: var(--app-text-muted);
+  font-size: .85rem;
+}
+
+.painel__subtitulo {
+  font-size: .95rem;
+  font-weight: 600;
+  margin: 1.25rem 0 .5rem;
+}
+
+.painel__erro {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  margin: 0 0 .75rem;
+  padding: .6rem .8rem;
+  border-radius: var(--app-radius-sm);
+  border: 1px solid var(--app-danger);
+  color: var(--app-text);
+  background: var(--app-surface-2);
+
+  .bi { color: var(--app-danger); }
+}
+
+.painel__vazio {
+  margin: .25rem 0;
+  color: var(--app-text-muted);
+}
+
+.painel__destaque {
+  margin: 0 0 .75rem;
+  font-size: 1rem;
+
+  strong { font-size: 1.6rem; font-weight: 600; margin-right: .25rem; }
+}
+
+.painel__linha-secundaria {
+  margin: .75rem 0 0;
+  color: var(--app-text-muted);
+  font-size: .85rem;
+
+  a { margin-left: .35rem; font-weight: 600; }
+  .bi { color: var(--app-warning); }
+}
+
+.painel__ir {
+  font-size: .85rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+
+  &:hover { text-decoration: underline; }
+}
+
+.painel__seletor {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  font-size: .85rem;
+  color: var(--app-text-muted);
+
+  select { width: auto; max-width: 14rem; }
+}
+
+// ---- Pendências ---------------------------------------------------------------------------------
+
+.painel__pendencias {
   list-style: none;
   margin: 0;
   padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: .75rem;
+}
+
+.pendencia__link {
+  display: flex;
+  align-items: flex-start;
+  gap: .75rem;
+  height: 100%;
+  padding: .8rem .9rem;
+  border: 1px solid var(--app-border);
+  border-left: 4px solid var(--app-warning);
+  border-radius: var(--app-radius-sm);
+  background: var(--app-surface);
+  color: var(--app-text);
+  text-decoration: none;
+  transition: background-color var(--app-transition);
+
+  &:hover { background: var(--app-surface-hover); }
+  &:focus-visible { outline: 2px solid var(--app-ring); outline-offset: 2px; }
+}
+
+.pendencia__icone { font-size: 1.15rem; color: var(--app-text-muted); margin-top: .2rem; }
+
+.pendencia__numero {
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.1;
+  min-width: 1.5ch;
+}
+
+.pendencia__texto {
+  display: flex;
+  flex-direction: column;
+  gap: .15rem;
+  min-width: 0;
+}
+
+.pendencia__frase { font-size: .9rem; overflow-wrap: anywhere; }
+
+.pendencia__destino {
+  font-size: .8rem;
+  color: var(--app-text-muted);
+  .bi { font-size: .7rem; }
+}
+
+// Contagem zero fica discreta: sem a borda de alerta e com o texto apagado.
+.pendencia--zero .pendencia__link {
+  border-left-color: var(--app-border);
+  background: transparent;
+
+  .pendencia__numero, .pendencia__frase { color: var(--app-text-muted); font-weight: 400; }
+  .pendencia__numero { font-size: 1.15rem; }
+}
+
+.pendencia--indisponivel .pendencia__link { border-left-color: var(--app-border-strong); border-style: dashed; }
+
+// ---- Uso ----------------------------------------------------------------------------------------
+
+.painel__alternador {
+  display: inline-flex;
+  border: 1px solid var(--app-border-strong);
+  border-radius: var(--app-radius-pill);
+  overflow: hidden;
+
+  button {
+    border: 0;
+    background: transparent;
+    color: var(--app-text);
+    padding: .3rem .9rem;
+    font-size: .85rem;
+
+    &.atual { background: var(--app-brand); color: var(--app-brand-contrast); }
+    &:focus-visible { outline: 2px solid var(--app-ring); outline-offset: -2px; }
+  }
+}
+
+.painel__cartoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+  gap: 1rem;
+}
+
+.uso { min-width: 0; }
+
+.variacao {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  margin: .4rem .25rem 0;
+  font-size: .8rem;
+  color: var(--app-text-muted);
+
+  .bi { font-size: .9rem; }
+}
+
+.variacao--alta .bi { color: var(--app-success); }
+.variacao--queda .bi { color: var(--app-danger); }
+
+.uso__detalhe {
+  margin: .15rem .25rem 0;
+  font-size: .78rem;
+  color: var(--app-text-subtle);
+}
+
+.painel__figura {
+  margin: 1.5rem 0 0;
+
+  figcaption {
+    font-size: .9rem;
+    color: var(--app-text-muted);
+    margin-bottom: .5rem;
+  }
+}
+
+.painel__grafico {
+  position: relative;
+  height: 200px;
+}
+
+.painel__grafico--baixo { height: 140px; margin-top: .5rem; }
+
+.painel__tabela {
+  margin-top: .75rem;
+  font-size: .85rem;
+
+  summary { cursor: pointer; color: var(--app-text-muted); }
+  table { margin-top: .5rem; max-width: 28rem; }
+}
+
+// ---- Banco e piloto -----------------------------------------------------------------------------
+
+.barras, .areas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: .5rem;
 
   li {
-    display: flex;
-    flex-direction: column;
-    gap: .15rem;
-    padding: .7rem 0;
-    border-top: 1px solid var(--app-border);
-
-    &:first-child { border-top: 0; padding-top: .25rem; }
+    display: grid;
+    grid-template-columns: minmax(7rem, 11rem) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .75rem;
+    font-size: .88rem;
   }
+}
 
-  a {
-    font-weight: 600;
-    text-decoration: none;
-    &:hover { text-decoration: underline; }
-  }
+.barras__rotulo, .areas__nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.barras__valor, .areas__faltam { color: var(--app-text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-  small {
-    color: var(--app-text-muted);
-    font-size: .85rem;
-  }
+progress {
+  appearance: none;
+  width: 100%;
+  height: .5rem;
+  border: 0;
+  border-radius: var(--app-radius-pill);
+  background: var(--app-surface-2);
+  overflow: hidden;
+
+  &::-webkit-progress-bar { background: var(--app-surface-2); border-radius: var(--app-radius-pill); }
+  &::-webkit-progress-value { background: var(--app-brand); border-radius: var(--app-radius-pill); }
+  &::-moz-progress-bar { background: var(--app-brand); border-radius: var(--app-radius-pill); }
+}
+
+.piloto__numeros {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr));
+  gap: .75rem;
+  margin: 0;
+
+  dt { font-size: .8rem; font-weight: 400; color: var(--app-text-muted); }
+  dd { margin: 0; font-size: 1.4rem; font-weight: 600; }
+}
+
+.comentarios {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: .6rem;
+
+  blockquote { margin: 0; font-size: .9rem; }
+  small { color: var(--app-text-muted); }
+}
+
+// ---- Sistema ------------------------------------------------------------------------------------
+
+.estado {
+  display: flex;
+  align-items: flex-start;
+  gap: .5rem;
+  margin: 0 0 .75rem;
+  padding: .6rem .8rem;
+  border-radius: var(--app-radius-sm);
+  font-size: .9rem;
+
+  ul { margin: .25rem 0 0; padding-left: 1.1rem; }
+}
+
+.estado--ok { color: var(--app-text); background: var(--app-surface-2); .bi { color: var(--app-success); } }
+.estado--problema { color: var(--app-text); border: 1px solid var(--app-warning); .bi { color: var(--app-warning); } }
+
+.painel__apps {
+  font-size: .85rem;
+  margin: .5rem 0 0;
+  --bs-table-bg: transparent;
+  --bs-table-color: var(--app-text);
+
+  th, td { border-color: var(--app-border); }
+  tr.com-falha td:nth-child(2) { color: var(--app-danger); font-weight: 600; }
+}
+
+.lentas {
+  margin: 0;
+  padding-left: 1.2rem;
+  font-size: .85rem;
+
+  li { padding: .15rem 0; }
+  li span:last-child { float: right; color: var(--app-text-muted); font-variant-numeric: tabular-nums; }
+}
+
+// ---- Esqueletos ---------------------------------------------------------------------------------
+
+.esqueleto {
+  border-radius: var(--app-radius-sm);
+  background: linear-gradient(90deg, var(--app-surface-2) 25%, var(--app-surface-hover) 50%, var(--app-surface-2) 75%);
+  background-size: 200% 100%;
+  animation: brilho 1.4s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) { animation: none; }
+}
+
+.esqueleto--item { height: 4.5rem; }
+.esqueleto--cartao { height: 6.5rem; }
+.esqueleto--grafico { height: 220px; margin-top: 1.5rem; }
+.esqueleto--linha { height: 1.5rem; width: 50%; margin-bottom: .75rem; }
+.esqueleto--bloco { height: 9rem; }
+
+@keyframes brilho {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
 }

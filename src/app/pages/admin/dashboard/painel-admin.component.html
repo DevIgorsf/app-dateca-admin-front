@@ -1,65 +1,317 @@
-<div class="dashboard__list">
-  <app-card
-    title="Matérias cadastradas"
-    [conteudo]="course"
-    icon="bi bi-journal-bookmark-fill"
-    accent="blue">
-  </app-card>
-
-  <app-card
-    title="Professores cadastrados"
-    [conteudo]="professor"
-    icon="bi bi-mortarboard-fill"
-    accent="green">
-  </app-card>
-
-  <app-card
-    title="Questões cadastradas"
-    [conteudo]="question"
-    icon="bi bi-list-check"
-    accent="amber">
-  </app-card>
-
-  <app-card
-    title="Alunos cadastrados"
-    [conteudo]="student"
-    icon="bi bi-person-fill"
-    accent="teal">
-  </app-card>
-</div>
-
-<div class="dashboard__chart">
-  <div class="dashboard__chart-item app-surface">
-    @if (questionResultDTO.questoesFeitas > 0) {
-      <canvas baseChart
-        [type]="chartQuestion.type"
-        [data]="chartQuestion.data"
-        [options]="chartQuestion.options"
-        aria-label="Proporção de acertos e erros nas questões respondidas"></canvas>
-    } @else {
-      <p class="dashboard__empty">Nenhuma questão respondida ainda.</p>
-    }
+<div class="painel">
+  <div class="painel__barra">
+    <p class="painel__hora" aria-live="polite">
+      @if (atualizadoEm(); as hora) { Atualizado às {{ hora | date: 'HH:mm' }} }
+      @else { Carregando… }
+    </p>
+    <button type="button" class="btn btn-outline-secondary btn-sm" (click)="atualizar()" [disabled]="atualizando()">
+      <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+      {{ atualizando() ? 'Atualizando…' : 'Atualizar' }}
+    </button>
   </div>
 
-  <section class="dashboard__painel app-surface" aria-labelledby="titulo-gestao">
-    <h2 id="titulo-gestao">Gestão</h2>
-    @if (acerto !== null) {
-      <p class="dashboard__destaque">{{ acerto }}% de acerto em {{ questionResultDTO.questoesFeitas }}
-        {{ questionResultDTO.questoesFeitas === 1 ? 'resposta' : 'respostas' }} no banco.</p>
+  <!-- 1. Pendências -->
+  <section class="painel__secao painel__secao--larga app-surface" aria-labelledby="titulo-pendencias"
+    [attr.aria-busy]="resumo.carregando() || operacao.carregando()">
+    <header class="painel__cabeca">
+      <h2 id="titulo-pendencias">Precisa de você</h2>
+      @if (resumo.dados() && operacao.dados()) {
+        <p class="painel__nota">
+          {{ totalPendente() === 0 ? 'Tudo em dia.' : (totalPendente() === 1 ? '1 item pede ação.' : numero(totalPendente()) + ' itens pedem ação.') }}
+        </p>
+      }
+    </header>
+
+    @if (!resumo.dados() && !operacao.dados() && (resumo.carregando() || operacao.carregando())) {
+      <div class="painel__pendencias" aria-hidden="true">
+        @for (i of [1, 2, 3, 4, 5, 6]; track i) { <div class="esqueleto esqueleto--item"></div> }
+      </div>
+    } @else {
+      @if (resumo.erro()) {
+        <p class="painel__erro" role="alert">
+          <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+          Não foi possível contar as pendências. Tente atualizar.
+        </p>
+      }
+      <ul class="painel__pendencias">
+        @for (p of pendencias(); track p.id) {
+          <li class="pendencia" [class.pendencia--zero]="p.numero === 0" [class.pendencia--indisponivel]="p.numero === null"
+            [attr.data-pendencia]="p.id">
+            <a [routerLink]="p.link" class="pendencia__link">
+              <i class="bi pendencia__icone" [class]="p.icone" aria-hidden="true"></i>
+              <span class="pendencia__numero">{{ p.numero === null ? '—' : numero(p.numero) }}</span>
+              <span class="pendencia__texto">
+                <span class="pendencia__frase">{{ p.frase }}</span>
+                <span class="pendencia__destino">{{ p.destino }} <i class="bi bi-chevron-right" aria-hidden="true"></i></span>
+              </span>
+            </a>
+          </li>
+        }
+      </ul>
     }
-    <ul class="dashboard__atalhos">
-      <li>
-        <a routerLink="/admin/denuncias">Denúncias de provas</a>
-        <small>
-          @if (denuncias === null) { Abra para conferir as denúncias. }
-          @else if (denuncias === 0) { Nenhuma denúncia aguarda decisão. }
-          @else { <strong>{{ denuncias }}</strong> {{ denuncias === 1 ? 'denúncia aguarda' : 'denúncias aguardam' }} decisão. }
-        </small>
-      </li>
-      <li><a routerLink="/admin/importacao">Importação</a><small>Trazer provas para o banco.</small></li>
-      <li><a routerLink="/admin/cobertura">Cobertura do banco</a><small>Conferir lacunas por tema.</small></li>
-      <li><a routerLink="/admin/operacao">Operação</a><small>Erros e uso nas últimas horas.</small></li>
-      <li><a routerLink="/admin/contas">Contas e suporte</a><small>Acessos, planos e senhas.</small></li>
-    </ul>
   </section>
+
+  <!-- 2. Uso e crescimento -->
+  <section class="painel__secao painel__secao--larga app-surface" aria-labelledby="titulo-uso" [attr.aria-busy]="resumo.carregando()">
+    <header class="painel__cabeca">
+      <div>
+        <h2 id="titulo-uso">Uso e crescimento</h2>
+        @if (uso(); as u) {
+          <p class="painel__nota">De {{ u.inicio | date: 'dd/MM' }} a {{ u.fim | date: 'dd/MM' }}, comparado ao período anterior.</p>
+        }
+      </div>
+      <div class="painel__alternador" role="group" aria-label="Período">
+        @for (p of periodos; track p) {
+          <button type="button" [class.atual]="periodo() === p" [attr.aria-pressed]="periodo() === p"
+            (click)="escolherPeriodo(p)">{{ p }} dias</button>
+        }
+      </div>
+    </header>
+
+    @if (resumo.erro() || (resumo.dados() && !uso())) {
+      <p class="painel__erro" role="alert">
+        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+        Não foi possível carregar o uso da plataforma. Tente atualizar.
+      </p>
+    } @else if (!uso()) {
+      <div class="painel__cartoes" aria-hidden="true">
+        @for (i of [1, 2, 3, 4, 5]; track i) { <div class="esqueleto esqueleto--cartao"></div> }
+      </div>
+      <div class="esqueleto esqueleto--grafico" aria-hidden="true"></div>
+    } @else {
+      <div class="painel__cartoes">
+        @for (c of cartoes(); track c.id) {
+          <div class="uso" [attr.data-cartao]="c.id">
+            <app-card [title]="c.titulo" [conteudo]="c.valor" [icon]="c.icone" [accent]="c.accent" />
+            <p class="variacao" [class]="'variacao variacao--' + c.variacao.direcao">
+              <i class="bi" [class]="c.variacao.icone" aria-hidden="true"></i>
+              <span>{{ c.variacao.texto }}</span>
+            </p>
+            @if (c.detalhe) { <p class="uso__detalhe">{{ c.detalhe }}</p> }
+          </div>
+        }
+      </div>
+
+      @if (uso()!.planos.porPlano.length) {
+        <p class="painel__linha-secundaria">
+          <strong>Por plano:</strong>
+          @for (p of uso()!.planos.porPlano; track p.id; let ultimo = $last) {
+            {{ p.nome }}{{ p.grupo ? ' (grupo)' : '' }}: {{ numero(p.contas) }}{{ ultimo ? '' : ' · ' }}
+          }
+        </p>
+      }
+
+      <figure class="painel__figura">
+        <figcaption>Questões respondidas e taxa de acerto por dia — {{ descricaoDoGrafico() }}.</figcaption>
+        @if (semRespostas()) {
+          <p class="painel__vazio">Nenhuma questão respondida no período.</p>
+        } @else {
+          <div class="painel__grafico">
+            <canvas baseChart [type]="'line'" [data]="graficoRespondidas().data" [options]="graficoRespondidas().options"
+              role="img" [attr.aria-label]="'Questões respondidas por dia: ' + descricaoDoGrafico()"></canvas>
+          </div>
+          <div class="painel__grafico painel__grafico--baixo">
+            <canvas baseChart [type]="'line'" [data]="graficoAcerto().data" [options]="graficoAcerto().options"
+              role="img" aria-label="Taxa de acerto por dia, de 0 a 100%"></canvas>
+          </div>
+          <details class="painel__tabela">
+            <summary>Ver os números por dia</summary>
+            <table class="table table-sm">
+              <thead><tr><th scope="col">Dia</th><th scope="col">Respondidas</th><th scope="col">Acerto</th></tr></thead>
+              <tbody>
+                @for (l of serieTabela(); track l.rotulo) {
+                  <tr><td>{{ l.rotulo }}</td><td>{{ numero(l.respondidas) }}</td><td>{{ l.acerto === null ? '—' : l.acerto + '%' }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </details>
+        }
+      </figure>
+    }
+  </section>
+
+  <!-- 3. Saúde do banco de questões -->
+  <section class="painel__secao app-surface" aria-labelledby="titulo-banco" [attr.aria-busy]="banco.carregando()">
+    <header class="painel__cabeca">
+      <h2 id="titulo-banco">Saúde do banco de questões</h2>
+      @if (segmentos.dados(); as lista) {
+        <label class="painel__seletor">
+          <span>Segmento</span>
+          <select class="form-select form-select-sm" (change)="escolherSegmento($any($event.target).value)">
+            @for (s of lista; track s.id) {
+              <option [value]="s.id" [selected]="s.id === segmento()">{{ s.nome }}</option>
+            }
+          </select>
+        </label>
+      }
+    </header>
+
+    @if (banco.erro() || segmentos.erro()) {
+      <p class="painel__erro" role="alert">
+        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+        Não foi possível carregar a cobertura do banco. Tente atualizar.
+      </p>
+    } @else if (banco.dados(); as c) {
+      <p class="painel__destaque"><strong>{{ numero(c.total.total) }}</strong> {{ c.total.total === 1 ? 'questão' : 'questões' }} no segmento</p>
+      <ul class="barras">
+        @for (i of indicadoresDoBanco(); track i.rotulo) {
+          <li>
+            <span class="barras__rotulo">{{ i.rotulo }}</span>
+            <progress [value]="i.pct" max="100" [attr.aria-label]="i.rotulo + ': ' + i.pct + '%'"></progress>
+            <span class="barras__valor">{{ i.pct }}% <small>({{ numero(i.valor) }})</small></span>
+          </li>
+        }
+      </ul>
+
+      <h3 class="painel__subtitulo">Áreas mais longe da meta</h3>
+      @if (areasLonge().length) {
+        <ol class="areas">
+          @for (a of areasLonge(); track a.area) {
+            <li>
+              <span class="areas__nome">{{ a.area }}</span>
+              <progress [value]="a.progresso" max="100" [attr.aria-label]="a.area + ': ' + a.progresso + '% da meta'"></progress>
+              <span class="areas__faltam">faltam {{ numero(a.faltam) }}</span>
+            </li>
+          }
+        </ol>
+      } @else {
+        <p class="painel__vazio">Todas as áreas com meta já a alcançaram.</p>
+      }
+      <p class="painel__linha-secundaria">
+        @if (c.semArea) {
+          <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+          {{ c.semArea === 1 ? '1 questão está sem área' : numero(c.semArea) + ' questões estão sem área' }}.
+        } @else { Todas as questões têm área. }
+        <a routerLink="/admin/cobertura">Abrir a cobertura</a>
+      </p>
+      @if (conteudo(); as texto) { <p class="painel__linha-secundaria painel__conteudo">{{ texto }}</p> }
+    } @else {
+      <div aria-hidden="true">
+        <div class="esqueleto esqueleto--linha"></div>
+        <div class="esqueleto esqueleto--bloco"></div>
+      </div>
+    }
+  </section>
+
+  <!-- 4. Piloto: só com piloto ativo -->
+  @if (painelDoPiloto.erro()) {
+    <section class="painel__secao app-surface" aria-labelledby="titulo-piloto">
+      <h2 id="titulo-piloto">Piloto</h2>
+      <p class="painel__erro" role="alert">
+        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+        Não foi possível carregar o acompanhamento do piloto.
+      </p>
+    </section>
+  } @else if (pilotoAtivo()) {
+    @let p = painelDoPiloto.dados()!;
+    <section class="painel__secao app-surface" aria-labelledby="titulo-piloto">
+      <header class="painel__cabeca">
+        <h2 id="titulo-piloto">Piloto</h2>
+        <a routerLink="/admin/piloto" class="painel__ir">Acompanhamento <i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+      </header>
+      <dl class="piloto__numeros">
+        <div><dt>Participantes</dt><dd>{{ numero(p.participantes) }}</dd></div>
+        <div><dt>Ativos na semana</dt><dd>{{ numero(p.ativosNaSemana) }}</dd></div>
+        <div><dt>Simulados</dt><dd>{{ numero(p.simulados) }}</dd></div>
+        <div><dt>Relatos</dt><dd>{{ numero(p.relatos) }}</dd></div>
+      </dl>
+      <div class="piloto__colunas">
+        <div>
+          <h3 class="painel__subtitulo">Pesquisa: quanto pagaria por mês</h3>
+          @if (p.respostas) {
+            <ul class="barras">
+              @for (d of distribuicao(); track d.rotulo) {
+                <li>
+                  <span class="barras__rotulo">{{ d.rotulo }}</span>
+                  <progress [value]="d.pct" max="100" [attr.aria-label]="d.rotulo + ': ' + d.respostas"></progress>
+                  <span class="barras__valor">{{ numero(d.respostas) }}</span>
+                </li>
+              }
+            </ul>
+          } @else { <p class="painel__vazio">Ninguém respondeu à pesquisa ainda.</p> }
+        </div>
+        <div>
+          <h3 class="painel__subtitulo">Comentários recentes</h3>
+          @if (comentarios().length) {
+            <ul class="comentarios">
+              @for (c of comentarios(); track c.data) {
+                <li><blockquote>“{{ c.texto }}”</blockquote><small>{{ c.faixa }} · {{ c.data | date: 'dd/MM' }}</small></li>
+              }
+            </ul>
+          } @else { <p class="painel__vazio">Sem comentários.</p> }
+        </div>
+      </div>
+    </section>
+  }
+  <!-- 5. Sistema -->
+  <section class="painel__secao app-surface" aria-labelledby="titulo-sistema" [attr.aria-busy]="operacao.carregando()">
+    <header class="painel__cabeca">
+      <h2 id="titulo-sistema">Sistema <small>últimas 24 h</small></h2>
+      <a routerLink="/admin/operacao" class="painel__ir">Operação <i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+    </header>
+
+    @if (operacao.erro()) {
+      <p class="painel__erro" role="alert">
+        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+        Não foi possível consultar a operação. Tente atualizar.
+      </p>
+    } @else if (sistema(); as s) {
+      @if (s.ok) {
+        <p class="estado estado--ok" data-estado="ok">
+          <i class="bi bi-check-circle-fill" aria-hidden="true"></i> Tudo certo: nenhuma falha nem alerta.
+        </p>
+      } @else {
+        <div class="estado estado--problema" role="status" data-estado="problema">
+          <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+          <div>
+            <strong>Atenção</strong>
+            <ul>@for (p of s.problemas; track p) { <li>{{ p }}</li> }</ul>
+          </div>
+        </div>
+      }
+      @if (s.desde || s.parcial) {
+        <p class="painel__nota">
+          @if (s.desde) { Dados desde {{ s.desde | date: 'dd/MM HH:mm' }}, quando o servidor reiniciou. }
+          @if (s.parcial) { Parte das amostras mais antigas foi descartada. }
+        </p>
+      }
+
+      <table class="table table-sm painel__apps">
+        <caption class="visually-hidden">Falhas, rejeições e versão por aplicação</caption>
+        <thead><tr><th scope="col">Aplicação</th><th scope="col">Falhas</th><th scope="col">Rejeições</th><th scope="col">Versão</th></tr></thead>
+        <tbody>
+          @for (a of s.apps; track a.app) {
+            <tr [class.com-falha]="a.falhas > 0">
+              <th scope="row">{{ a.nome }}</th>
+              <td>@if (a.falhas) { <i class="bi bi-x-circle" aria-hidden="true"></i> }{{ numero(a.falhas) }}</td>
+              <td>{{ numero(a.rejeicoes) }}</td>
+              <td>{{ a.versao ?? 'sem sinal' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <p class="painel__linha-secundaria">
+        Fila de importação:
+        @if (s.fila === null) { indisponível }
+        @else if (s.fila === 0) { vazia }
+        @else { {{ s.fila === 1 ? '1 tarefa' : numero(s.fila) + ' tarefas' }}{{ s.filaParada ? ', parada' : ', andando' }} }
+      </p>
+
+      @if (s.lentas.length) {
+        <h3 class="painel__subtitulo">Operações mais lentas (p95)</h3>
+        <ol class="lentas">
+          @for (l of s.lentas; track l.app + l.nome) {
+            <li><span>{{ l.app }} · {{ l.nome }}</span><span>{{ numero(l.p95) }} ms</span></li>
+          }
+        </ol>
+      }
+    } @else {
+      <div aria-hidden="true">
+        <div class="esqueleto esqueleto--linha"></div>
+        <div class="esqueleto esqueleto--bloco"></div>
+      </div>
+    }
+  </section>
+
 </div>

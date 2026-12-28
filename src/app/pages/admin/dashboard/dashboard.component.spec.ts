@@ -32,7 +32,7 @@ describe('DashboardComponent', () => {
 
   it('professor vê o próprio painel, sem as contagens administrativas nem a troca de visão', async () => {
     await montar(false);
-    http.expectNone(req => req.url.endsWith('/dados'));
+    http.expectNone(req => req.url.endsWith('/admin/painel/resumo'));
     http.expectOne(req => req.url.endsWith('/prova/professor'));
     expect(fixture.nativeElement.querySelector('a[href="/admin/desempenho"]')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('[aria-label="Visão do painel"]')).toBeNull();
@@ -42,7 +42,7 @@ describe('DashboardComponent', () => {
   it('administrador abre a gestão e troca para a visão do professor com as próprias provas', async () => {
     await montar(true);
     expect(component.visao()).toBe('admin');
-    expect(http.match(req => req.url.endsWith('/dados')).length).toBeGreaterThan(0);
+    expect(http.match(req => req.url.endsWith('/admin/painel/resumo')).length).toBe(1);
     http.expectNone(req => req.url.endsWith('/prova/professor'));
 
     component.trocar('professor');

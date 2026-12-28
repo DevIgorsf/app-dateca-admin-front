@@ -8,13 +8,16 @@ import {
   DoughnutController,
   Legend,
   LinearScale,
+  LineController,
+  LineElement,
+  PointElement,
   Title,
   Tooltip,
 } from 'chart.js';
 import { provideCharts } from 'ng2-charts';
 
 /**
- * Registra só os controladores que o painel usa (rosca e barras), em vez de
+ * Registra só os controladores que o painel usa (rosca, barras e linha), em vez de
  * `withDefaultRegisterables()`, para não carregar o Chart.js inteiro.
  */
 export function provideAppCharts() {
@@ -22,6 +25,7 @@ export function provideAppCharts() {
     registerables: [
       DoughnutController, ArcElement,
       BarController, BarElement, CategoryScale, LinearScale,
+      LineController, LineElement, PointElement,
       Legend, Title, Tooltip,
     ],
   });
